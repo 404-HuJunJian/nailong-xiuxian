@@ -244,6 +244,10 @@
   .skill-chip { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 7px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(251, 191, 36, 0.35); color: #fef3c7; font-size: 11px; font-weight: 600; }
   .skill-chip.evolved { border-color: #f43f5e; background: linear-gradient(135deg, rgba(190, 18, 60, 0.55), rgba(126, 34, 206, 0.55)); color: #fff; box-shadow: 0 0 10px rgba(244, 63, 94, 0.45); }
   .skill-chip .lv { color: #fbbf24; font-family: ui-monospace, monospace; }
+  .skill-chip-ico { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex-shrink: 0; }
+  .skill-chip-ico svg { width: 16px; height: 16px; display: block; }
+  .inline-sk-ico { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; }
+  .inline-sk-ico svg { width: 15px; height: 15px; display: block; }
 
   /* 顶部居中醒目细分境界横幅 */
   .realm-stage-banner {
@@ -381,7 +385,8 @@
   .lol-slot.is-evolved { border-color: #fb7185; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45), inset 0 0 8px rgba(244, 63, 94, 0.25); }
   .lol-slot.is-dash    { border-color: rgba(56, 189, 248, 0.65); background: radial-gradient(circle at 50% 35%, rgba(14, 52, 84, 0.94), rgba(11, 17, 30, 0.98)); }
   .lol-slot.on-cd .lol-slot-icon { filter: brightness(0.62) saturate(0.75); }
-  .lol-slot-icon { font-size: 22px; line-height: 1; transform: translateY(-2px); transition: filter 0.1s; }
+  .lol-slot-icon { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; transform: translateY(-3px); transition: filter 0.1s; }
+  .lol-slot-icon svg { width: 32px; height: 32px; display: block; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85)); }
   .lol-cd-sweep {
     position: absolute;
     inset: 0;
@@ -853,7 +858,7 @@
     --sk-banner-r: #ca8a04;
   }
   .pb-badge-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
-  .pb-badge { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.7); color: #e2e8f0; }
+  .pb-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.7); color: #e2e8f0; }
   .pb-badge.branch { border-color: rgba(34, 211, 238, 0.65); color: #67e8f9; background: rgba(8, 145, 178, 0.18); }
   .pb-badge.secret { border-color: rgba(52, 211, 153, 0.65); color: #6ee7b7; background: rgba(5, 150, 105, 0.18); }
   .skill-banner {
@@ -877,12 +882,13 @@
     display: flex; align-items: center; gap: 10px; margin-top: 2px;
   }
   .skill-icon-seal {
-    width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+    width: 46px; height: 46px; border-radius: 11px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-size: 24px;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), rgba(15, 23, 42, 0.72));
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16), rgba(10, 16, 30, 0.84));
     border: 1.5px solid var(--sk-accent);
     box-shadow: 0 0 12px var(--sk-glow);
   }
+  .skill-icon-seal svg { width: 36px; height: 36px; display: block; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65)); }
   .skill-title-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .skill-hero-name { font-size: 16px; font-weight: 900; color: #ffffff; line-height: 1.2; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
   .skill-sect-sub { font-size: 11px; font-weight: 700; color: #fde68a; }
@@ -1447,7 +1453,7 @@
       previewCaption.innerHTML = `<b>【主孔本命绝活 · ${s.sigName}】</b>（仅主修孔独享）<br/>${s.sigDesc}`;
     } else {
       const sk = SKILLS[s.starter];
-      previewCaption.innerHTML = `<b>【正道仙器 · ${s.evolveTitle}】</b>（${s.evolveRecipe}）<br/>${sk ? sk.evolveDesc.replace('【仙器超武】', '') : ''}`;
+      previewCaption.innerHTML = `<b><span class="inline-sk-ico">${getSkillSvg(s.starter, true)}</span>【正道仙器 · ${s.evolveTitle}】</b>（${s.evolveRecipe}）<br/>${sk ? sk.evolveDesc.replace('【仙器超武】', '') : ''}`;
     }
   }
   if (tabPreviewSig) tabPreviewSig.addEventListener('click', () => { previewMode = 'sig'; previewTime = 0; updatePreviewInfo(); });
@@ -1761,6 +1767,173 @@
       desc: (lv) => lv === 0 ? '周期派出冲向怪群撞击引爆的赤铜灵傀，炸裂范围重伤并击退！' : `每次派出数量与爆炸伤害、范围全面提升（Lv.${lv + 1}）。`
     }
   };
+  // 6a. 24 Custom High-Clarity Vector SVG Icons (18 宗门法宝/功法 + 6 仙器超武 + 冲刺图标)
+  const SKILL_SVGS = {
+    // ⚔️ 青莲剑宗
+    sword: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 38l23-23 7-5-5 7-23 23-4 2 2-4z" fill="rgba(103,232,249,0.28)" stroke="#67e8f9" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M15 33l19-19" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+      <path d="M12 28l8 8" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+      <path d="M8 24c4-8 10-13 18-16" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3"/>
+      <path d="M24 40c8-3 13-9 16-17" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3"/>
+    </svg>`,
+    orbit: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3"/>
+      <circle cx="24" cy="24" r="10" fill="rgba(56,189,248,0.2)" stroke="#e0f2fe" stroke-width="2"/>
+      <path d="M24 14a10 10 0 0 1 0 20a5 5 0 0 1 0-10a5 5 0 0 0 0-10z" fill="#67e8f9"/>
+      <circle cx="24" cy="19" r="1.8" fill="#0f172a"/><circle cx="24" cy="29" r="1.8" fill="#e0f2fe"/>
+      <path d="M24 3l2.6 6h-5.2L24 3zM24 45l-2.6-6h5.2L24 45zM3 24l6-2.6v5.2L3 24zM45 24l-6 2.6v-5.2L45 24z" fill="#fde047"/>
+    </svg>`,
+    greatsword: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 4l7 9v18H17V13l7-9z" fill="rgba(56,189,248,0.26)" stroke="#bae6fd" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M24 8v21" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M12 31h24v4H12v-4z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="21" y="35" width="6" height="8" rx="1.5" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/>
+      <path d="M9 19c-2 5-1 10 2 13M39 19c2 5 1 10-2 13" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+    sword_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" fill="rgba(250,204,21,0.14)" stroke="#fde047" stroke-width="1.8" stroke-dasharray="6 3"/>
+      <path d="M24 4l3 7v26l-3 7-3-7V11l3-7z" fill="#fef08a" stroke="#f59e0b" stroke-width="1.6"/>
+      <path d="M4 24l7-3h26l7 3-7 3H11l-7-3z" fill="#fde047" stroke="#f59e0b" stroke-width="1.6"/>
+      <path d="M10 10l28 28M38 10L10 38" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="5" fill="#f43f5e" stroke="#fef08a" stroke-width="2"/>
+    </svg>`,
+
+    // ⚡ 九霄雷殿
+    thunder: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M28 5L14 24h9l-4 15 16-20h-9l2-14z" fill="rgba(192,132,252,0.34)" stroke="#e9d5ff" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M26 10l-8 12h7l-2 10" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="24" cy="40" rx="14" ry="4" stroke="#c084fc" stroke-width="2" stroke-dasharray="4 3"/>
+    </svg>`,
+    chain_bolt: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M9 13l11 4-4 8 15-3-5 11 13 4" stroke="#fde047" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M9 13l11 4-4 8 15-3-5 11 13 4" stroke="#e9d5ff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="9" cy="13" r="4.2" fill="#a855f7" stroke="#fef08a" stroke-width="1.8"/>
+      <circle cx="25" cy="23" r="4.2" fill="#c084fc" stroke="#ffffff" stroke-width="1.8"/>
+      <circle cx="39" cy="37" r="4.2" fill="#a855f7" stroke="#fef08a" stroke-width="1.8"/>
+    </svg>`,
+    thunder_orb: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="17" stroke="rgba(192,132,252,0.55)" stroke-width="1.8" stroke-dasharray="5 4"/>
+      <circle cx="24" cy="24" r="11" fill="rgba(168,85,247,0.38)" stroke="#e9d5ff" stroke-width="2.2"/>
+      <circle cx="24" cy="24" r="5" fill="#fef08a"/>
+      <path d="M7 18l6 2-2 5M41 30l-6-2 2-5M20 6l3 5 4-2M28 42l-3-5-4 2" stroke="#fde047" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+    thunder_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M11 19a7 7 0 0 1 6-8 9 9 0 0 1 16 1 6 6 0 0 1 4 11H12a5 5 0 0 1-1-4z" fill="rgba(126,34,206,0.52)" stroke="#e9d5ff" stroke-width="2"/>
+      <path d="M25 22l-5 10h4l-3 11 9-13h-4l2-8z" fill="#fde047" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M14 23l-4 8h3l-2 7 6-9h-3l1-6zM35 23l-4 8h3l-2 7 6-9h-3l1-6z" fill="#f0abfc"/>
+    </svg>`,
+
+    // 🔥 丹鼎宗
+    fire: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="37" rx="16" ry="5.5" fill="rgba(249,115,22,0.22)" stroke="#fb923c" stroke-width="2" stroke-dasharray="5 3"/>
+      <path d="M24 7c5 7 11 11 11 20a11 11 0 1 1-22 0c0-5 2.5-9 5-12 0 4 2 5 3 5 0-5 1-9 3-13z" fill="rgba(249,115,22,0.38)" stroke="#fdba74" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M24 19c3 4 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2-6 5-10z" fill="#fde047"/>
+    </svg>`,
+    fire_lotus: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 8c5 7 7 15 0 24-7-9-5-17 0-24z" fill="rgba(249,115,22,0.48)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M24 32C14 29 9 22 10 14c7 2 12 8 14 18zM24 32c10-3 15-10 14-18-7 2-12 8-14 18z" fill="rgba(234,88,12,0.42)" stroke="#fb923c" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 34c4 4 20 4 24 0" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="3.5" fill="#fef08a"/>
+    </svg>`,
+    fire_ring: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="17" stroke="#f97316" stroke-width="3.2"/>
+      <circle cx="24" cy="24" r="12" stroke="#fde047" stroke-width="2" stroke-dasharray="6 4"/>
+      <circle cx="24" cy="24" r="5" fill="rgba(251,146,60,0.45)" stroke="#fef08a" stroke-width="1.8"/>
+      <path d="M24 3l2.5 5h-5L24 3zM45 24l-5 2.5v-5L45 24zM24 45l-2.5-5h5L24 45zM3 24l5-2.5v5L3 24z" fill="#fde047"/>
+    </svg>`,
+    fire_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" fill="rgba(225,29,72,0.2)" stroke="#fb7185" stroke-width="2" stroke-dasharray="5 3"/>
+      <path d="M24 7c5 8 7 16 0 26-7-10-5-18 0-26z" fill="#f43f5e" stroke="#fef08a" stroke-width="1.8"/>
+      <path d="M24 33C13 30 7 22 8 13c8 3 13 9 16 20zM24 33c11-3 17-11 16-20-8 3-13 9-16 20z" fill="rgba(249,115,22,0.55)" stroke="#fde047" stroke-width="1.8"/>
+      <circle cx="24" cy="23" r="4.5" fill="#fef08a"/>
+    </svg>`,
+
+    // 🐸 笑蛙圣体
+    roar: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="6" fill="#fde047" stroke="#fff" stroke-width="1.8"/>
+      <path d="M15 16a12 12 0 0 0 0 16M33 16a12 12 0 0 1 0 16" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M9 11a19 19 0 0 0 0 26M39 11a19 19 0 0 1 0 26" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`,
+    earth_stomp: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 7v16M17 17l7 7 7-7" stroke="#fef08a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="24" cy="34" rx="17" ry="6.5" fill="rgba(245,158,11,0.24)" stroke="#f59e0b" stroke-width="2.4"/>
+      <path d="M12 34l-6 4M36 34l6 4M18 39l-3 5M30 39l3 5M24 38v6" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`,
+    golden_bell: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="19" stroke="rgba(250,204,21,0.42)" stroke-width="1.8" stroke-dasharray="5 3"/>
+      <path d="M24 10c-7 0-11 5.5-11 13v8l-3 4h28l-3-4v-8c0-7.5-4-13-11-13z" fill="rgba(250,204,21,0.34)" stroke="#fef08a" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M21 7h6M19 35a5 5 0 0 0 10 0" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="23" r="3" fill="#fef08a"/>
+    </svg>`,
+    roar_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" stroke="#fb7185" stroke-width="2.6"/>
+      <circle cx="24" cy="24" r="12" stroke="#fde047" stroke-width="2.4" stroke-dasharray="7 4"/>
+      <path d="M24 6l4 13 13 5-13 5-4 13-4-13-13-5 13-5 4-13z" fill="rgba(250,204,21,0.36)" stroke="#fef08a" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>`,
+
+    // ☠️ 五毒幽谷
+    venom: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="38" rx="16" ry="5" fill="rgba(16,185,129,0.22)" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M20 9h8l-1.5 5c4 1.5 6.5 5 6.5 9.5 0 6.5-4.5 11.5-9 11.5s-9-5-9-11.5c0-4.5 2.5-8 6.5-9.5L20 9z" fill="rgba(34,197,94,0.34)" stroke="#6ee7b7" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="21" cy="24" r="2.2" fill="#bbf7d0"/><circle cx="27" cy="27" r="1.8" fill="#a7f3d0"/><circle cx="25" cy="19" r="1.5" fill="#fde047"/>
+    </svg>`,
+    poison_dart: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 35l27-19-8 12-19 7z" fill="#4ade80" stroke="#dcfce7" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M8 22l22-11-6 9-16 2z" fill="rgba(52,211,153,0.75)" stroke="#a7f3d0" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M18 40l21-12-5 9-16 3z" fill="rgba(52,211,153,0.75)" stroke="#a7f3d0" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>`,
+    soul_gu: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="25" rx="9" ry="12" fill="rgba(16,185,129,0.42)" stroke="#6ee7b7" stroke-width="2.2"/>
+      <path d="M17 17c-4-3-7-2-9 1M31 17c4-3 7-2 9 1M15 25H8M33 25h7M16 33l-6 5M32 33l6 5" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M21 13l-3-6M27 13l3-6" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="21" cy="20" r="2" fill="#fde047"/><circle cx="27" cy="20" r="2" fill="#fde047"/>
+    </svg>`,
+    venom_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" fill="rgba(88,28,135,0.34)" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <circle cx="24" cy="24" r="11" fill="rgba(16,185,129,0.35)" stroke="#4ade80" stroke-width="2.2"/>
+      <path d="M17 20l4 3-4 3M31 20l-4 3 4 3M19 30h10" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`,
+
+    // 🤖 天机傀儡阁
+    puppet: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="15" y="10" width="18" height="14" rx="4" fill="rgba(56,189,248,0.28)" stroke="#93c5fd" stroke-width="2.2"/>
+      <rect x="19" y="15" width="10" height="4" rx="2" fill="#fde047"/>
+      <path d="M16 26h16l2 14H14l2-14z" fill="rgba(96,165,250,0.26)" stroke="#60a5fa" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M35 28l8-13" stroke="#bae6fd" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M33 25l5 3" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`,
+    crossbow_turret: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 21c6-8 18-8 24 0" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+      <path d="M12 21l12 6 12-6" stroke="#93c5fd" stroke-width="1.8"/>
+      <path d="M24 7v24M20 12l4-5 4 5" stroke="#fde047" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="34" r="6.5" fill="rgba(56,189,248,0.28)" stroke="#bae6fd" stroke-width="2.2" stroke-dasharray="4 2"/>
+      <circle cx="24" cy="34" r="2.2" fill="#fde047"/>
+    </svg>`,
+    bomb_puppet: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="27" r="13" fill="rgba(244,63,94,0.3)" stroke="#fb923c" stroke-width="2.4"/>
+      <circle cx="24" cy="27" r="5" fill="#fde047" stroke="#f43f5e" stroke-width="2"/>
+      <path d="M24 14c1-4 4-6 8-6" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M34 5l1.5 3.5L39 10l-3.5 1.5L34 15l-1.5-3.5L29 10l3.5-1.5L34 5z" fill="#fde047"/>
+      <path d="M18 39l-3 4M30 39l3 4" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>`,
+    puppet_ev: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="24" cy="24" r="18" stroke="#fde047" stroke-width="2" stroke-dasharray="6 3"/>
+      <rect x="19" y="10" width="10" height="9" rx="2.5" fill="#fde047" stroke="#b45309" stroke-width="1.6"/>
+      <path d="M17 21h14l2 14H15l2-14z" fill="rgba(250,204,21,0.45)" stroke="#fef08a" stroke-width="2"/>
+      <rect x="7" y="20" width="7" height="13" rx="2" fill="rgba(96,165,250,0.45)" stroke="#93c5fd" stroke-width="1.6"/>
+      <rect x="34" y="20" width="7" height="13" rx="2" fill="rgba(96,165,250,0.45)" stroke="#93c5fd" stroke-width="1.6"/>
+    </svg>`,
+    dash: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M8 17h12M5 24h14M9 31h11" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M23 11l16 13-16 13v-8h-5v-10h5v-8z" fill="rgba(56,189,248,0.34)" stroke="#bae6fd" stroke-width="2.2" stroke-linejoin="round"/>
+    </svg>`
+  };
+  function getSkillSvg(skillId, evolved = false) {
+    if (evolved && SKILL_SVGS[`${skillId}_ev`]) return SKILL_SVGS[`${skillId}_ev`];
+    return SKILL_SVGS[skillId] || SKILL_SVGS.sword;
+  }
+
   // 6b. 功法流派质变分支 (12 核心技能 × 2 互斥单选分支，技能 Lv.3+ 进入破境/妖王宝箱池)
   const SKILL_BRANCHES = {
     sword: [
@@ -1816,41 +1989,49 @@
   Object.values(SKILL_BRANCHES).forEach((arr) => arr.forEach((b) => { ALL_BRANCH_MAP[b.id] = b; }));
   function hasBranch(skillId, branchId) { return !!(player && player.branches && player.branches[skillId] === branchId); }
 
-  // 6c. 六大宗门专属「秘传心诀」(6 宗 × 4 张 = 24 张单级心诀，构建真实肉鸽取舍)
+  // 6c. 六大宗门专属「秘传心诀」(6 宗 × 4 张 = 24 张单级心诀；严格绑定前置功法 requiresSkills，未学前置绝不刷出！)
   const SECT_SECRETS = {
     // ⚔️ 青莲剑宗
-    sec_sw_critcd: { id: 'sec_sw_critcd', sect: 'sword', icon: '💠', name: '剑心通明', desc: '剑招暴击时缩短其余剑宗功法当前冷却 0.18s（0.4s 触发冷却）。' },
-    sec_sw_intent: { id: 'sec_sw_intent', sect: 'sword', icon: '🗡️', name: '无双剑匣', desc: '主孔剑意上限 +5（满层齐射增至 13 剑）；剑招暴击率额外 +8%。' },
-    sec_sw_vuln:   { id: 'sec_sw_vuln',   sect: 'sword', icon: '⚔️', name: '重剑破甲', desc: '玄重巨剑斩或八卦剑阵命中使目标破甲 2.5s（受击伤害 +12%）。' },
-    sec_sw_orbit:  { id: 'sec_sw_orbit',  sect: 'sword', icon: '☯️', name: '御剑护心', desc: '飞剑与环绕剑伤害 +14%，且八卦剑阵旋转速度 +20%。' },
+    sec_sw_critcd: { id: 'sec_sw_critcd', sect: 'sword', iconSkill: 'sword',      requiresSkills: ['sword', 'greatsword'],           name: '剑心通明', desc: '剑招暴击时缩短其余剑宗功法当前冷却 0.18s（0.4s 触发冷却）。' },
+    sec_sw_intent: { id: 'sec_sw_intent', sect: 'sword', iconSkill: 'sword',      requiresSkills: ['sword', 'orbit', 'greatsword'],  name: '无双剑匣', desc: '主孔剑意上限 +5（满层齐射增至 13 剑）；剑招暴击率额外 +8%。' },
+    sec_sw_vuln:   { id: 'sec_sw_vuln',   sect: 'sword', iconSkill: 'greatsword', requiresSkills: ['greatsword', 'orbit'],           name: '重剑破甲', desc: '玄重巨剑斩或八卦剑阵命中使目标破甲 2.5s（受击伤害 +12%）。' },
+    sec_sw_orbit:  { id: 'sec_sw_orbit',  sect: 'sword', iconSkill: 'orbit',      requiresSkills: ['orbit'],                         name: '御剑护心', desc: '飞剑与环绕剑伤害 +14%，且八卦剑阵旋转速度 +20%。' },
     // ⚡ 九霄雷殿
-    sec_th_stun:   { id: 'sec_th_stun',   sect: 'thunder', icon: '⚡', name: '引雷穿心', desc: '对处于麻痹状态的妖兽，雷法伤害额外 +18%。' },
-    sec_th_dash:   { id: 'sec_th_dash',   sect: 'thunder', icon: '💨', name: '雷步蓄势', desc: '缩地冲刺后，下一次雷法攻击必暴击且范围 +15%。' },
-    sec_th_chain:  { id: 'sec_th_chain',  sect: 'thunder', icon: '🌩️', name: '奔雷连环', desc: '奔雷电弧链额外多弹射 +2 次，且闪电链递减衰减减轻。' },
-    sec_th_shield: { id: 'sec_th_shield', sect: 'thunder', icon: '🔮', name: '紫电淬体', desc: '触发擦弹充能或释放紫霄雷球时回复 4% 最大气血（3s 冷却）。' },
+    sec_th_stun:   { id: 'sec_th_stun',   sect: 'thunder', iconSkill: 'thunder',     requiresSkills: ['thunder', 'chain_bolt', 'thunder_orb'], name: '引雷穿心', desc: '对处于麻痹状态的妖兽，雷法伤害额外 +18%。' },
+    sec_th_dash:   { id: 'sec_th_dash',   sect: 'thunder', iconSkill: 'thunder',     requiresSkills: ['thunder', 'chain_bolt'],                name: '雷步蓄势', desc: '缩地冲刺后，下一次雷法攻击必暴击且范围 +15%。' },
+    sec_th_chain:  { id: 'sec_th_chain',  sect: 'thunder', iconSkill: 'chain_bolt',  requiresSkills: ['chain_bolt'],                           name: '奔雷连环', desc: '奔雷电弧链额外多弹射 +2 次，且闪电链递减衰减减轻。' },
+    sec_th_shield: { id: 'sec_th_shield', sect: 'thunder', iconSkill: 'thunder_orb', requiresSkills: ['thunder_orb'],                          name: '紫电淬体', desc: '触发擦弹充能或释放紫霄雷球时回复 4% 最大气血（3s 冷却）。' },
     // 🔥 丹鼎宗
-    sec_fi_burn:   { id: 'sec_fi_burn',   sect: 'fire', icon: '🔥', name: '文武火候', desc: '业火引爆门槛由 4 层降至 3 层，且非 Boss 目标额外承受 +10% 火伤。' },
-    sec_fi_ring:   { id: 'sec_fi_ring',   sect: 'fire', icon: '⭕', name: '流炎引爆', desc: '离火流炎环命中已灼烧妖兽时，立即追加 22 + 火级×6 引燃伤害。' },
-    sec_fi_pill:   { id: 'sec_fi_pill',   sect: 'fire', icon: '🏺', name: '神农炉鼎', desc: '随身炼丹炉出丹门槛由 55 降至 38（辅修时丹火伤害 +14%）。' },
-    sec_fi_lotus:  { id: 'sec_fi_lotus',  sect: 'fire', icon: '🏵️', name: '青莲火种', desc: '爆炎火莲炸裂后在原地留下一片持续 2.5s 的小型三昧丹火。' },
+    sec_fi_burn:   { id: 'sec_fi_burn',   sect: 'fire', iconSkill: 'fire',       requiresSkills: ['fire'],                              name: '文武火候', desc: '业火引爆门槛由 4 层降至 3 层，且非 Boss 目标额外承受 +10% 火伤。' },
+    sec_fi_ring:   { id: 'sec_fi_ring',   sect: 'fire', iconSkill: 'fire_ring',  requiresSkills: ['fire_ring'],                         name: '流炎引爆', desc: '离火流炎环命中已灼烧妖兽时，立即追加 22 + 火级×6 引燃伤害。' },
+    sec_fi_pill:   { id: 'sec_fi_pill',   sect: 'fire', iconSkill: 'fire',       requiresSkills: ['fire', 'fire_lotus', 'fire_ring'],   name: '神农炉鼎', desc: '随身炼丹炉出丹门槛由 55 降至 38（辅修时丹火伤害 +14%）。' },
+    sec_fi_lotus:  { id: 'sec_fi_lotus',  sect: 'fire', iconSkill: 'fire_lotus', requiresSkills: ['fire_lotus'],                        name: '青莲火种', desc: '爆炎火莲炸裂后在原地留下一片持续 2.5s 的小型三昧丹火。' },
     // 🐸 笑蛙圣体
-    sec_bd_armor:  { id: 'sec_bd_armor',  sect: 'body', icon: '🛡️', name: '铜皮铁骨', desc: '每 100 点最大气血额外提供 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
-    sec_bd_stomp:  { id: 'sec_bd_stomp',  sect: 'body', icon: '🦶', name: '踏岳回春', desc: '震地重踏每命中 1 怪回复 1.2% 最大气血（单次上限 6%），眩晕 +0.25s。' },
-    sec_bd_lowspd: { id: 'sec_bd_lowspd', sect: 'body', icon: '💨', name: '血沸疾行', desc: '气血低于 65% 时移速 +16%，缩地冲刺冷却额外 -15%。' },
-    sec_bd_bell:   { id: 'sec_bd_bell',   sect: 'body', icon: '🔔', name: '金钟镇魂', desc: '金钟护体罡最大护盾 +22%，破盾反震伤害额外 +25%。' },
+    sec_bd_armor:  { id: 'sec_bd_armor',  sect: 'body', iconSkill: 'roar',        requiresSkills: null,            name: '铜皮铁骨', desc: '每 100 点最大气血额外提供 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+    sec_bd_stomp:  { id: 'sec_bd_stomp',  sect: 'body', iconSkill: 'earth_stomp', requiresSkills: ['earth_stomp'], name: '踏岳回春', desc: '震地重踏每命中 1 怪回复 1.2% 最大气血（单次上限 6%），眩晕 +0.25s。' },
+    sec_bd_lowspd: { id: 'sec_bd_lowspd', sect: 'body', iconSkill: 'roar',        requiresSkills: null,            name: '血沸疾行', desc: '气血低于 65% 时移速 +16%，缩地冲刺冷却额外 -15%。' },
+    sec_bd_bell:   { id: 'sec_bd_bell',   sect: 'body', iconSkill: 'golden_bell', requiresSkills: ['golden_bell'], name: '金钟镇魂', desc: '金钟护体罡最大护盾 +22%，破盾反震伤害额外 +25%。' },
     // ☠️ 五毒幽谷
-    sec_po_slow:   { id: 'sec_po_slow',   sect: 'poison', icon: '🕸️', name: '缠骨瘴毒', desc: '中毒妖兽减速额外加深 12%（总减速最高 37%），毒阵范围 +15%。' },
-    sec_po_tick:   { id: 'sec_po_tick',   sect: 'poison', icon: '🧪', name: '蚀脉急毒', desc: '剧毒持续跳伤间隔由 0.50s 缩短至 0.40s（跳毒频率提升 25%）。' },
-    sec_po_toad:   { id: 'sec_po_toad',   sect: 'poison', icon: '🐸', name: '蛊王共生', desc: '毒王小蟾持续延至 18s 且孵化门槛由 25 降至 18（辅修时毒伤 +14%）。' },
-    sec_po_dart:   { id: 'sec_po_dart',   sect: 'poison', icon: '🎯', name: '毒针蚀甲', desc: '蚀骨毒镖与噬魂毒蛊使目标额外承受 +10% 毒素易伤。' },
+    sec_po_slow:   { id: 'sec_po_slow',   sect: 'poison', iconSkill: 'venom',       requiresSkills: ['venom'],                           name: '缠骨瘴毒', desc: '中毒妖兽减速额外加深 12%（总减速最高 37%），毒阵范围 +15%。' },
+    sec_po_tick:   { id: 'sec_po_tick',   sect: 'poison', iconSkill: 'venom',       requiresSkills: ['venom', 'poison_dart', 'soul_gu'], name: '蚀脉急毒', desc: '剧毒持续跳伤间隔由 0.50s 缩短至 0.40s（跳毒频率提升 25%）。' },
+    sec_po_toad:   { id: 'sec_po_toad',   sect: 'poison', iconSkill: 'venom',       requiresSkills: ['venom', 'poison_dart', 'soul_gu'], name: '蛊王共生', desc: '毒王小蟾持续延至 18s 且孵化门槛由 25 降至 18（辅修时毒伤 +14%）。' },
+    sec_po_dart:   { id: 'sec_po_dart',   sect: 'poison', iconSkill: 'poison_dart', requiresSkills: ['poison_dart', 'soul_gu'],          name: '毒针蚀甲', desc: '蚀骨毒镖与噬魂毒蛊使目标额外承受 +10% 毒素易伤。' },
     // 🤖 天机傀儡阁
-    sec_su_cd:     { id: 'sec_su_cd',     sect: 'summon', icon: '⚙️', name: '机巧共鸣', desc: '傀儡攻击命中缩短主人所有技能冷却 0.10s（0.35s 触发冷却）。' },
-    sec_su_bomb:   { id: 'sec_su_bomb',   sect: 'summon', icon: '💣', name: '赤铜烈核', desc: '自爆灵傀爆炸半径 +25%、击退更强，并附加 0.5s 眩晕。' },
-    sec_su_turret: { id: 'sec_su_turret', sect: 'summon', icon: '🏹', name: '巧匠续能', desc: '机关连弩台持续时间 +5s、射速额外 +15%。' },
-    sec_su_guard:  { id: 'sec_su_guard',  sect: 'summon', icon: '🤖', name: '玄铁护主', desc: '场上每存在 1 只青铜剑傀，主人获 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+    sec_su_cd:     { id: 'sec_su_cd',     sect: 'summon', iconSkill: 'puppet',          requiresSkills: ['puppet'],          name: '机巧共鸣', desc: '傀儡攻击命中缩短主人所有技能冷却 0.10s（0.35s 触发冷却）。' },
+    sec_su_bomb:   { id: 'sec_su_bomb',   sect: 'summon', iconSkill: 'bomb_puppet',     requiresSkills: ['bomb_puppet'],     name: '赤铜烈核', desc: '自爆灵傀爆炸半径 +25%、击退更强，并附加 0.5s 眩晕。' },
+    sec_su_turret: { id: 'sec_su_turret', sect: 'summon', iconSkill: 'crossbow_turret', requiresSkills: ['crossbow_turret'], name: '巧匠续能', desc: '机关连弩台持续时间 +5s、射速额外 +15%。' },
+    sec_su_guard:  { id: 'sec_su_guard',  sect: 'summon', iconSkill: 'puppet',          requiresSkills: ['puppet'],          name: '玄铁护主', desc: '场上每存在 1 只青铜剑傀，主人获 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
   };
   const SECT_SECRET_LIST = Object.values(SECT_SECRETS);
   function hasSecret(id) { return !!(player && player.secrets && player.secrets[id]); }
+  function isSecretEligible(sec) {
+    if (!sec || !player) return false;
+    if (!isSectSlotted(sec.sect) || player.secrets[sec.id]) return false;
+    if (sec.requiresSkills && sec.requiresSkills.length > 0) {
+      return sec.requiresSkills.some((skId) => (player.skills[skId] || 0) >= 1);
+    }
+    return true;
+  }
 
   function hasAnySectArt(sectId) {
     if (!player) return false;
@@ -2294,11 +2475,11 @@
           bsRow.className = 'pb-row';
           const bHtml = branchIds.map((bid) => {
             const b = ALL_BRANCH_MAP[bid];
-            return b ? `<span class="pb-badge branch" title="${b.desc}">${b.icon} ${b.name}（${SKILLS[b.skillId]?.name || ''}）</span>` : '';
+            return b ? `<span class="pb-badge branch" title="${b.desc}"><span class="inline-sk-ico">${getSkillSvg(b.skillId, false)}</span>${b.name}（${SKILLS[b.skillId]?.name || ''}）</span>` : '';
           }).join('');
           const sHtml = secretIds.map((sid) => {
             const s = SECT_SECRETS[sid];
-            return s ? `<span class="pb-badge secret" title="${s.desc}">${s.icon} ${s.name}</span>` : '';
+            return s ? `<span class="pb-badge secret" title="${s.desc}"><span class="inline-sk-ico">${getSkillSvg(s.iconSkill || SECTS[s.sect].starter, false)}</span>${s.name}</span>` : '';
           }).join('');
           bsRow.innerHTML = `
             <div class="pb-head"><span>📜 流派质变 & 宗门秘传</span><span style="color:#67e8f9">分支 ${branchIds.length} · 秘传 ${secretIds.length}</span></div>
@@ -3273,7 +3454,7 @@
       b.className = 'sect-opt';
       b.innerHTML = `
         <div class="s-title">${s.sectName}</div>
-        <div class="s-desc" style="color:#67e8f9;margin-bottom:2px;">即赠本命法宝：${starterSk ? `${starterSk.icon}【${starterSk.name} Lv.1】` : ''}</div>
+        <div class="s-desc" style="color:#67e8f9;margin-bottom:2px;">即赠本命法宝：${starterSk ? `<span class="inline-sk-ico">${getSkillSvg(s.starter, false)}</span>【${starterSk.name} Lv.1】` : ''}</div>
         <div class="s-desc" style="color:#fde047;margin-bottom:3px;">${syn ? `合道：${syn.icon}【${syn.name}】` : ''}</div>
         <div class="s-desc">${syn ? syn.desc.replace('【双宗合道】', '') : s.desc}</div>
       `;
@@ -3416,7 +3597,7 @@
         }
       }
       for (const sec of SECT_SECRET_LIST) {
-        if (!isSectSlotted(sec.sect) || player.secrets[sec.id]) continue;
+        if (!isSecretEligible(sec)) continue;
         sectPool.push({ isSecret: true, secret: sec, key: `sec:${sec.id}`, weight: (mode === 'trib' || mode === 'chest') ? 1.35 : 1.15 });
       }
 
@@ -3501,7 +3682,7 @@
             <span class="skill-banner-lv">互斥改造 · 二选一</span>
           </div>
           <div class="skill-hero-row">
-            <div class="skill-icon-seal">${br.icon}</div>
+            <div class="skill-icon-seal">${getSkillSvg(br.skillId, false)}</div>
             <div class="skill-title-col">
               <div class="skill-hero-name">${br.name}</div>
               <div class="skill-sect-sub">改造：${sk ? sk.name : ''} · ${sect.sectName} (${curPts}→${curPts + 1}点)</div>
@@ -3522,7 +3703,7 @@
             <span class="skill-banner-lv">独门心诀</span>
           </div>
           <div class="skill-hero-row">
-            <div class="skill-icon-seal">${sec.icon}</div>
+            <div class="skill-icon-seal">${getSkillSvg(sec.iconSkill || SECTS[sec.sect].starter, false)}</div>
             <div class="skill-title-col">
               <div class="skill-hero-name">${sec.name}</div>
               <div class="skill-sect-sub">${sect.sectName} · ${slotTag} (${curPts}→${curPts + 1}点)</div>
@@ -3569,7 +3750,7 @@
             <span class="skill-banner-lv">${lvLabel}</span>
           </div>
           <div class="skill-hero-row">
-            <div class="skill-icon-seal">${sk.icon}</div>
+            <div class="skill-icon-seal">${getSkillSvg(sk.id, item.isEvolve)}</div>
             <div class="skill-title-col">
               <div class="skill-hero-name">${item.isEvolve ? sk.evolveName : sk.name}</div>
               <div class="skill-sect-sub">${sect.sectName} · ${slotTag} (${curPts}→${nextPts}点)</div>
@@ -3635,7 +3816,7 @@
       slot.className = `lol-slot${sk.isStarter ? ' is-starter' : ''}${isEv ? ' is-evolved' : ''}`;
       slot.title = `${isEv ? sk.evolveName : sk.name} (Lv.${lv})${br ? ` · 【${br.name}】` : ''}`;
       slot.innerHTML = `
-        <span class="lol-slot-icon">${sk.icon}</span>
+        <span class="lol-slot-icon">${getSkillSvg(id, isEv)}</span>
         ${isPassive ? '<span class="lol-slot-passive">常</span>' : ''}
         ${br ? `<span class="lol-slot-branch" title="${br.name}">变</span>` : ''}
         <span class="lol-slot-lv">${isEv ? '仙' : `Lv.${lv}`}</span>
@@ -3659,7 +3840,7 @@
     dashSlot.className = 'lol-slot is-dash';
     dashSlot.title = '缩地成寸冲刺 (Space)';
     dashSlot.innerHTML = `
-      <span class="lol-slot-icon">💨</span>
+      <span class="lol-slot-icon">${SKILL_SVGS.dash}</span>
       <span class="lol-slot-lv">Space</span>
       <div class="lol-cd-sweep"></div>
       <div class="lol-cd-num"></div>
@@ -3736,7 +3917,7 @@
       const isEv = !!player.evolved[id];
       const chip = document.createElement('div');
       chip.className = `skill-chip${isEv ? ' evolved' : ''}`;
-      chip.innerHTML = `<span>${sk.icon}</span><span>${isEv ? sk.evolveName.slice(0, 4) : sk.name.slice(0, 4)}</span><span class="lv">${isEv ? '仙' : lv}</span>`;
+      chip.innerHTML = `<span class="skill-chip-ico">${getSkillSvg(id, isEv)}</span><span>${isEv ? sk.evolveName.slice(0, 4) : sk.name.slice(0, 4)}</span><span class="lv">${isEv ? '仙' : lv}</span>`;
       skillBar.appendChild(chip);
     }
 
