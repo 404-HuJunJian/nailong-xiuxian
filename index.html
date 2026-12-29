@@ -5255,7 +5255,7 @@
       const tg = telegraphs[i]; tg.delay -= dt;
       if (tg.delay <= 0) {
         if (tg.kind === 'lightning') {
-          lightnings.push({ x: tg.x, y: tg.y, life: 0.34, maxLife: 0.34, color: '#f43f5e' });
+          lightnings.push({ x: tg.x, y: tg.y, life: 0.34, maxLife: 0.34, color: '#ff2e3b', isEnemy: true });
           spawnBurst(tg.x, tg.y, '#e879f9', 14, 180); SFX.thunder(); screenShake = Math.max(screenShake, 7);
           const tgDist = Math.hypot(player.x - tg.x, player.y - tg.y);
           if (tgDist < tg.r + player.radius - 4) { hurtPlayer(tg.dmg, '遭九霄劫雷正面轰击，道消身陨！', true); if (state !== 'playing') return; }
@@ -5713,7 +5713,7 @@
           if (e.fuseTimer <= 0) {
             e.dead = true; SFX.boom(); screenShake = Math.max(screenShake, 6);
             spawnBurst(e.x, e.y, '#f97316', 18, 190);
-            shockwaves.push({ x: e.x, y: e.y, r: 10, maxR: 78, life: 0.28, maxLife: 0.28, color: '#f97316' });
+            shockwaves.push({ x: e.x, y: e.y, r: 10, maxR: 78, life: 0.28, maxLife: 0.28, color: '#ff2e3b', isEnemy: true });
             if (Math.hypot(player.x - e.x, player.y - e.y) < 78 + player.radius) { hurtPlayer(e.dmg, '被自爆火灵炸飞！'); if (state !== 'playing') return; }
             continue;
           }
@@ -5929,9 +5929,18 @@
       for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * tribArenaRadius, Math.sin(a) * tribArenaRadius); }
       ctx.stroke(); ctx.restore();
       ctx.save(); ctx.translate(cx, cy);
-      ctx.strokeStyle = `rgba(232, 121, 249, ${0.68 + Math.sin(elapsed * 10) * 0.25})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const isShrinkMode = (tribMode === 'shrink' || tribMode === 'ascension');
+      ctx.strokeStyle = isShrinkMode
+        ? `rgba(255, 46, 59, ${0.78 + Math.sin(elapsed * 12) * 0.20})`
+        : `rgba(232, 121, 249, ${0.68 + Math.sin(elapsed * 10) * 0.25})`;
+      ctx.lineWidth = isShrinkMode ? 5.5 : 5;
+      ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius, 0, Math.PI * 2); ctx.stroke();
+      if (isShrinkMode) {
+        ctx.strokeStyle = '#ff6b7a'; ctx.lineWidth = 1.8; ctx.setLineDash([12, 8]);
+        ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius - 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
       return;
     }
 
@@ -6051,20 +6060,6 @@
     ctx.save(); ctx.translate(sx, sy);
     const flash = e.hitFlash > 0, t = elapsed * 6.5 + (e.animPhase || 0), face = e.facing || 1;
     const squashX = flash ? 1.16 : 1, squashY = flash ? 0.86 : 1;
-
-    if ((e.kind === 'lancer' && e.chargeState === 1) || (e.isTribBoss && e.chargeTelegraph > 0)) {
-      ctx.save();
-      const isBossLine = e.isTribBoss;
-      ctx.strokeStyle = isBossLine ? 'rgba(244, 63, 94, 0.92)' : 'rgba(248, 113, 113, 0.88)';
-      ctx.setLineDash(isBossLine ? [10, 6] : [7, 5]); ctx.lineWidth = isBossLine ? 4 : 2.6;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(e.chargeDirX * (isBossLine ? 320 : 240), e.chargeDirY * (isBossLine ? 320 : 240)); ctx.stroke();
-      ctx.restore();
-    }
-    if (e.kind === 'bomber' && e.fuseTimer > 0) {
-      ctx.fillStyle = `rgba(255, 42, 85, ${0.26 + Math.sin(elapsed * 32) * 0.14})`;
-      ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = 2.6; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
-    }
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath(); ctx.ellipse(0, e.radius * 0.88, e.radius * 0.88, Math.max(4, e.radius * 0.32), 0, 0, Math.PI * 2); ctx.fill();
@@ -6522,32 +6517,9 @@
       ctx.restore();
     }
 
-    // 3. ENEMY DANGER: Poison Pools (绘制在己方毒火之上，确保敌方猩红毒池清晰可见)
-    for (const p of poisonPools) {
-      const sx = toSX(p.x), sy = toSY(p.y);
-      const pulse = 0.8 + Math.sin(elapsed * 10 + p.x) * 0.2;
-      ctx.save(); ctx.translate(sx, sy);
-      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, p.r);
-      grad.addColorStop(0, 'rgba(159, 18, 57, 0.72)');
-      grad.addColorStop(0.7, 'rgba(225, 29, 72, 0.42)');
-      grad.addColorStop(1, 'rgba(255, 42, 85, 0.12)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.rotate(elapsed * 1.8);
-      ctx.strokeStyle = `rgba(255, 42, 85, ${pulse})`;
-      ctx.setLineDash([8, 5]); ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, p.r - 1, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-      ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fecdd3';
-      ctx.fillText('⚠毒', 0, 0);
-      ctx.restore();
-    }
-
-    // Shockwaves (friendly combo/proc waves rendered subtly to keep screen clear)
+    // Friendly Shockwaves (rendered below enemies/player; enemy shockwaves render in high-priority danger layer)
     for (const s of shockwaves) {
+      if (s.isEnemy) continue;
       const maxAlpha = s.subtle ? 0.36 : 0.82;
       ctx.save(); ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * maxAlpha);
       ctx.strokeStyle = s.color || '#fde047'; ctx.lineWidth = s.subtle ? 2 : 3.5;
@@ -6802,34 +6774,144 @@
       ctx.restore();
     }
 
-    // HIGH-PRIORITY DANGER LAYER: Tribulation Lightning Telegraphs & Enemy Bullets (始终位于角色/敌人/毒火之上)
-    for (const tg of telegraphs) {
-      const sx = toSX(tg.x), sy = toSY(tg.y), prog = 1 - tg.delay / tg.maxDelay;
+    // =========================================================================
+    // HIGH-PRIORITY ENEMY DANGER LAYER (统一高对比鲜红边线 #ff2e3b，始终位于友方毒/火/掉落物/角色之上)
+    // =========================================================================
+
+    // E1. 敌方地面毒池/伤害区 (poisonPools): 深红内部 + 深色反差底边 + 醒目鲜红实线边界 + 旋转警示虚环
+    for (const p of poisonPools) {
+      const sx = toSX(p.x), sy = toSY(p.y);
+      if (sx < -p.r - 16 || sx > viewW + p.r + 16 || sy < -p.r - 16 || sy > viewH + p.r + 16) continue;
+      const pulse = 0.82 + Math.sin(elapsed * 10 + p.x) * 0.18;
       ctx.save(); ctx.translate(sx, sy);
-      ctx.fillStyle = 'rgba(255, 42, 85, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 42, 85, 0.34)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 4.6;
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, p.r);
+      grad.addColorStop(0, 'rgba(136, 19, 55, 0.56)');
+      grad.addColorStop(0.72, 'rgba(190, 18, 60, 0.34)');
+      grad.addColorStop(1, 'rgba(255, 46, 59, 0.16)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+      // Dark contrast backing + crisp SOLID vivid red outer rim
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.88)'; ctx.lineWidth = 5.2;
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.stroke();
+      // Inner rotating bright crimson dash ring
+      ctx.save(); ctx.rotate(elapsed * 1.8);
+      ctx.strokeStyle = `rgba(255, 107, 122, ${pulse})`; ctx.setLineDash([7, 5]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, p.r - 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+      ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('⚠毒', 0, 0);
+      ctx.fillStyle = '#ffe4e6'; ctx.fillText('⚠毒', 0, 0);
+      ctx.restore();
+    }
+
+    // E2. 敌方冲锋走廊预警 (lancer / Trib Boss) 与 自爆火灵范围预警 (bomber): 鲜红实线警戒边界
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const sx = toSX(e.x), sy = toSY(e.y);
+      if ((e.kind === 'lancer' && e.chargeState === 1) || (e.isTribBoss && e.chargeTelegraph > 0)) {
+        const isBossLine = !!e.isTribBoss;
+        const len = isBossLine ? 320 : 240;
+        const halfW = isBossLine ? 26 : 15;
+        const ang = Math.atan2(e.chargeDirY, e.chargeDirX);
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.16)';
+        ctx.fillRect(0, -halfW, len, halfW * 2);
+        // Dark contrast edge + vivid solid red corridor border
+        ctx.strokeStyle = 'rgba(15, 4, 8, 0.85)'; ctx.lineWidth = 4.6;
+        ctx.strokeRect(0, -halfW, len, halfW * 2);
+        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 2.6;
+        ctx.strokeRect(0, -halfW, len, halfW * 2);
+        // Forward warning chevrons inside corridor
+        ctx.strokeStyle = 'rgba(255, 180, 186, 0.88)'; ctx.lineWidth = 2;
+        const step = 56, shift = (elapsed * 160) % step;
+        for (let cx = shift + 20; cx < len - 14; cx += step) {
+          ctx.beginPath(); ctx.moveTo(cx - 8, -halfW * 0.55); ctx.lineTo(cx + 4, 0); ctx.lineTo(cx - 8, halfW * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (e.kind === 'bomber' && e.fuseTimer > 0) {
+        const bProg = Math.min(1, Math.max(0, 1 - e.fuseTimer / 0.55));
+        const br = 78;
+        ctx.save(); ctx.translate(sx, sy);
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.14)';
+        ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.34)';
+        ctx.beginPath(); ctx.arc(0, 0, br * bProg, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 4, 8, 0.90)'; ctx.lineWidth = 5.2;
+        ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffe4e6'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, br * bProg, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // E3. 天劫落雷 & Boss 范围雷击预警圈 (telegraphs): 深色反差外边 + 鲜红实线外圈 + 扩张充能红圈 + 倒计时亮环
+    for (const tg of telegraphs) {
+      const sx = toSX(tg.x), sy = toSY(tg.y), prog = Math.min(1, Math.max(0, 1 - tg.delay / tg.maxDelay));
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      // High-contrast dark backing + crisp SOLID vivid red outer ring
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.6;
       ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = 2.6; ctx.setLineDash([8, 4]);
-      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      // Crisp expanding timing ring (turns bright white-pink right before impact)
+      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('⚡', 0, 0);
       ctx.fillStyle = '#ffffff'; ctx.fillText('⚡', 0, 0);
       ctx.restore();
     }
 
-    // Enemy Bullets (深色对比外环 + 明亮核心 + 白色描边，在任意特效上清晰可见)
-    for (const b of enemyBullets) {
-      const sx = toSX(b.x), sy = toSY(b.y);
-      ctx.fillStyle = 'rgba(9, 13, 24, 0.78)'; ctx.beginPath(); ctx.arc(sx, sy, b.r + 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = b.color || '#fb7185'; ctx.beginPath(); ctx.arc(sx, sy, b.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    // E4. 敌方爆炸震波 (bomber detonation shockwave)
+    for (const s of shockwaves) {
+      if (!s.isEnemy) continue;
+      ctx.save(); ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.85)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(toSX(s.x), toSY(s.y), s.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(toSX(s.x), toSY(s.y), s.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
 
-    // Lightnings & Chain Arcs
+    // E5. 全种类敌方弹幕 (enemyBullets): 深色外反差环 + 醒目鲜红边线 #ff2e3b + 高反差内核，一眼区别友方弹道！
+    for (const b of enemyBullets) {
+      const sx = toSX(b.x), sy = toSY(b.y);
+      if (sx < -24 || sx > viewW + 24 || sy < -24 || sy > viewH + 24) continue;
+      const br = b.r + 0.8;
+      // Dark outer contrast halo
+      ctx.fillStyle = 'rgba(15, 4, 8, 0.86)';
+      ctx.beginPath(); ctx.arc(sx, sy, br + 3.0, 0, Math.PI * 2); ctx.fill();
+      // Vivid red danger outer ring
+      ctx.fillStyle = '#ff2e3b';
+      ctx.beginPath(); ctx.arc(sx, sy, br + 1.4, 0, Math.PI * 2); ctx.fill();
+      // Type-tinted inner body (frost / elite / boss / imp)
+      ctx.fillStyle = b.color || '#ff6b7a';
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(2.5, br - 1.3), 0, Math.PI * 2); ctx.fill();
+      // Bright white-hot pinpoint core for maximum readability
+      ctx.fillStyle = '#fff5f5';
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.8, br * 0.42), 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Lightnings (敌方天劫雷电加鲜红粗外边 + 白热内芯，与友方紫雷一眼区分) & Chain Arcs
     for (const l of lightnings) {
       const sx = toSX(l.x), sy = toSY(l.y);
-      ctx.save(); ctx.strokeStyle = l.color || '#d8b4fe'; ctx.globalAlpha = l.life / l.maxLife; ctx.lineWidth = 4.5;
-      ctx.beginPath(); ctx.moveTo(sx + (Math.random() - 0.5) * 20, 0); ctx.lineTo(sx - 12, sy * 0.42); ctx.lineTo(sx + 12, sy * 0.72); ctx.lineTo(sx, sy); ctx.stroke(); ctx.restore();
+      const jx = (Math.random() - 0.5) * 16;
+      ctx.save(); ctx.globalAlpha = l.life / l.maxLife;
+      ctx.beginPath(); ctx.moveTo(sx + jx, 0); ctx.lineTo(sx - 12, sy * 0.42); ctx.lineTo(sx + 12, sy * 0.72); ctx.lineTo(sx, sy);
+      if (l.isEnemy) {
+        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 7.5; ctx.stroke();
+        ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 2.4; ctx.stroke();
+      } else {
+        ctx.strokeStyle = l.color || '#d8b4fe'; ctx.lineWidth = 4.5; ctx.stroke();
+      }
+      ctx.restore();
     }
     for (const c of chainArcs) {
       ctx.save(); ctx.strokeStyle = '#e879f9'; ctx.globalAlpha = c.life / c.maxLife; ctx.lineWidth = 3;
