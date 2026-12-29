@@ -1446,7 +1446,7 @@
     updateHUD();
 
     const modeDescMap = {
-      capture5:  '【特殊渡劫 · 五行雷下踩点】祭坛出现 <b>5 个五行阵眼</b>，需在天雷轰击下持续踩满全部 5 个阵眼！<b>离开未完成阵眼会掉进度，且耗时越长雷劫越猛！</b>',
+      capture5:  '【特殊渡劫 · 五行雷下踩点】祭坛出现 <b>5 个五行阵眼</b>，需在天雷轰击下逐个踩满全部 5 个阵眼！<b>躲雷短暂离开会保留进度（超时后缓慢衰减），耗时越长雷劫威压越高（上限 4 重）！</b>',
       pillars:   '【特殊渡劫 · 四象破阵】四角升起 <b>4 座镇魔雷柱</b> 赋予心魔 <b>80% 金身减伤</b>，需先击毁全部雷柱破除金身，再斩杀金丹心魔！',
       clones:    '【特殊渡劫 · 真假心魔】同屏降临 <b>1 个真身 + 2 个镜像分身</b>（真身脚下有紫金真纹），半血将重新洗牌分身，斩杀真身即破劫！',
       shrink:    '【特殊渡劫 · 天威缩圈】雷阵边界将<b>随时间持续向内收缩</b>，且化神心魔半血展开 9 秒天劫护盾，必须在空间耗尽前极限斩杀！',
@@ -1552,15 +1552,15 @@
       for (let i = 0; i < 5; i++) {
         const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
         tribNodes.push({
-          x: Math.cos(a) * 205, y: Math.sin(a) * 205, r: 48,
-          label: labels[i], color: cols[i], progress: 0, done: false
+          x: Math.cos(a) * 205, y: Math.sin(a) * 205, r: 54,
+          label: labels[i], color: cols[i], progress: 0, graceTimer: 0, strikeCd: 0, done: false
         });
       }
-      bossName.textContent = '【筑基天劫·五行雷阵】踩满 0 / 5 个阵眼（威压 1重）';
+      bossName.textContent = '【筑基天劫·五行雷阵】踩满 0 / 5 个阵眼（威压 1/4重）';
       bossBarWrap.classList.add('active', 'trib-boss');
       bossFill.style.width = '0%';
       bossHpNum.textContent = '0 / 5 阵眼';
-      showToast('⚡ 五行雷阵开启！顶住天雷踩满 5 个阵眼（拖延越久天雷越强！）', 3.0);
+      showToast('⚡ 五行雷阵开启！灵活走位躲雷，逐个踩满 5 个阵眼！', 3.0);
     } else if (tribMode === 'pillars') {
       spawnTribPillars(tNum);
       const b = spawnTribBossEntity(tier, tNum);
@@ -2900,15 +2900,17 @@
         tribArenaRadius = Math.max(minR, tribArenaRadius - shrinkSpd * dt);
       }
 
-      // 1st Tribulation (capture5): 5 Wuxing capture nodes + escalating thunder pressure!
+      // 1st Tribulation (capture5): 5 Wuxing capture nodes + fair, non-lockdown lightning!
       if (tribMode === 'capture5') {
-        const pressureTier = 1 + Math.floor(tribElapsed / 9); // Escalates every 9s!
+        const pressureTier = Math.min(4, 1 + Math.floor(tribElapsed / 14)); // Escalates every 14s, capped at 4 tiers
         let doneCnt = 0;
         for (const nd of tribNodes) {
+          if (nd.strikeCd > 0) nd.strikeCd = Math.max(0, nd.strikeCd - dt);
           if (nd.done) { doneCnt++; continue; }
           const inside = Math.hypot(player.x - nd.x, player.y - nd.y) < nd.r + 6;
           if (inside) {
-            nd.progress = Math.min(1, nd.progress + dt / 3.1);
+            nd.graceTimer = 1.6;
+            nd.progress = Math.min(1, nd.progress + dt / 2.5);
             if (nd.progress >= 1) {
               nd.done = true; doneCnt++;
               SFX.shieldBreak();
@@ -2916,42 +2918,93 @@
               showToast(`✨【${nd.label}行阵眼】点亮！进度 ${doneCnt} / 5`, 1.8);
             }
           } else if (nd.progress > 0) {
-            nd.progress = Math.max(0, nd.progress - dt * 0.22); // Decays if player steps out!
+            if (nd.graceTimer > 0) {
+              nd.graceTimer = Math.max(0, nd.graceTimer - dt); // Brief grace period when stepping out to dodge!
+            } else {
+              nd.progress = Math.max(0, nd.progress - dt * 0.08); // Gentle decay after grace expires
+            }
           }
         }
-        bossName.textContent = `【筑基天劫·五行雷阵】已点亮 ${doneCnt} / 5 阵眼 · 雷劫威压 ${pressureTier}重`;
+        bossName.textContent = `【筑基天劫·五行雷阵】已点亮 ${doneCnt} / 5 阵眼 · 雷劫威压 ${pressureTier}/4重`;
         bossFill.style.width = `${(doneCnt / 5) * 100}%`;
         bossHpNum.textContent = `${doneCnt} / 5 阵眼（耗时 ${Math.floor(tribElapsed)}s）`;
         if (doneCnt >= 5) { completeTribulation(); return; }
 
-        // Escalating lightning strikes as time drags on!
+        // Balanced lightning strikes: anti-lockdown on active/last circle + dispersed arena strikes
         tribLightningTimer -= dt;
         if (tribLightningTimer <= 0) {
-          const strikeCount = Math.min(9, 2 + pressureTier);
-          const lDelay = Math.max(0.58, 1.05 - pressureTier * 0.06) + d.lightningDelayAdd;
-          const lDmg = Math.round((20 + pressureTier * 6) * d.tribMult);
+          const diffExtra = d.id === 'hell' ? 1 : (d.id === 'casual' ? -1 : 0);
+          const strikeCount = Math.max(2, Math.min(6, 2 + Math.floor(pressureTier * 0.75) + diffExtra));
+          const lDelay = Math.max(0.88, 1.18 - pressureTier * 0.07) + d.lightningDelayAdd;
+          const lDmg = Math.round((15 + pressureTier * 3.5) * d.tribMult);
+          const lRadius = 36 + pressureTier * 2;
+          const nodeCd = d.id === 'hell' ? 1.8 : 2.4;
+          const playerNode = tribNodes.find((n) => !n.done && Math.hypot(player.x - n.x, player.y - n.y) < n.r + 12);
+          const unfinishedNodes = tribNodes.filter((n) => !n.done);
+          const nodeHasTelegraph = (nd) => telegraphs.some((tg) => tg.kind === 'lightning' && Math.hypot(tg.x - nd.x, tg.y - nd.y) < nd.r + tg.r * 0.75);
+          const overlapsAnyTelegraph = (x, y, minDist) => telegraphs.some((tg) => tg.kind === 'lightning' && Math.hypot(tg.x - x, tg.y - y) < minDist);
+
           for (let i = 0; i < strikeCount; i++) {
-            let tx, ty;
-            if (i === 0) { tx = player.x + player.vx * 0.28; ty = player.y + player.vy * 0.28; }
-            else if (i === 1) {
-              const targetNode = tribNodes.find((n) => !n.done);
-              tx = targetNode ? targetNode.x + (Math.random() - 0.5) * 45 : 0;
-              ty = targetNode ? targetNode.y + (Math.random() - 0.5) * 45 : 0;
-            } else {
-              const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (tribArenaRadius - 30);
-              tx = Math.cos(a) * rr; ty = Math.sin(a) * rr;
+            let tx = 0, ty = 0, placed = false;
+            if (i === 0) {
+              // Strike 0 pressures the player, but never double-stacks onto a node already covered or on cooldown
+              const candX = player.x + player.vx * 0.18;
+              const candY = player.y + player.vy * 0.18;
+              const blockedByNode = playerNode && (nodeHasTelegraph(playerNode) || playerNode.strikeCd > 0);
+              if (!blockedByNode) {
+                if (playerNode) {
+                  const angToP = Math.atan2(candY - playerNode.y, candX - playerNode.x);
+                  const offR = Math.max(14, Math.min(playerNode.r * 0.45, Math.hypot(candX - playerNode.x, candY - playerNode.y)));
+                  tx = playerNode.x + Math.cos(angToP) * offR;
+                  ty = playerNode.y + Math.sin(angToP) * offR;
+                  playerNode.strikeCd = nodeCd;
+                } else {
+                  tx = candX; ty = candY;
+                }
+                placed = true;
+              }
+            } else if (i === 1 && unfinishedNodes.length > 1) {
+              // Strike 1 pressures a different unfinished node (never piles onto the player's / last remaining node)
+              const otherNodes = unfinishedNodes.filter((n) => n !== playerNode && !nodeHasTelegraph(n) && n.strikeCd <= 0);
+              if (otherNodes.length > 0) {
+                const targetNode = otherNodes[Math.floor(Math.random() * otherNodes.length)];
+                const a = Math.random() * Math.PI * 2;
+                tx = targetNode.x + Math.cos(a) * (targetNode.r * 0.35);
+                ty = targetNode.y + Math.sin(a) * (targetNode.r * 0.35);
+                targetNode.strikeCd = nodeCd;
+                placed = true;
+              }
             }
-            telegraphs.push({ x: tx, y: ty, r: 44 + Math.min(18, pressureTier * 2.5), delay: lDelay, maxDelay: lDelay, kind: 'lightning', dmg: lDmg });
+
+            if (!placed) {
+              // Dispersed arena strike: avoid clustering telegraphs and avoid covering unfinished capture nodes
+              for (let tries = 0; tries < 12; tries++) {
+                const a = Math.random() * Math.PI * 2;
+                const rr = Math.sqrt(Math.random()) * (tribArenaRadius - 36);
+                const cx = Math.cos(a) * rr, cy = Math.sin(a) * rr;
+                const coversUnfinished = unfinishedNodes.some((n) => Math.hypot(cx - n.x, cy - n.y) < n.r + lRadius * 0.85);
+                if (!coversUnfinished && !overlapsAnyTelegraph(cx, cy, lRadius * 1.6)) {
+                  tx = cx; ty = cy; placed = true; break;
+                }
+              }
+            }
+
+            if (placed) {
+              const distFromCenter = Math.hypot(tx, ty);
+              const maxR = tribArenaRadius - 24;
+              if (distFromCenter > maxR) { tx = (tx / distFromCenter) * maxR; ty = (ty / distFromCenter) * maxR; }
+              telegraphs.push({ x: tx, y: ty, r: lRadius, delay: lDelay, maxDelay: lDelay, kind: 'lightning', dmg: lDmg });
+            }
           }
-          tribLightningTimer = Math.max(0.68, (1.65 - pressureTier * 0.14) / Math.max(0.75, d.tribMult));
+          tribLightningTimer = Math.max(1.25, (2.05 - pressureTier * 0.16) / Math.max(0.82, d.tribMult));
         }
 
         // Light thunder wisps interference
         tribMinionTimer -= dt;
-        if (tribMinionTimer <= 0 && enemies.length < Math.min(10, 4 + pressureTier)) {
+        if (tribMinionTimer <= 0 && enemies.length < Math.min(6, 2 + pressureTier)) {
           const a = Math.random() * Math.PI * 2;
-          enemies.push(makeEnemy(Math.random() < 0.6 ? 'bat' : 'imp', Math.cos(a) * (tribArenaRadius - 20), Math.sin(a) * (tribArenaRadius - 20), 0.78));
-          tribMinionTimer = Math.max(1.8, 3.8 - pressureTier * 0.25);
+          enemies.push(makeEnemy(Math.random() < 0.65 ? 'bat' : 'imp', Math.cos(a) * (tribArenaRadius - 20), Math.sin(a) * (tribArenaRadius - 20), 0.72));
+          tribMinionTimer = Math.max(2.8, 4.5 - pressureTier * 0.35);
         }
       } else {
         // Gauntlet wave progression check (5th tribulation)
@@ -3783,7 +3836,7 @@
           ctx.beginPath(); ctx.arc(0, 0, nd.r, 0, Math.PI * 2); ctx.stroke();
           // Progress arc!
           if (!nd.done && nd.progress > 0) {
-            ctx.strokeStyle = inside ? '#fde047' : '#f97316';
+            ctx.strokeStyle = inside ? '#fde047' : (nd.graceTimer > 0 ? '#38bdf8' : '#f97316');
             ctx.lineWidth = 6;
             ctx.beginPath(); ctx.arc(0, 0, nd.r + 5, -Math.PI / 2, -Math.PI / 2 + nd.progress * Math.PI * 2); ctx.stroke();
           }
