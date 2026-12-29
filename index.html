@@ -206,6 +206,66 @@
   }
   .realm-stage-banner.break-pulse { animation: realmBreakPulse 0.65s ease-out; }
 
+  /* 境界突破特效 UI：屏幕边缘淡金光晕 + 通透修仙晋升横幅 */
+  .realm-edge-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(250, 204, 21, 0) 56%, rgba(250, 204, 21, 0.22) 86%, rgba(245, 158, 11, 0.36) 100%);
+    box-shadow: inset 0 0 65px rgba(250, 204, 21, 0.34);
+  }
+  @keyframes realmEdgeFade {
+    0%   { opacity: 0; }
+    18%  { opacity: 0.92; }
+    100% { opacity: 0; }
+  }
+  .realm-edge-glow.active { animation: realmEdgeFade 2.0s ease-out forwards; }
+
+  .realm-break-banner {
+    position: absolute;
+    top: 108px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.92);
+    z-index: 16;
+    pointer-events: none;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 26px;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: opacity 0.22s ease-out, transform 0.22s ease-out;
+  }
+  .realm-break-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  .realm-break-banner.minor {
+    background: linear-gradient(90deg, rgba(10, 24, 34, 0.14), rgba(12, 34, 46, 0.80) 20%, rgba(12, 34, 46, 0.80) 80%, rgba(10, 24, 34, 0.14));
+    border: 1px solid rgba(94, 234, 212, 0.55);
+    box-shadow: 0 0 20px rgba(45, 212, 191, 0.28);
+  }
+  .realm-break-banner.minor .rbb-title {
+    font-size: 16px; font-weight: 900; letter-spacing: 2.2px; color: #a7f3d0;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(45, 212, 191, 0.55);
+  }
+  .realm-break-banner.minor .rbb-sub { display: none; }
+  .realm-break-banner.major {
+    padding: 10px 36px;
+    background: linear-gradient(90deg, rgba(30, 18, 48, 0.10), rgba(46, 26, 12, 0.86) 18%, rgba(58, 22, 74, 0.86) 82%, rgba(30, 18, 48, 0.10));
+    border: 1.5px solid rgba(250, 204, 21, 0.78);
+    box-shadow: 0 0 32px rgba(250, 204, 21, 0.42), inset 0 0 14px rgba(250, 204, 21, 0.16);
+  }
+  .realm-break-banner.major .rbb-title {
+    font-size: 21px; font-weight: 900; letter-spacing: 3px; color: #fef08a;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 18px rgba(250, 204, 21, 0.75);
+  }
+  .realm-break-banner.major .rbb-sub {
+    display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 1.4px; color: #e9d5ff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+
   /* 底部居中类 LOL 功法冷却技能栏 */
   .lol-skill-dock {
     position: absolute;
@@ -297,6 +357,14 @@
     padding: 0 3px; border-radius: 3px;
     background: rgba(16, 185, 129, 0.30);
     color: #6ee7b7; font-size: 8px; font-weight: 800;
+  }
+  .lol-slot-branch {
+    position: absolute;
+    bottom: 14px; right: 2px;
+    padding: 0 3px; border-radius: 3px;
+    background: rgba(14, 165, 233, 0.88);
+    border: 1px solid rgba(186, 230, 253, 0.85);
+    color: #fef08a; font-size: 7.5px; font-weight: 900; line-height: 1.25;
   }
   .lol-dock-sep {
     width: 1px; height: 34px;
@@ -688,6 +756,26 @@
     --sk-banner-l: #ca8a04;
     --sk-banner-r: #db2777;
   }
+  .sect-skill-card.rarity-branch {
+    --sk-accent: #22d3ee;
+    --sk-bg-top: rgba(10, 56, 78, 0.96);
+    --sk-bg-bot: rgba(18, 22, 48, 0.98);
+    --sk-glow: rgba(34, 211, 238, 0.46);
+    --sk-banner-l: #0891b2;
+    --sk-banner-r: #d97706;
+  }
+  .sect-skill-card.rarity-secret {
+    --sk-accent: #34d399;
+    --sk-bg-top: rgba(12, 54, 46, 0.96);
+    --sk-bg-bot: rgba(16, 24, 40, 0.98);
+    --sk-glow: rgba(52, 211, 153, 0.42);
+    --sk-banner-l: #059669;
+    --sk-banner-r: #ca8a04;
+  }
+  .pb-badge-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .pb-badge { padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.7); color: #e2e8f0; }
+  .pb-badge.branch { border-color: rgba(34, 211, 238, 0.65); color: #67e8f9; background: rgba(8, 145, 178, 0.18); }
+  .pb-badge.secret { border-color: rgba(52, 211, 153, 0.65); color: #6ee7b7; background: rgba(5, 150, 105, 0.18); }
   .skill-banner {
     margin: 0 -13px 2px;
     padding: 6px 12px;
@@ -825,8 +913,15 @@
       <div class="hud-skills" id="skillBar"></div>
     </div>
 
+    <div class="realm-edge-glow" id="realmEdgeGlow"></div>
+
     <div class="realm-stage-banner r-0" id="realmStageBanner">
-      <span class="realm-stage-text" id="realmStageText">炼气一重</span>
+      <span class="realm-stage-text" id="realmStageText">炼气前期</span>
+    </div>
+
+    <div class="realm-break-banner" id="realmBreakBanner">
+      <div class="rbb-title" id="rbbTitle"></div>
+      <div class="rbb-sub" id="rbbSub"></div>
     </div>
 
     <div class="boss-bar-wrap" id="bossBarWrap">
@@ -851,7 +946,7 @@
       <div class="modal-box start-modal">
         <div class="modal-title">奶蛙修仙传 v4 · 双道孔合道与宗门绝活</div>
         <div class="modal-sub">
-          <b>主修孔</b>独享宗门本命绝活 · <b>突破元婴期开启辅修孔</b>解锁跨宗门<b>【双宗合道神通】</b> · 升级淬炼 <b>7 大根骨（凡/精/极/圣）</b>与本宗功法！<br/>
+          <b>逢偶数级</b>淬炼 7 大根骨（凡/精/极/圣） · <b>逢奇数级破境</b>必出宗门功法、<b>流派质变分支</b>与<b>宗门秘传</b> · <b>每 8 级圆满</b>渡大天劫（元婴破境开辅修并赠初始法宝）！<br/>
           操作：<span class="kbd">WASD</span> / 方向键 或 拖拽移动 · <span class="kbd">Space</span> 冲刺 · <span class="kbd">T</span> 引动渡劫 · 升级按 <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> 选卡
         </div>
         <div class="section-label">第一步：选择主修宗门（右侧实时演示【本命绝活】与【正道仙器】实机效果）</div>
@@ -963,6 +1058,10 @@
   const skillBar = document.getElementById('skillBar');
   const realmStageBanner = document.getElementById('realmStageBanner');
   const realmStageText = document.getElementById('realmStageText');
+  const realmEdgeGlow = document.getElementById('realmEdgeGlow');
+  const realmBreakBanner = document.getElementById('realmBreakBanner');
+  const rbbTitle = document.getElementById('rbbTitle');
+  const rbbSub = document.getElementById('rbbSub');
   const lolSkillDock = document.getElementById('lolSkillDock');
   const bossBarWrap = document.getElementById('bossBarWrap');
   const bossName = document.getElementById('bossName');
@@ -1280,12 +1379,12 @@
   updatePickersUI();
 
   const REALM_TIERS = [
-    { name: '炼气期', triggerLv: 7,  mode: 'capture5',  tribName: '筑基天劫·五行雷阵', nextRealm: '筑基期',   bossTitle: '九霄雷劫·五行淬体' },
-    { name: '筑基期', triggerLv: 14, mode: 'pillars',   tribName: '金丹天劫·四象破阵', nextRealm: '金丹期',   bossTitle: '金丹心魔·赤焰魔猿' },
-    { name: '金丹期', triggerLv: 21, mode: 'clones',    tribName: '元婴天劫·真假心魔', nextRealm: '元婴期',   bossTitle: '元婴心魔·九幽冥凰' },
-    { name: '元婴期', triggerLv: 28, mode: 'shrink',    tribName: '化神天劫·天威缩圈', nextRealm: '化神期',   bossTitle: '化神心魔·万劫雷龙' },
-    { name: '化神期', triggerLv: 35, mode: 'gauntlet',  tribName: '渡劫大天劫·百妖噬心', nextRealm: '渡劫期', bossTitle: '灭世心魔·混元魔祖' },
-    { name: '渡劫期', triggerLv: 42, mode: 'ascension', tribName: '飞升成仙劫·天道神罚', nextRealm: '奶蛙仙尊', bossTitle: '天道化身·太初神罚' },
+    { name: '炼气期', triggerLv: 9,  mode: 'capture5',  tribName: '筑基天劫·五行雷阵', nextRealm: '筑基期',   bossTitle: '九霄雷劫·五行淬体' },
+    { name: '筑基期', triggerLv: 17, mode: 'pillars',   tribName: '金丹天劫·四象破阵', nextRealm: '金丹期',   bossTitle: '金丹心魔·赤焰魔猿' },
+    { name: '金丹期', triggerLv: 25, mode: 'clones',    tribName: '元婴天劫·真假心魔', nextRealm: '元婴期',   bossTitle: '元婴心魔·九幽冥凰' },
+    { name: '元婴期', triggerLv: 33, mode: 'shrink',    tribName: '化神天劫·天威缩圈', nextRealm: '化神期',   bossTitle: '化神心魔·万劫雷龙' },
+    { name: '化神期', triggerLv: 41, mode: 'gauntlet',  tribName: '渡劫大天劫·百妖噬心', nextRealm: '渡劫期', bossTitle: '灭世心魔·混元魔祖' },
+    { name: '渡劫期', triggerLv: 49, mode: 'ascension', tribName: '飞升成仙劫·天道神罚', nextRealm: '奶蛙仙尊', bossTitle: '天道化身·太初神罚' },
   ];
 
   const LAUGH_QUOTES = [
@@ -1444,8 +1543,7 @@
       </svg>`,
       stats: (t) => [
         ['气运值', `+${+(1.0 * t.mult).toFixed(1)}`],
-        ['高品根骨概率', '提升'],
-        ['宗门功法概率', '小幅提升'],
+        ['精/极/圣品根骨概率', '显著提升'],
       ],
       apply: (t) => {
         player.luck = +((player.luck || 0) + +(1.0 * t.mult).toFixed(1)).toFixed(1);
@@ -1546,6 +1644,97 @@
       desc: (lv) => lv === 0 ? '周期派出冲向怪群撞击引爆的赤铜灵傀，炸裂范围重伤并击退！' : `每次派出数量与爆炸伤害、范围全面提升（Lv.${lv + 1}）。`
     }
   };
+  // 6b. 功法流派质变分支 (12 核心技能 × 2 互斥单选分支，技能 Lv.3+ 进入破境/妖王宝箱池)
+  const SKILL_BRANCHES = {
+    sword: [
+      { id: 'sword_rain',   skillId: 'sword', sect: 'sword', icon: '🌧️', name: '散射剑雨', desc: '青霜飞剑齐射额外 +2 把呈宽扇形覆盖群怪，单剑伤害调整为 76%。' },
+      { id: 'sword_pierce', skillId: 'sword', sect: 'sword', icon: '☄️', name: '追魂贯日', desc: '飞剑收束为窄角高速齐射，穿透 +3、弹道提速 35%、单剑伤害提升至 118%。' },
+    ],
+    greatsword: [
+      { id: 'gs_boomerang', skillId: 'greatsword', sect: 'sword', icon: '🪃', name: '回旋重剑', desc: '玄重巨剑飞至最远端后折返飞回奶蛙身边再碾一次，单段伤害调整为 72%。' },
+      { id: 'gs_triple',    skillId: 'greatsword', sect: 'sword', icon: '🔱', name: '三连剑影', desc: '朝目标扇形连斩 3 道稍小玄重巨剑，单道伤害 56%、剑体范围 82%。' },
+    ],
+    thunder: [
+      { id: 'th_echo',  skillId: 'thunder', sect: 'thunder', icon: '⚡', name: '连环追雷', desc: '主雷轰落后 0.35s 在同落点追加二段小天雷（45% 伤害），专克精英与心魔。' },
+      { id: 'th_field', skillId: 'thunder', sect: 'thunder', icon: '🌀', name: '雷池余威', desc: '落雷处留下持续 2.4s 的柔和紫电感电区，周期电击踩入妖兽（28% 主雷伤）。' },
+    ],
+    thunder_orb: [
+      { id: 'orb_split',   skillId: 'thunder_orb', sect: 'thunder', icon: '✨', name: '分裂雷珠', desc: '紫霄雷球消散时向周围 3 名敌人劈出高频电弧（125% 跳伤），收尾补刀。' },
+      { id: 'orb_gravity', skillId: 'thunder_orb', sect: 'thunder', icon: '🧲', name: '引力雷核', desc: '雷球移速放缓 35%，持续温和牵引周围小怪靠近雷球电击区。' },
+    ],
+    fire_lotus: [
+      { id: 'fl_triple', skillId: 'fire_lotus', sect: 'fire', icon: '🌺', name: '连环三莲', desc: '改为分散抛投 3 朵小型爆炎火莲，单朵伤害 55%、范围 76%，大面积铺灼烧。' },
+      { id: 'fl_vortex', skillId: 'fire_lotus', sect: 'fire', icon: '🌋', name: '聚炎红莲', desc: '火莲蓄力期间微弱聚拢周围小怪，爆炸范围 +26%、伤害 108%。' },
+    ],
+    fire_ring: [
+      { id: 'fr_double', skillId: 'fire_ring', sect: 'fire', icon: '💫', name: '双环余波', desc: '释放 0.38s 后自动追加第二道 62% 伤害的小型余波炎环。' },
+      { id: 'fr_push',   skillId: 'fire_ring', sect: 'fire', icon: '🔥', name: '炽焰击退', desc: '炎环击退力度 +65%、额外叠加 2 层灼烧并令目标缓速 1.2s。' },
+    ],
+    roar: [
+      { id: 'roar_echo',  skillId: 'roar', sect: 'body', icon: '🔊', name: '双段回响', desc: '狮子吼 0.40s 后自动追加第二道 55% 伤害的次级清弹声波。' },
+      { id: 'roar_blood', skillId: 'roar', sect: 'body', icon: '❤️‍🔥', name: '浴血怒吼', desc: '狮子吼每命中 1 名妖兽回复 1.5% 最大气血（单次上限 8%）。' },
+    ],
+    golden_bell: [
+      { id: 'bell_thorns', skillId: 'golden_bell', sect: 'body', icon: '✴️', name: '荆棘金钟', desc: '持盾受击时向周围 115px 反弹震荡伤害（20 + 10% 最大气血）。' },
+      { id: 'bell_nova',   skillId: 'golden_bell', sect: 'body', icon: '💥', name: '震天破钟', desc: '金钟破盾清弹与反震范围 +55%，并眩晕周围非 Boss 妖兽 1.2s。' },
+    ],
+    poison_dart: [
+      { id: 'dart_needle', skillId: 'poison_dart', sect: 'poison', icon: '🪡', name: '穿透毒针', desc: '毒针收束为窄角高速连射，穿透 +3、单针伤害 115%、毒伤 +20%。' },
+      { id: 'dart_fan',    skillId: 'poison_dart', sect: 'poison', icon: '🌿', name: '散花毒镖', desc: '毒针数量 +3 呈宽扇形齐射，单针伤害 72%，减速延长至 2.4s。' },
+    ],
+    soul_gu: [
+      { id: 'gu_twin',  skillId: 'soul_gu', sect: 'poison', icon: '🪲', name: '子母双蛊', desc: '毒蛊上限 +1 且每次召唤双生毒蛊，单只啃咬伤害调整为 74%。' },
+      { id: 'gu_burst', skillId: 'soul_gu', sect: 'poison', icon: '☣️', name: '爆毒蚀骨', desc: '被毒蛊啃咬致死的宿主原地炸开 78px 柔和毒雾（135% 蛊伤并挂毒）。' },
+    ],
+    puppet: [
+      { id: 'pup_heavy',  skillId: 'puppet', sect: 'summon', icon: '🪓', name: '狂战重傀', desc: '剑傀斩击伤害 +32% 并附带 56px 横扫溅射，攻击间隔略增 15%。' },
+      { id: 'pup_shadow', skillId: 'puppet', sect: 'summon', icon: '⚡', name: '疾风影傀', desc: '剑傀移速 +32%、攻速 +28%，单次斩击伤害调整为 85%。' },
+    ],
+    crossbow_turret: [
+      { id: 'tur_heavy', skillId: 'crossbow_turret', sect: 'summon', icon: '🎯', name: '重箭穿甲', desc: '炮台改射穿甲重矢（穿透 +3、伤害 145%），射速略降 25%。' },
+      { id: 'tur_burst', skillId: 'crossbow_turret', sect: 'summon', icon: '🏹', name: '连珠散弩', desc: '炮台改为三连扇形散射弩箭（单箭 50% 伤害），射速 +12%。' },
+    ],
+  };
+  const ALL_BRANCH_MAP = {};
+  Object.values(SKILL_BRANCHES).forEach((arr) => arr.forEach((b) => { ALL_BRANCH_MAP[b.id] = b; }));
+  function hasBranch(skillId, branchId) { return !!(player && player.branches && player.branches[skillId] === branchId); }
+
+  // 6c. 六大宗门专属「秘传心诀」(6 宗 × 4 张 = 24 张单级心诀，构建真实肉鸽取舍)
+  const SECT_SECRETS = {
+    // ⚔️ 青莲剑宗
+    sec_sw_critcd: { id: 'sec_sw_critcd', sect: 'sword', icon: '💠', name: '剑心通明', desc: '剑招暴击时缩短其余剑宗功法当前冷却 0.18s（0.4s 触发冷却）。' },
+    sec_sw_intent: { id: 'sec_sw_intent', sect: 'sword', icon: '🗡️', name: '无双剑匣', desc: '主孔剑意上限 +5（满层齐射增至 13 剑）；剑招暴击率额外 +8%。' },
+    sec_sw_vuln:   { id: 'sec_sw_vuln',   sect: 'sword', icon: '⚔️', name: '重剑破甲', desc: '玄重巨剑斩或八卦剑阵命中使目标破甲 2.5s（受击伤害 +12%）。' },
+    sec_sw_orbit:  { id: 'sec_sw_orbit',  sect: 'sword', icon: '☯️', name: '御剑护心', desc: '飞剑与环绕剑伤害 +14%，且八卦剑阵旋转速度 +20%。' },
+    // ⚡ 九霄雷殿
+    sec_th_stun:   { id: 'sec_th_stun',   sect: 'thunder', icon: '⚡', name: '引雷穿心', desc: '对处于麻痹状态的妖兽，雷法伤害额外 +18%。' },
+    sec_th_dash:   { id: 'sec_th_dash',   sect: 'thunder', icon: '💨', name: '雷步蓄势', desc: '缩地冲刺后，下一次雷法攻击必暴击且范围 +15%。' },
+    sec_th_chain:  { id: 'sec_th_chain',  sect: 'thunder', icon: '🌩️', name: '奔雷连环', desc: '奔雷电弧链额外多弹射 +2 次，且闪电链递减衰减减轻。' },
+    sec_th_shield: { id: 'sec_th_shield', sect: 'thunder', icon: '🔮', name: '紫电淬体', desc: '触发擦弹充能或释放紫霄雷球时回复 4% 最大气血（3s 冷却）。' },
+    // 🔥 丹鼎宗
+    sec_fi_burn:   { id: 'sec_fi_burn',   sect: 'fire', icon: '🔥', name: '文武火候', desc: '业火引爆门槛由 4 层降至 3 层，且非 Boss 目标额外承受 +10% 火伤。' },
+    sec_fi_ring:   { id: 'sec_fi_ring',   sect: 'fire', icon: '⭕', name: '流炎引爆', desc: '离火流炎环命中已灼烧妖兽时，立即追加 22 + 火级×6 引燃伤害。' },
+    sec_fi_pill:   { id: 'sec_fi_pill',   sect: 'fire', icon: '🏺', name: '神农炉鼎', desc: '随身炼丹炉出丹门槛由 55 降至 38（辅修时丹火伤害 +14%）。' },
+    sec_fi_lotus:  { id: 'sec_fi_lotus',  sect: 'fire', icon: '🏵️', name: '青莲火种', desc: '爆炎火莲炸裂后在原地留下一片持续 2.5s 的小型三昧丹火。' },
+    // 🐸 笑蛙圣体
+    sec_bd_armor:  { id: 'sec_bd_armor',  sect: 'body', icon: '🛡️', name: '铜皮铁骨', desc: '每 100 点最大气血额外提供 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+    sec_bd_stomp:  { id: 'sec_bd_stomp',  sect: 'body', icon: '🦶', name: '踏岳回春', desc: '震地重踏每命中 1 怪回复 1.2% 最大气血（单次上限 6%），眩晕 +0.25s。' },
+    sec_bd_lowspd: { id: 'sec_bd_lowspd', sect: 'body', icon: '💨', name: '血沸疾行', desc: '气血低于 65% 时移速 +16%，缩地冲刺冷却额外 -15%。' },
+    sec_bd_bell:   { id: 'sec_bd_bell',   sect: 'body', icon: '🔔', name: '金钟镇魂', desc: '金钟护体罡最大护盾 +22%，破盾反震伤害额外 +25%。' },
+    // ☠️ 五毒幽谷
+    sec_po_slow:   { id: 'sec_po_slow',   sect: 'poison', icon: '🕸️', name: '缠骨瘴毒', desc: '中毒妖兽减速额外加深 12%（总减速最高 37%），毒阵范围 +15%。' },
+    sec_po_tick:   { id: 'sec_po_tick',   sect: 'poison', icon: '🧪', name: '蚀脉急毒', desc: '剧毒持续跳伤间隔由 0.50s 缩短至 0.40s（跳毒频率提升 25%）。' },
+    sec_po_toad:   { id: 'sec_po_toad',   sect: 'poison', icon: '🐸', name: '蛊王共生', desc: '毒王小蟾持续延至 18s 且孵化门槛由 25 降至 18（辅修时毒伤 +14%）。' },
+    sec_po_dart:   { id: 'sec_po_dart',   sect: 'poison', icon: '🎯', name: '毒针蚀甲', desc: '蚀骨毒镖与噬魂毒蛊使目标额外承受 +10% 毒素易伤。' },
+    // 🤖 天机傀儡阁
+    sec_su_cd:     { id: 'sec_su_cd',     sect: 'summon', icon: '⚙️', name: '机巧共鸣', desc: '傀儡攻击命中缩短主人所有技能冷却 0.10s（0.35s 触发冷却）。' },
+    sec_su_bomb:   { id: 'sec_su_bomb',   sect: 'summon', icon: '💣', name: '赤铜烈核', desc: '自爆灵傀爆炸半径 +25%、击退更强，并附加 0.5s 眩晕。' },
+    sec_su_turret: { id: 'sec_su_turret', sect: 'summon', icon: '🏹', name: '巧匠续能', desc: '机关连弩台持续时间 +5s、射速额外 +15%。' },
+    sec_su_guard:  { id: 'sec_su_guard',  sect: 'summon', icon: '🤖', name: '玄铁护主', desc: '场上每存在 1 只青铜剑傀，主人获 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+  };
+  const SECT_SECRET_LIST = Object.values(SECT_SECRETS);
+  function hasSecret(id) { return !!(player && player.secrets && player.secrets[id]); }
+
   function hasAnySectArt(sectId) {
     if (!player) return false;
     return Object.values(SKILLS).some((sk) => sk.sect === sectId && !sk.isStarter && (player.skills[sk.id] || 0) >= 1);
@@ -1586,6 +1775,8 @@
   let player = null;
   let enemies = [], projectiles = [], enemyBullets = [], gems = [], pickups = [];
   let fireZones = [], playerVenomZones = [], poisonPools = [], telegraphs = [];
+  let thunderFields = [], echoQueue = [], realmVfxList = [];
+  let pendingBreakVfx = null, realmBreakBannerTimer = 0;
   let heavySwords = [], thunderOrbs = [], fireLotuses = [], fireRings = [], soulGus = [], turrets = [], bombPuppets = [];
   let lightnings = [], chainArcs = [], shockwaves = [], particles = [], floatTexts = [], afterimages = [], puppets = [];
   let obstacles = [], spiritArrays = [], portals = [], icePatches = [], shrines = [];
@@ -1649,6 +1840,18 @@
       const sk = SKILLS[id];
       if (sk && sk.sect === sectId) pts += lv + (player.evolved[id] ? 2 : 0);
     }
+    if (player.branches) {
+      for (const bId of Object.values(player.branches)) {
+        const br = ALL_BRANCH_MAP[bId];
+        if (br && br.sect === sectId) pts += 1;
+      }
+    }
+    if (player.secrets) {
+      for (const sId of Object.keys(player.secrets)) {
+        const sec = SECT_SECRETS[sId];
+        if (sec && sec.sect === sectId) pts += 1;
+      }
+    }
     return pts;
   }
   function getBondTier(sectId) {
@@ -1659,14 +1862,17 @@
   function getSigStatusText() {
     if (!player || !player.sigState) return '';
     const sg = player.sigState;
-    if (player.sect === 'sword') return `剑意 ${sg.swordIntent}/20`;
+    const swCap = hasSecret('sec_sw_intent') ? 25 : 20;
+    const pillReq = hasSecret('sec_fi_pill') ? 38 : 55;
+    const toadReq = hasSecret('sec_po_toad') ? 18 : 25;
+    if (player.sect === 'sword') return `剑意 ${sg.swordIntent}/${swCap}`;
     if (player.sect === 'thunder') return sg.thunderOverload > 0 ? `⚡充能 ${sg.thunderOverload.toFixed(1)}s` : (sg.grazeCd > 0 ? `擦弹 ${sg.grazeCd.toFixed(1)}s` : '⚡擦弹就绪');
-    if (player.sect === 'fire') return sg.pillDemonTimer > 0 ? `魔丹 ${sg.pillDemonTimer.toFixed(1)}s` : (sg.pillDmgTimer > 0 ? `狂丹 ${sg.pillDmgTimer.toFixed(1)}s` : `炼丹 ${sg.pillKills}/55`);
+    if (player.sect === 'fire') return sg.pillDemonTimer > 0 ? `魔丹 ${sg.pillDemonTimer.toFixed(1)}s` : (sg.pillDmgTimer > 0 ? `狂丹 ${sg.pillDmgTimer.toFixed(1)}s` : `炼丹 ${sg.pillKills}/${pillReq}`);
     if (player.sect === 'body') {
       const stacks = Math.min(5, Math.floor((1 - player.hp / Math.max(1, player.maxHp)) * 10));
       return stacks > 0 ? `血怒 +${stacks * 5}%伤` : '血怒 满血';
     }
-    if (player.sect === 'poison') return sg.venomToad ? `🐸毒王 ${sg.venomToad.life.toFixed(0)}s` : `养蛊 ${sg.poisonKills}/25`;
+    if (player.sect === 'poison') return sg.venomToad ? `🐸毒王 ${sg.venomToad.life.toFixed(0)}s` : `养蛊 ${sg.poisonKills}/${toadReq}`;
     if (player.sect === 'summon') {
       const map = { blade: '利刃+25%伤', thunder: '雷核麻痹', shield: '护主挡弹' };
       return sg.puppetStanceTimer > 0 ? `⚙️${map[sg.puppetStance]}` : `巡卫 ${Math.ceil(sg.puppetCycleTimer)}s`;
@@ -1677,6 +1883,8 @@
     if (!player) return 1;
     let total = 0;
     for (const [id, lv] of Object.entries(player.skills)) total += lv + (player.evolved[id] ? 3 : 0);
+    if (player.branches) total += Object.keys(player.branches).length;
+    if (player.secrets) total += Object.keys(player.secrets).length;
     return total;
   }
 
@@ -1719,15 +1927,18 @@
       x: 0, y: 0, vx: 0, vy: 0, facing: 1, lastMoveX: 1, lastMoveY: 0, radius: 18,
       sect: sect.id, subSect: null, subSectPrompted: false, dualSynergy: null, inOwnFire: false,
       hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.1 : 0.55,
-      xp: 0, xpNeed: 24, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气一重',
+      xp: 0, xpNeed: 20, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气前期',
       baseSpeed: 194, pickupRange: 98, xpMult: 1, dmgMult: 1, critChance: 0.12, cdMult: 1,
-      dashCdMult: 1, projSpdBonus: 0, rootDr: 0, luck: 0, pityNoSkill: 0,
+      dashCdMult: 1, projSpdBonus: 0, rootDr: 0, luck: 0,
       bellShield: 0, bellMaxShield: 0,
+      nextThunderCrit: false, secCritCd: 0, secPupCd: 0, secThHealCd: 0,
       invuln: 0, slowTimer: 0, hurtAnim: 0,
       dashCd: 0, dashMaxCd: 1.8, dashTime: 0, dashDirX: 1, dashDirY: 0,
       laughTimer: 1.4, animTime: 0, isMoving: false,
       skills: { [sect.starter]: 1 },
       roots: {},
+      branches: {},
+      secrets: {},
       evolved: {},
       timers: {
         sword: 0.25, greatsword: 1.6,
@@ -1756,7 +1967,10 @@
     };
 
     enemies = []; projectiles = []; enemyBullets = []; gems = []; pickups = [];
-    fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = [];
+    fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; thunderFields = []; echoQueue = []; realmVfxList = [];
+    pendingBreakVfx = null; realmBreakBannerTimer = 0;
+    if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
+    if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
     heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; soulGus = []; turrets = []; bombPuppets = [];
     lightnings = []; chainArcs = []; shockwaves = []; particles = []; floatTexts = []; afterimages = []; puppets = [];
     obstacles = []; spiritArrays = []; portals = []; icePatches = []; shrines = [];
@@ -1880,7 +2094,9 @@
     player.dashDirX = dx; player.dashDirY = dy;
     player.dashTime = 0.19;
     player.invuln = Math.max(player.invuln, 0.34);
-    player.dashCd = player.dashMaxCd * (player.dashCdMult || 1);
+    const lowHpDashMult = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 0.85 : 1;
+    player.dashCd = player.dashMaxCd * (player.dashCdMult || 1) * lowHpDashMult;
+    if (hasSecret('sec_th_dash')) player.nextThunderCrit = true;
     SFX.dash();
     spawnBurst(player.x, player.y, '#fde047', 12, 150);
 
@@ -1902,6 +2118,16 @@
       state = 'paused';
       if (pauseBonds && player) {
         pauseBonds.innerHTML = '';
+        // Display current detailed realm & next tribulation
+        const nextT = REALM_TIERS[player.realmIdx];
+        const realmRow = document.createElement('div');
+        realmRow.className = 'pb-row';
+        realmRow.innerHTML = `
+          <div class="pb-head"><span>🏔️ 当前境界：${getDetailedRealmName()}（Lv.${player.lv}）</span><span style="color:#fde047">${nextT ? `Lv.${nextT.triggerLv} 引动【${nextT.tribName}】` : '已证仙尊大道'}</span></div>
+          <div style="font-size:10.8px;color:#94a3b8">偶数级淬炼根骨 · 奇数级破境择宗门功法/分支/秘传 · 每8级渡大天劫</div>
+        `;
+        pauseBonds.appendChild(realmRow);
+
         const slots = [
           { id: player.sect, label: '主修孔（独享本命绝活）' },
           ...(player.subSect ? [{ id: player.subSect, label: '辅修孔（羁绊 + 合道）' }] : [])
@@ -1942,6 +2168,27 @@
             pauseBonds.appendChild(dRow);
           }
         }
+        // Display chosen Skill Branches & Sect Secrets
+        const branchIds = Object.values(player.branches || {});
+        const secretIds = Object.keys(player.secrets || {});
+        if (branchIds.length > 0 || secretIds.length > 0) {
+          const bsRow = document.createElement('div');
+          bsRow.className = 'pb-row';
+          const bHtml = branchIds.map((bid) => {
+            const b = ALL_BRANCH_MAP[bid];
+            return b ? `<span class="pb-badge branch" title="${b.desc}">${b.icon} ${b.name}（${SKILLS[b.skillId]?.name || ''}）</span>` : '';
+          }).join('');
+          const sHtml = secretIds.map((sid) => {
+            const s = SECT_SECRETS[sid];
+            return s ? `<span class="pb-badge secret" title="${s.desc}">${s.icon} ${s.name}</span>` : '';
+          }).join('');
+          bsRow.innerHTML = `
+            <div class="pb-head"><span>📜 流派质变 & 宗门秘传</span><span style="color:#67e8f9">分支 ${branchIds.length} · 秘传 ${secretIds.length}</span></div>
+            <div class="pb-badge-list">${bHtml}${sHtml}</div>
+          `;
+          pauseBonds.appendChild(bsRow);
+        }
+
         // Display 7 Universal 根骨 & current Luck tier odds
         const probs = getRootTierWeights(player.luck || 0).map((p) => `${Math.round(p * 100)}%`);
         const rootRow = document.createElement('div');
@@ -2083,7 +2330,10 @@
     player.dashCd = 0; player.invuln = 1.2;
 
     enemies = []; projectiles = []; enemyBullets = []; gems = []; pickups = [];
-    fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; lightnings = []; shockwaves = [];
+    fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; thunderFields = []; echoQueue = []; realmVfxList = [];
+    pendingBreakVfx = null; realmBreakBannerTimer = 0;
+    if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
+    if (realmEdgeGlow) realmEdgeGlow.classList.remove('active'); lightnings = []; shockwaves = [];
     heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; soulGus = []; turrets = []; bombPuppets = [];
     puppets.forEach((pp, idx) => { pp.x = (idx - 1) * 35; pp.y = 110; });
 
@@ -2171,7 +2421,7 @@
       enemies = worldSnapshot.enemies; gems = worldSnapshot.gems; pickups = worldSnapshot.pickups;
       worldSnapshot = null;
     }
-    enemyBullets = []; telegraphs = []; poisonPools = [];
+    enemyBullets = []; telegraphs = []; poisonPools = []; thunderFields = []; echoQueue = [];
     heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; soulGus = []; turrets = []; bombPuppets = [];
     puppets.forEach((pp) => { pp.x = player.x + (Math.random() - 0.5) * 80; pp.y = player.y + (Math.random() - 0.5) * 80; });
     shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 320, life: 0.7, maxLife: 0.7, color: '#fde047' });
@@ -2181,12 +2431,15 @@
     }
     const unlockedYuanying = !!(tier && tier.nextRealm === '元婴期' && !player.subSect && !player.subSectPrompted);
     pendingTribTier = null;
+    const majorRealmName = getDetailedRealmName();
+    player.detailedRealm = majorRealmName;
     updateHUD();
-    showToast(`🎉 渡劫成功！晋升【${player.realm}】！气血回满 + 战力暴涨！`, 3.0);
+    triggerRealmBreakthroughVfx(true, majorRealmName);
+    pendingBreakVfx = { isMajor: true, realmName: majorRealmName };
     if (unlockedYuanying) {
       openSubSectPicker(true);
     } else {
-      openLevelUp(true, true);
+      openLevelUp('trib');
     }
   }
 
@@ -2240,6 +2493,73 @@
     }
     playerVenomZones.push(zone);
   }
+  function addThunderField(field) {
+    for (const tf of thunderFields) {
+      if (Math.hypot(tf.x - field.x, tf.y - field.y) < Math.max(tf.r, field.r) * 0.6) {
+        tf.life = Math.max(tf.life, field.life);
+        tf.maxLife = Math.max(tf.maxLife, field.maxLife);
+        tf.dmg = Math.max(tf.dmg, field.dmg);
+        return;
+      }
+    }
+    if (thunderFields.length >= 6) thunderFields.shift();
+    thunderFields.push(field);
+  }
+  function triggerThunderHeal() {
+    if (!player || !hasSecret('sec_th_shield') || (player.secThHealCd || 0) > 0) return;
+    player.secThHealCd = 3.0;
+    const h = Math.max(2, Math.round(player.maxHp * 0.04));
+    player.hp = Math.min(player.maxHp, player.hp + h);
+    addFloatText(player.x, player.y - 42, `⚡淬体+${h}`, '#c084fc', 12);
+  }
+  function triggerRealmBreakthroughVfx(isMajor, realmName) {
+    if (!player) return;
+    player.detailedRealm = realmName;
+    if (bannerToast) { bannerToast.classList.remove('show'); toastTimer = 0; }
+    const dur = isMajor ? 2.1 : 1.45;
+    realmVfxList.push({ isMajor: !!isMajor, life: dur, maxLife: dur });
+    // 上升金/青色灵光粒子（通透不遮挡视野）
+    const pCnt = isMajor ? 26 : 14;
+    for (let i = 0; i < pCnt; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const dist = Math.random() * (isMajor ? 48 : 34);
+      particles.push({
+        x: player.x + Math.cos(a) * dist,
+        y: player.y + Math.sin(a) * dist * 0.6 + 8,
+        vx: (Math.random() - 0.5) * (isMajor ? 32 : 24),
+        vy: -(isMajor ? 95 + Math.random() * 85 : 68 + Math.random() * 62),
+        r: isMajor ? (2.2 + Math.random() * 2.2) : (1.8 + Math.random() * 1.6),
+        color: i % 2 === 0 ? '#fde047' : (isMajor ? '#f0abfc' : '#5eead4'),
+        life: isMajor ? (0.85 + Math.random() * 0.55) : (0.65 + Math.random() * 0.40),
+        maxLife: isMajor ? 1.4 : 1.05
+      });
+    }
+    if (realmStageBanner) {
+      realmStageBanner.classList.remove('break-pulse');
+      void realmStageBanner.offsetWidth;
+      realmStageBanner.classList.add('break-pulse');
+    }
+    if (isMajor && realmEdgeGlow) {
+      realmEdgeGlow.classList.remove('active');
+      void realmEdgeGlow.offsetWidth;
+      realmEdgeGlow.classList.add('active');
+    }
+    if (realmBreakBanner && rbbTitle && rbbSub) {
+      realmBreakBanner.classList.remove('minor', 'major', 'show');
+      void realmBreakBanner.offsetWidth;
+      rbbTitle.textContent = isMajor ? `⚡ 渡劫功成 · 步入${realmName}` : `✨ 突破 · ${realmName}`;
+      rbbSub.textContent = isMajor ? '大道初成 · 气血充盈 · 灵威大涨' : '';
+      realmBreakBanner.classList.add(isMajor ? 'major' : 'minor', 'show');
+      realmBreakBannerTimer = isMajor ? 2.1 : 1.5;
+    }
+    addFloatText(player.x, player.y - 50, isMajor ? `⚡ 晋升 · ${realmName}` : `✨ 突破 · ${realmName}`, isMajor ? '#fef08a' : '#6ee7b7', isMajor ? 18 : 15);
+  }
+  function flushPendingBreakVfx() {
+    if (!pendingBreakVfx) return;
+    const { isMajor, realmName } = pendingBreakVfx;
+    pendingBreakVfx = null;
+    triggerRealmBreakthroughVfx(isMajor, realmName);
+  }
   function addFloatText(x, y, text, color = '#fff', size = 13) {
     if (floatTexts.length > 55) floatTexts.shift();
     floatTexts.push({ x, y, text, color, size, vy: -44, life: 0.65, maxLife: 0.65 });
@@ -2248,7 +2568,7 @@
   function hurtPlayer(amount, cause = '', isTribLightning = false) {
     if (player.invuln > 0) return;
     const d = getDiff();
-    // Apply damage reduction from 护道根骨 (max 36%), 雷法 10层, 圣体本命血怒, 浴火金身 (total capped at 60%)
+    // Apply damage reduction from 护道根骨 (max 36%), 雷法 10层, 圣体本命血怒, 浴火金身, 铜皮铁骨, 玄铁护主 (total capped at 60%)
     let red = Math.min(0.36, player.rootDr || 0);
     if (isTribLightning && getBondTier('thunder') >= 3) red = Math.min(0.60, red + 0.30);
     if (player.sect === 'body') {
@@ -2256,6 +2576,8 @@
       red = Math.min(0.60, red + missingStacks * 0.04);
     }
     if (hasDual('body+fire') && player.inOwnFire) red = Math.min(0.60, red + 0.20);
+    if (hasSecret('sec_bd_armor')) red = Math.min(0.60, red + Math.min(0.12, (player.maxHp / 100) * 0.025));
+    if (hasSecret('sec_su_guard') && puppets.length > 0) red = Math.min(0.60, red + Math.min(0.12, puppets.length * 0.025));
     const finalDmg = Math.max(1, Math.round(amount * (1 - red)));
 
     // 金钟护体罡：优先吸收受击伤害，破盾反震周围并清空弹幕！
@@ -2266,20 +2588,34 @@
       player.invuln = Math.max(player.invuln, 0.35);
       addFloatText(player.x, player.y - 34, `🔔盾-${absorbed}`, '#fde047', 14);
       SFX.shieldBreak();
+      // 流派分支【荆棘金钟】：持盾受击反弹周围 115px 震荡伤害
+      if (hasBranch('golden_bell', 'bell_thorns')) {
+        const thornDmg = Math.round(20 + player.maxHp * 0.10);
+        addShockwave({ x: player.x, y: player.y, r: 10, maxR: 115, life: 0.24, maxLife: 0.24, color: '#fde047', subtle: true });
+        for (const e of enemies) {
+          if (!e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 115 + e.radius) {
+            damageEnemy(e, thornDmg, 0, 0, 0, 'body');
+            if (state !== 'playing') return;
+          }
+        }
+      }
       if (player.bellShield <= 0) {
         const bellLv = player.skills.golden_bell || 1;
-        const shR = 135 + bellLv * 16;
+        const isNova = hasBranch('golden_bell', 'bell_nova');
+        const shR = Math.round((135 + bellLv * 16) * (isNova ? 1.55 : 1));
+        const novaMult = hasSecret('sec_bd_bell') ? 1.25 : 1;
         addShockwave({ x: player.x, y: player.y, r: 16, maxR: shR, life: 0.34, maxLife: 0.34, color: '#facc15' });
         for (const eb of enemyBullets) { if (eb.life > 0 && Math.hypot(eb.x - player.x, eb.y - player.y) <= shR) eb.life = 0; }
         for (const e of enemies) {
           if (e.dead) continue;
           const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy) || 1;
           if (dist < shR + e.radius) {
-            damageEnemy(e, Math.round(28 + bellLv * 12 + player.maxHp * 0.16), dx / dist, dy / dist, 42, 'body');
+            if (isNova && !e.isBoss) e.stun = Math.max(e.stun, 1.2);
+            damageEnemy(e, Math.round((28 + bellLv * 12 + player.maxHp * 0.16) * novaMult), dx / dist, dy / dist, 42, 'body');
             if (state !== 'playing') return;
           }
         }
-        addFloatText(player.x, player.y - 50, '🔔 金钟破盾反震!', '#fef08a', 14);
+        addFloatText(player.x, player.y - 50, isNova ? '🔔 震天破钟清场!' : '🔔 金钟破盾反震!', '#fef08a', 14);
       }
       if (rem <= 0) { updateHUD(); return; }
       player.hp -= rem;
@@ -2337,11 +2673,12 @@
     // Soft diminishing returns above 2.2x to curb late-game multiplicative runaway (early/mid game unchanged)
     if (bonusMult > 2.2) bonusMult = 2.2 + (bonusMult - 2.2) * 0.55;
     let critC = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0);
+    if ((sourceTag === 'sword' || sourceTag === 'orbit') && hasSecret('sec_sw_intent')) critC += 0.08;
     // 修复【淬毒剑锋】(poison+sword)：剑招攻击已中毒目标时暴击率额外 +20%（在暴击判定前生效！）
     if ((sourceTag === 'sword' || sourceTag === 'orbit') && hasDual('poison+sword') && targetEnemy && targetEnemy.poisonTimer > 0) {
       critC += 0.20;
     }
-    if (sourceTag === 'thunder' && getBondTier('thunder') >= 3) critC = 1.0;
+    if (sourceTag === 'thunder' && (getBondTier('thunder') >= 3 || player.nextThunderCrit)) critC = 1.0;
     const allowCrit = sourceTag !== 'poison' || getBondTier('poison') >= 3;
     const isCrit = allowCrit && Math.random() < Math.min(1, critC);
     const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 1.75 : 1) * (0.92 + Math.random() * 0.16)));
@@ -2355,6 +2692,13 @@
     if (flatBonus > 0) val += Math.round(flatBonus);
     // 毒修 3层羁绊：中毒易伤 +15%
     if (e.poisonTimer > 0 && getBondTier('poison') >= 1) val = Math.round(val * 1.15);
+    // 宗门秘传定向机制增幅（克制加成，非全局叠乘）
+    if (e.armorBreakTimer > 0) val = Math.round(val * 1.12);
+    if (sourceTag === 'thunder' && e.stun > 0 && hasSecret('sec_th_stun')) val = Math.round(val * 1.18);
+    if ((sourceTag === 'fire' || sourceTag === 'fire_boom') && !e.isBoss && hasSecret('sec_fi_burn')) val = Math.round(val * 1.10);
+    if ((sourceTag === 'fire' || sourceTag === 'fire_boom') && player.sect !== 'fire' && hasSecret('sec_fi_pill')) val = Math.round(val * 1.14);
+    if (sourceTag === 'poison' && player.sect !== 'poison' && hasSecret('sec_po_toad')) val = Math.round(val * 1.14);
+    if (sourceTag === 'poison' && e.poisonVulnTimer > 0) val = Math.round(val * 1.10);
     // 金丹/飞升破柱机制：雷柱存活时心魔 90% 金身减伤！
     let pillarsAlive = false;
     if (e.isTribBoss && !e.isClone && (tribMode === 'pillars' || tribMode === 'ascension')) {
@@ -2430,18 +2774,26 @@
       showToast('🛡️ 心魔展开【天劫护盾】！10秒内击破护盾否则回血并引发雷暴！', 2.8);
     }
 
-    // 剑修主孔本命【剑意连斩】：每命中叠1层剑意，满20层齐射10把金色剑雨！
+    // 剑修主孔本命【剑意连斩】：每命中叠1层剑意，满上限齐射金色剑雨！
     if (player.sect === 'sword' && (sourceTag === 'sword' || sourceTag === 'orbit')) {
-      player.sigState.swordIntent = Math.min(20, player.sigState.swordIntent + 1);
-      if (player.sigState.swordIntent >= 20) {
+      const intentCap = hasSecret('sec_sw_intent') ? 25 : 20;
+      const rainCnt = hasSecret('sec_sw_intent') ? 13 : 10;
+      player.sigState.swordIntent = Math.min(intentCap, player.sigState.swordIntent + 1);
+      if (player.sigState.swordIntent >= intentCap) {
         player.sigState.swordIntent = 0;
         SFX.sword();
         addFloatText(player.x, player.y - 38, '⚔️ 剑意齐射!', '#fde047', 15);
-        for (let k = 0; k < 10; k++) {
-          const a = (k / 10) * Math.PI * 2;
+        for (let k = 0; k < rainCnt; k++) {
+          const a = (k / rainCnt) * Math.PI * 2;
           projectiles.push({ x: player.x, y: player.y, vx: Math.cos(a) * 540, vy: Math.sin(a) * 540, ang: a, dmg: 26 + (player.skills.sword || 1) * 7, pierce: 3, hitSet: new Set(), life: 1.1, gold: true, tag: 'intent_rain' });
         }
       }
+    }
+    // 宗门秘传【剑心通明】：剑招暴击缩短其余剑宗功法冷却 0.18s（0.4s 触发冷却）
+    if (isCrit && (sourceTag === 'sword' || sourceTag === 'orbit') && hasSecret('sec_sw_critcd') && (player.secCritCd || 0) <= 0) {
+      player.secCritCd = 0.4;
+      if (player.timers.sword > 0.1) player.timers.sword = Math.max(0.05, player.timers.sword - 0.18);
+      if (player.timers.greatsword > 0.1) player.timers.greatsword = Math.max(0.05, player.timers.greatsword - 0.18);
     }
     // 双宗合道 · 剑系联动
     if (sourceTag === 'sword' || sourceTag === 'orbit') {
@@ -2501,10 +2853,11 @@
         }
       }
 
-      // 丹鼎宗主孔本命【随身炼丹炉】：每击杀55只怪在脚边炼出1颗随机丹药
+      // 丹鼎宗主孔本命【随身炼丹炉】：每击杀55只怪(神农炉鼎38只)在脚边炼出1颗随机丹药
       if (player.sect === 'fire' && scene === 'world') {
+        const pillReq = hasSecret('sec_fi_pill') ? 38 : 55;
         player.sigState.pillKills++;
-        if (player.sigState.pillKills >= 55) {
+        if (player.sigState.pillKills >= pillReq) {
           player.sigState.pillKills = 0;
           const rPill = Math.random();
           const pKind = rPill < 0.36 ? 'pill_heal' : (rPill < 0.72 ? 'pill_fury' : 'pill_demon');
@@ -2515,12 +2868,13 @@
           SFX.levelup();
         }
       }
-      // 五毒幽谷主孔本命【万蛊养毒王】：每毒死25只怪孵化1只毒王小蟾（12s）
+      // 五毒幽谷主孔本命【万蛊养毒王】：每毒死25只怪(蛊王共生18只)孵化1只毒王小蟾（12s/18s）
       if (player.sect === 'poison' && e.poisonTimer > 0 && !player.sigState.venomToad) {
+        const toadReq = hasSecret('sec_po_toad') ? 18 : 25;
         player.sigState.poisonKills++;
-        if (player.sigState.poisonKills >= 25) {
+        if (player.sigState.poisonKills >= toadReq) {
           player.sigState.poisonKills = 0;
-          player.sigState.venomToad = { x: player.x, y: player.y, life: 12.0, atkCd: 0.2, poolCd: 1.5, facing: 1, anim: 0 };
+          player.sigState.venomToad = { x: player.x, y: player.y, life: hasSecret('sec_po_toad') ? 18.0 : 12.0, atkCd: 0.2, poolCd: 1.5, facing: 1, anim: 0 };
           showToast('🐸 万蛊养毒王！【毒王小蟾】破壳而出追咬妖兽！', 2.4);
           SFX.venom();
         }
@@ -2785,7 +3139,7 @@
   }
 
   function openSubSectPicker(fromTrib = false) {
-    if (!subSectOverlay || !subSectPicker) { openLevelUp(fromTrib, fromTrib); return; }
+    if (!subSectOverlay || !subSectPicker) { openLevelUp('trib'); return; }
     state = 'subsect';
     player.subSectPrompted = true;
     SFX.evolve();
@@ -2794,20 +3148,27 @@
       if (s.id === player.sect) return;
       const dKey = getDualKey(player.sect, s.id);
       const syn = dKey && DUAL_SYNERGIES[dKey];
+      const starterSk = SKILLS[s.starter];
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sect-opt';
       b.innerHTML = `
         <div class="s-title">${s.sectName}</div>
+        <div class="s-desc" style="color:#67e8f9;margin-bottom:2px;">即赠本命法宝：${starterSk ? `${starterSk.icon}【${starterSk.name} Lv.1】` : ''}</div>
         <div class="s-desc" style="color:#fde047;margin-bottom:3px;">${syn ? `合道：${syn.icon}【${syn.name}】` : ''}</div>
         <div class="s-desc">${syn ? syn.desc.replace('【双宗合道】', '') : s.desc}</div>
       `;
       b.addEventListener('click', () => {
         player.subSect = s.id;
+        if (s.starter && !(player.skills[s.starter] > 0)) {
+          applySkill(s.starter);
+        }
         subSectOverlay.classList.add('hidden');
-        showToast(`✨ 元婴第二灵根觉醒！辅修【${s.sectName}】已入道孔！`, 2.8);
+        state = 'playing';
+        showToast(`✨ 元婴第二灵根觉醒！辅修【${s.sectName}】入孔，获赠【${starterSk ? starterSk.name : ''} Lv.1】！`, 3.0);
+        updateHUD();
         renderSkillAndBondBar();
-        openLevelUp(true, fromTrib);
+        flushPendingBreakVfx();
       });
       subSectPicker.appendChild(b);
     });
@@ -2832,6 +3193,25 @@
       showToast(`🌟 仙器超武觉醒：【${item.sk.evolveName}】！`, 2.8);
       spawnBurst(player.x, player.y, '#f43f5e', 24, 210);
       if (item.sk.id === 'puppet') syncPuppets();
+    } else if (item.isBranch) {
+      const br = item.branch;
+      player.branches[br.skillId] = br.id;
+      SFX.evolve();
+      showToast(`⚡ 流派质变觉醒：【${br.name}】！`, 2.8);
+      spawnBurst(player.x, player.y, '#22d3ee', 22, 190);
+      if (br.skillId === 'puppet') syncPuppets();
+    } else if (item.isSecret) {
+      const sec = item.secret;
+      player.secrets[sec.id] = true;
+      SFX.levelup();
+      showToast(`📜 习得宗门秘传：【${sec.name}】！`, 2.6);
+      spawnBurst(player.x, player.y, '#34d399', 18, 175);
+      if (sec.id === 'sec_bd_bell' && player.skills.golden_bell > 0) {
+        const bellLv = player.skills.golden_bell;
+        player.bellMaxShield = Math.round((28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03)) * 1.22);
+        if (player.bellShield > 0) player.bellShield = Math.min(player.bellMaxShield, Math.round(player.bellShield * 1.22));
+      }
+      if (sec.sect === 'summon') syncPuppets();
     } else if (item.isRoot) {
       applyRoot(item.root.id, item.tier);
     } else {
@@ -2841,6 +3221,7 @@
     state = 'playing';
     updateHUD();
     renderSkillAndBondBar();
+    flushPendingBreakVfx();
   }
 
   function applyRoot(rootId, tier) {
@@ -2851,52 +3232,15 @@
     spawnBurst(player.x, player.y, tier.id === 'saint' ? '#fde047' : (tier.id === 'epic' ? '#c084fc' : '#38bdf8'), 14, 160);
   }
 
-  function openLevelUp(fromChest = false, fromTrib = false) {
+  function openLevelUp(modeOrChest = 'root', fromTrib = false) {
+    let mode = modeOrChest;
+    if (typeof modeOrChest === 'boolean') {
+      mode = fromTrib ? 'trib' : (modeOrChest ? 'chest' : (player && player.lv % 2 === 1 ? 'breakthrough' : 'root'));
+    }
     state = 'levelup'; player.laughTimer = 2.0; SFX.levelup();
 
-    // 1. Check available Dual-Sect Synergy (主孔≥3 且 辅孔≥3 且实际拥有对应触发法宝/功法)
-    const dualKey = getDualKey(player.sect, player.subSect);
-    const dualReady = !!(dualKey && DUAL_SYNERGIES[dualKey] && !player.dualSynergy
-      && getSectPoints(player.sect) >= 3 && getSectPoints(player.subSect) >= 3
-      && hasDualTriggerSkills(dualKey));
-
-    // 2. Check available Immortal Super-Weapon Evolutions (主/辅初始法宝 Lv.5 + 本宗门至少 1 个功法或羁绊≥6点)
-    const evolutions = Object.values(SKILLS)
-      .filter((s) => s.isStarter && isSectSlotted(s.sect)
-        && (player.skills[s.id] || 0) >= s.maxLv
-        && !player.evolved[s.id]
-        && (hasAnySectArt(s.sect) || getSectPoints(s.sect) >= 6))
-      .map((sk) => ({ sk, isEvolve: true }));
-
-    // 3. Available slotted sect skills ONLY (彻底移除未入孔散修杂卡！)
-    const slottedSkills = Object.values(SKILLS)
-      .filter((s) => isSectSlotted(s.sect) && (player.skills[s.id] || 0) < s.maxLv)
-      .map((sk) => ({ sk, isEvolve: false, weight: (player.skills[sk.id] || 0) === 0 ? 1.35 : 1.0 }));
-    slottedSkills.sort((a, b) => (Math.random() / b.weight) - (Math.random() / a.weight));
-
     const choices = [];
-    const usedSkillIds = new Set();
     const usedRootIds = new Set();
-
-    const pushEvolutionOrDual = () => {
-      if (evolutions.length > 0 && choices.length < 3) {
-        const ev = evolutions[Math.floor(Math.random() * evolutions.length)];
-        choices.push(ev);
-        usedSkillIds.add(ev.sk.id);
-      }
-      if (dualReady && choices.length < 3) {
-        choices.push({ isDual: true, dualKey, syn: DUAL_SYNERGIES[dualKey] });
-      }
-    };
-    const popSectSkill = () => {
-      for (const item of slottedSkills) {
-        if (!usedSkillIds.has(item.sk.id)) {
-          usedSkillIds.add(item.sk.id);
-          return item;
-        }
-      }
-      return null;
-    };
     const popRoot = (minTierIdx = 0) => {
       const avail = ROOT_LIST.filter((r) => !usedRootIds.has(r.id));
       if (avail.length === 0) return null;
@@ -2905,39 +3249,82 @@
       return { isRoot: true, root, tier: rollRootTier(minTierIdx) };
     };
 
-    if (fromChest || fromTrib) {
-      // 妖王大 Boss 宝箱 / 渡劫奖励：必出主修/辅修宗门的法宝、功法或超武/合道；若全满则给极品/圣品根骨
-      pushEvolutionOrDual();
+    if (mode === 'root') {
+      // 逢偶数级普通升级：严格只刷 7 种「根骨」三选一（绝不刷功法！）
       while (choices.length < 3) {
-        const skItem = popSectSkill();
-        if (skItem) choices.push(skItem);
-        else {
-          const rtItem = popRoot(2); // 极品 / 圣品
-          if (rtItem) choices.push(rtItem);
-          else break;
-        }
-      }
-    } else {
-      // 普通升级三选一：以 7 大根骨为主，宗门功法稀缺（基础 9% + 气运最多 +8%），每连续 6 级隐性保底 1 张
-      pushEvolutionOrDual();
-      const skillChance = 0.09 + Math.min(0.08, (player.luck || 0) * 0.005);
-      const forcePitySkill = (player.pityNoSkill || 0) >= 6 && choices.length === 0;
-      while (choices.length < 3) {
-        const wantSkill = (forcePitySkill && choices.length === 0) || (Math.random() < skillChance);
-        if (wantSkill) {
-          const skItem = popSectSkill();
-          if (skItem) { choices.push(skItem); continue; }
-        }
         const rtItem = popRoot(0);
         if (rtItem) choices.push(rtItem);
-        else {
-          const skFallback = popSectSkill();
-          if (skFallback) choices.push(skFallback);
-          else break;
+        else break;
+      }
+    } else {
+      // 奇数级小境界突破 / 大境界渡劫奖励 / 地图大 Boss 宝箱：严格只刷宗门功法、流派质变分支、宗门秘传、超武与合道！
+      const dualKey = getDualKey(player.sect, player.subSect);
+      const dualReady = !!(dualKey && DUAL_SYNERGIES[dualKey] && !player.dualSynergy
+        && getSectPoints(player.sect) >= 3 && getSectPoints(player.subSect) >= 3
+        && hasDualTriggerSkills(dualKey));
+
+      const evolutions = Object.values(SKILLS)
+        .filter((s) => s.isStarter && isSectSlotted(s.sect)
+          && (player.skills[s.id] || 0) >= s.maxLv
+          && !player.evolved[s.id]
+          && (hasAnySectArt(s.sect) || getSectPoints(s.sect) >= 6))
+        .map((sk) => ({ sk, isEvolve: true }));
+
+      // 1. High-priority apex picks (超武进化 / 双宗合道)
+      if (evolutions.length > 0 && choices.length < 3) {
+        choices.push(evolutions[Math.floor(Math.random() * evolutions.length)]);
+      }
+      if (dualReady && choices.length < 3) {
+        choices.push({ isDual: true, dualKey, syn: DUAL_SYNERGIES[dualKey] });
+      }
+
+      // 2. Unified Slotted Sect Pool: Skills (Lv < 5) + Skill Branches (Lv >= 3, mutually exclusive) + Sect Secrets (unlearned)
+      const sectPool = [];
+      for (const sk of Object.values(SKILLS)) {
+        if (!isSectSlotted(sk.sect)) continue;
+        const lv = player.skills[sk.id] || 0;
+        if (lv < sk.maxLv) {
+          sectPool.push({ sk, isEvolve: false, key: `sk:${sk.id}`, weight: lv === 0 ? 1.45 : 1.05 });
         }
       }
-      const hasAnySectCard = choices.some((c) => !c.isRoot);
-      player.pityNoSkill = hasAnySectCard ? 0 : (player.pityNoSkill || 0) + 1;
+      for (const [skillId, brList] of Object.entries(SKILL_BRANCHES)) {
+        const sk = SKILLS[skillId];
+        if (!sk || !isSectSlotted(sk.sect)) continue;
+        if ((player.skills[skillId] || 0) >= 3 && !player.branches[skillId]) {
+          for (const br of brList) {
+            sectPool.push({ isBranch: true, branch: br, key: `br:${br.id}`, weight: (mode === 'trib' || mode === 'chest') ? 1.55 : 1.35 });
+          }
+        }
+      }
+      for (const sec of SECT_SECRET_LIST) {
+        if (!isSectSlotted(sec.sect) || player.secrets[sec.id]) continue;
+        sectPool.push({ isSecret: true, secret: sec, key: `sec:${sec.id}`, weight: (mode === 'trib' || mode === 'chest') ? 1.35 : 1.15 });
+      }
+
+      // Weighted draw without duplicate keys
+      const pickedKeys = new Set();
+      while (choices.length < 3 && sectPool.length > 0) {
+        let totalW = 0;
+        for (const it of sectPool) if (!pickedKeys.has(it.key)) totalW += it.weight;
+        if (totalW <= 0) break;
+        let r = Math.random() * totalW;
+        let chosen = null;
+        for (const it of sectPool) {
+          if (pickedKeys.has(it.key)) continue;
+          r -= it.weight;
+          if (r <= 0) { chosen = it; break; }
+        }
+        if (!chosen) break;
+        pickedKeys.add(chosen.key);
+        choices.push(chosen);
+      }
+
+      // Fallback ONLY when slotted sect pool is 100% exhausted -> Saint Root (圣品根骨)
+      while (choices.length < 3) {
+        const rtItem = popRoot(3);
+        if (rtItem) choices.push(rtItem);
+        else break;
+      }
     }
 
     if (choices.length === 0) {
@@ -2950,7 +3337,15 @@
     levelUpOpenedAt = performance.now();
 
     const quote = LAUGH_QUOTES[Math.floor(Math.random() * LAUGH_QUOTES.length)];
-    levelTitle.textContent = fromTrib ? `⚡ 渡劫大捷 · 天赐仙缘（${player.realm}）` : (fromChest ? '🎁 妖王仙缘宝箱 · 宗门秘传' : `✨ 修为精进 Lv.${player.lv} · 淬炼根骨与功法`);
+    if (mode === 'trib') {
+      levelTitle.textContent = `⚡ 渡劫大捷 · 天赐仙缘（${getDetailedRealmName()}）`;
+    } else if (mode === 'chest') {
+      levelTitle.textContent = '🎁 妖王仙缘宝箱 · 宗门秘传';
+    } else if (mode === 'breakthrough') {
+      levelTitle.textContent = `🔥 境界突破 · ${getDetailedRealmName()}（Lv.${player.lv} 择宗门秘法）`;
+    } else {
+      levelTitle.textContent = `✨ 修为精进 Lv.${player.lv} · 淬炼根骨`;
+    }
     levelSub.textContent = `奶蛙仰天捧肚大笑：「${quote}」（点击卡片或按 1 / 2 / 3 键选择）`;
     cardsGrid.innerHTML = '';
 
@@ -2974,6 +3369,48 @@
           </div>
           <div class="card-desc">${syn.desc}</div>
           <div class="card-bond-hint unlock">★ 主辅双孔与前置功法已齐备，立即觉醒跨宗门神通！</div>
+        `;
+      } else if (item.isBranch) {
+        const br = item.branch;
+        const sk = SKILLS[br.skillId];
+        const sect = SECTS[br.sect];
+        const curPts = getSectPoints(br.sect);
+        card.className = `upgrade-card sect-skill-card rarity-branch sect-${br.sect}`;
+        card.innerHTML = `
+          <div class="skill-banner">
+            <span class="skill-banner-cat">⚡ 流派质变</span>
+            <span class="skill-banner-lv">互斥改造 · 二选一</span>
+          </div>
+          <div class="skill-hero-row">
+            <div class="skill-icon-seal">${br.icon}</div>
+            <div class="skill-title-col">
+              <div class="skill-hero-name">${br.name}</div>
+              <div class="skill-sect-sub">改造：${sk ? sk.name : ''} · ${sect.sectName} (${curPts}→${curPts + 1}点)</div>
+            </div>
+          </div>
+          <div class="card-desc">${br.desc}</div>
+          <div class="card-bond-hint unlock">★ 选定后永久改变该功法形态（每门功法仅可择一分支）</div>
+        `;
+      } else if (item.isSecret) {
+        const sec = item.secret;
+        const sect = SECTS[sec.sect];
+        const slotTag = player.sect === sec.sect ? '主修' : '辅修';
+        const curPts = getSectPoints(sec.sect);
+        card.className = `upgrade-card sect-skill-card rarity-secret sect-${sec.sect}`;
+        card.innerHTML = `
+          <div class="skill-banner">
+            <span class="skill-banner-cat">📜 宗门秘传</span>
+            <span class="skill-banner-lv">独门心诀</span>
+          </div>
+          <div class="skill-hero-row">
+            <div class="skill-icon-seal">${sec.icon}</div>
+            <div class="skill-title-col">
+              <div class="skill-hero-name">${sec.name}</div>
+              <div class="skill-sect-sub">${sect.sectName} · ${slotTag} (${curPts}→${curPts + 1}点)</div>
+            </div>
+          </div>
+          <div class="card-desc">${sec.desc}</div>
+          <div class="card-bond-hint">✦ ${sect.name}专属单级心诀，提升构筑机制联动与羁绊点数</div>
         `;
       } else if (item.isRoot) {
         const rt = item.root, tier = item.tier;
@@ -3034,7 +3471,8 @@
     if (id === 'puppet' || SKILLS[id]?.sect === 'summon') syncPuppets();
     if (id === 'golden_bell') {
       const bellLv = player.skills.golden_bell;
-      player.bellMaxShield = Math.round(28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03));
+      const bellMult = hasSecret('sec_bd_bell') ? 1.22 : 1;
+      player.bellMaxShield = Math.round((28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03)) * bellMult);
       player.bellShield = player.bellMaxShield;
       setSkillCooldown('golden_bell', Math.max(5.5, 11.5 - bellLv * 1.1));
     }
@@ -3048,28 +3486,18 @@
   }
 
   function getDetailedRealmName() {
-    if (!player) return '炼气一重';
+    if (!player) return '炼气前期';
     const idx = player.realmIdx || 0;
-    const xpFrac = Math.min(0.999, Math.max(0, player.xp / Math.max(1, player.xpNeed)));
-    if (idx === 0) {
-      const trig = REALM_TIERS[0].triggerLv; // 7
-      if (player.lv >= trig) return '炼气大圆满';
-      const frac = Math.max(0, ((player.lv - 1) + xpFrac) / Math.max(1, trig - 1));
-      const stages = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
-      return `炼气${stages[Math.min(8, Math.floor(frac * 9))]}重`;
-    }
+    const subStages = ['前期', '中期', '后期', '圆满'];
     if (idx < REALM_TIERS.length) {
       const tier = REALM_TIERS[idx];
       const base = tier.name.replace('期', '');
-      const prevTrig = REALM_TIERS[idx - 1].triggerLv;
-      const curTrig = tier.triggerLv;
-      if (player.lv >= curTrig) return `${base}大圆满`;
-      const frac = Math.max(0, ((player.lv - prevTrig) + xpFrac) / Math.max(1, curTrig - prevTrig));
-      const subStages = ['前期', '中期', '后期', '圆满'];
-      return `${base}${subStages[Math.min(3, Math.floor(frac * 4))]}`;
+      const baseLv = idx === 0 ? 1 : REALM_TIERS[idx - 1].triggerLv;
+      const offset = Math.max(0, (player.lv || 1) - baseLv);
+      return `${base}${subStages[Math.min(3, Math.floor(offset / 2))]}`;
     }
-    const postIdx = Math.min(3, Math.floor(Math.max(0, player.lv - 42) / 3));
-    return `奶蛙仙尊·${['前期', '中期', '后期', '大圆满'][postIdx]}`;
+    const offset = Math.max(0, (player.lv || 49) - 49);
+    return `奶蛙仙尊${subStages[Math.min(3, Math.floor(offset / 2))]}`;
   }
 
   let lolSlotCache = {};
@@ -3082,12 +3510,15 @@
       const sk = SKILLS[id];
       const isEv = !!player.evolved[id];
       const isPassive = (id === 'orbit' || id === 'puppet');
+      const brId = player.branches && player.branches[id];
+      const br = brId ? ALL_BRANCH_MAP[brId] : null;
       const slot = document.createElement('div');
       slot.className = `lol-slot${sk.isStarter ? ' is-starter' : ''}${isEv ? ' is-evolved' : ''}`;
-      slot.title = `${isEv ? sk.evolveName : sk.name} (Lv.${lv})`;
+      slot.title = `${isEv ? sk.evolveName : sk.name} (Lv.${lv})${br ? ` · 【${br.name}】` : ''}`;
       slot.innerHTML = `
         <span class="lol-slot-icon">${sk.icon}</span>
         ${isPassive ? '<span class="lol-slot-passive">常</span>' : ''}
+        ${br ? `<span class="lol-slot-branch" title="${br.name}">变</span>` : ''}
         <span class="lol-slot-lv">${isEv ? '仙' : `Lv.${lv}`}</span>
         <div class="lol-cd-sweep"></div>
         <div class="lol-cd-num"></div>
@@ -3247,12 +3678,8 @@
     if (!player) return;
     const dRealm = getDetailedRealmName();
     if (player.detailedRealm && player.detailedRealm !== dRealm && state === 'playing') {
-      addFloatText(player.x, player.y - 48, `✨ 境界精进 · ${dRealm}`, '#fde047', 16);
-      if (realmStageBanner) {
-        realmStageBanner.classList.remove('break-pulse');
-        void realmStageBanner.offsetWidth;
-        realmStageBanner.classList.add('break-pulse');
-      }
+      triggerRealmBreakthroughVfx(false, dRealm);
+      pendingBreakVfx = { isMajor: false, realmName: dRealm };
     }
     player.detailedRealm = dRealm;
     realmBadge.textContent = dRealm;
@@ -3298,6 +3725,15 @@
     if (state !== 'playing') return;
     elapsed += dt;
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) bannerToast.classList.remove('show'); }
+    if (pendingBreakVfx) pendingBreakVfx = null;
+    if (realmBreakBannerTimer > 0) {
+      realmBreakBannerTimer -= dt;
+      if (realmBreakBannerTimer <= 0 && realmBreakBanner) realmBreakBanner.classList.remove('show');
+    }
+    for (let i = realmVfxList.length - 1; i >= 0; i--) {
+      realmVfxList[i].life -= dt;
+      if (realmVfxList[i].life <= 0) realmVfxList.splice(i, 1);
+    }
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
     if (gemComboTimer > 0) { gemComboTimer -= dt; if (gemComboTimer <= 0) gemCombo = 0; }
 
@@ -3322,6 +3758,9 @@
     if (magnetDropCd > 0) magnetDropCd = Math.max(0, magnetDropCd - dt);
 
     if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+    if (player.secCritCd > 0) player.secCritCd = Math.max(0, player.secCritCd - dt);
+    if (player.secPupCd > 0) player.secPupCd = Math.max(0, player.secPupCd - dt);
+    if (player.secThHealCd > 0) player.secThHealCd = Math.max(0, player.secThHealCd - dt);
     if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
     if (player.slowTimer > 0) player.slowTimer = Math.max(0, player.slowTimer - dt);
     if (player.hurtAnim > 0) player.hurtAnim = Math.max(0, player.hurtAnim - dt);
@@ -3397,7 +3836,8 @@
       }
     }
 
-    const spdFactor = (player.slowTimer > 0 ? 0.75 : 1) * (onIcePatch ? 1.55 : 1) * (sg.pillDemonTimer > 0 ? 1.45 : 1);
+    const lowHpSpdMult = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 1.16 : 1;
+    const spdFactor = (player.slowTimer > 0 ? 0.75 : 1) * (onIcePatch ? 1.55 : 1) * (sg.pillDemonTimer > 0 ? 1.45 : 1) * lowHpSpdMult;
     if (player.dashTime > 0) {
       player.dashTime -= dt;
       player.vx = player.dashDirX * player.baseSpeed * 3.2;
@@ -3559,7 +3999,7 @@
     if (player.inOwnFire) cdM *= 0.80;
     cdM = Math.max(0.42, cdM);
 
-    // 1. Flying Swords / 诛仙剑阵
+    // 1. Flying Swords / 诛仙剑阵 (支持【散射剑雨】/【追魂贯日】分支 + 【御剑护心】秘传)
     const swLv = player.skills.sword || 0;
     if (swLv > 0) {
       player.timers.sword -= dt;
@@ -3567,16 +4007,22 @@
         const target = findNearestEnemy(540);
         if (target) {
           const ev = !!player.evolved.sword;
-          const count = ev ? 6 : (1 + Math.floor(swLv / 2) + (swLv >= 5 ? 1 : 0));
+          const isRain = hasBranch('sword', 'sword_rain');
+          const isPierce = hasBranch('sword', 'sword_pierce');
+          const count = (ev ? 6 : (1 + Math.floor(swLv / 2) + (swLv >= 5 ? 1 : 0))) + (isRain ? 2 : 0);
           const baseAng = Math.atan2(target.y - player.y, target.x - player.x);
-          const extraPierce = getBondTier('sword') >= 1 ? 1 : 0;
-          const pSpd = 490 + (player.projSpdBonus || 0);
+          const extraPierce = (getBondTier('sword') >= 1 ? 1 : 0) + (isPierce ? 3 : 0);
+          const spread = isPierce ? 0.08 : (isRain ? 0.18 : (ev ? 0.13 : 0.16));
+          const pSpd = Math.round((490 + (player.projSpdBonus || 0)) * (isPierce ? 1.35 : 1));
+          const secMult = hasSecret('sec_sw_orbit') ? 1.14 : 1;
+          const brMult = isRain ? 0.76 : (isPierce ? 1.18 : 1);
+          const swDmg = Math.round((ev ? 44 : 18 + swLv * 8) * brMult * secMult);
           for (let i = 0; i < count; i++) {
-            const ang = baseAng + (i - (count - 1) / 2) * (ev ? 0.13 : 0.16);
+            const ang = baseAng + (i - (count - 1) / 2) * spread;
             projectiles.push({
               x: player.x, y: player.y, vx: Math.cos(ang) * pSpd, vy: Math.sin(ang) * pSpd, ang,
-              dmg: (ev ? 44 : 18 + swLv * 8), pierce: (ev ? 4 : 1 + Math.floor(swLv / 2)) + extraPierce,
-              hitSet: new Set(), life: 1.3, gold: ev
+              dmg: swDmg, pierce: (ev ? 4 : 1 + Math.floor(swLv / 2)) + extraPierce,
+              hitSet: new Set(), life: 1.3, gold: ev || isPierce
             });
           }
           const swordIntentMult = player.sect === 'sword' ? (1 / (1 + player.sigState.swordIntent * 0.01)) : 1;
@@ -3585,10 +4031,12 @@
       }
     }
 
-    // 2. Orbiting Taiji Swords
+    // 2. Orbiting Taiji Swords (支持【御剑护心】【重剑破甲】秘传)
     const orbLv = player.skills.orbit || 0;
     if (orbLv > 0) {
-      player.orbitAngle += (2.6 + orbLv * 0.36) * dt;
+      const orbSpdMult = hasSecret('sec_sw_orbit') ? 1.20 : 1;
+      const orbDmgMult = hasSecret('sec_sw_orbit') ? 1.14 : 1;
+      player.orbitAngle += (2.6 + orbLv * 0.36) * orbSpdMult * dt;
       const orbCount = 1 + orbLv, orbRad = 70 + orbLv * 7;
       for (let i = 0; i < orbCount; i++) {
         const a = player.orbitAngle + (i * Math.PI * 2) / orbCount;
@@ -3597,14 +4045,15 @@
           if (e.dead || e.orbitHitCd > 0) continue;
           if (Math.hypot(e.x - ox, e.y - oy) < e.radius + 14) {
             const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
-            damageEnemy(e, 16 + orbLv * 7, (e.x - player.x) / d, (e.y - player.y) / d, 14, 'orbit');
+            if (hasSecret('sec_sw_vuln')) e.armorBreakTimer = Math.max(e.armorBreakTimer || 0, 2.5);
+            damageEnemy(e, Math.round((16 + orbLv * 7) * orbDmgMult), (e.x - player.x) / d, (e.y - player.y) / d, 14, 'orbit');
             e.orbitHitCd = 0.30; if (state !== 'playing') return;
           }
         }
       }
     }
 
-    // 3. Nine Heavens Thunder / 九天应元雷劫
+    // 3. Nine Heavens Thunder / 九天应元雷劫 (支持【连环追雷】/【雷池余威】分支 + 【雷步蓄势】秘传)
     const thLv = player.skills.thunder || 0;
     if (thLv > 0) {
       player.timers.thunder -= dt;
@@ -3613,11 +4062,23 @@
         if (cands.length > 0) {
           const ev = !!player.evolved.thunder;
           const strikes = ev ? 6 : (1 + Math.floor((thLv + 1) / 2));
+          const dashBoostR = player.nextThunderCrit ? 1.15 : 1;
+          const baseThDmg = ev ? 72 : (34 + thLv * 14);
+          const baseThR = Math.round((ev ? 86 : (64 + thLv * 6)) * dashBoostR);
+          const isThEcho = hasBranch('thunder', 'th_echo');
+          const isThField = hasBranch('thunder', 'th_field');
           for (let i = 0; i < strikes; i++) {
             const t = cands[Math.floor(Math.random() * cands.length)];
-            strikePlayerThunder(t.x, t.y, ev ? 72 : (34 + thLv * 14), ev ? 86 : (64 + thLv * 6));
+            strikePlayerThunder(t.x, t.y, baseThDmg, baseThR);
+            if (isThEcho) {
+              echoQueue.push({ delay: 0.35, kind: 'th_echo', x: t.x, y: t.y, dmg: Math.round(baseThDmg * 0.45), r: Math.round(baseThR * 0.75) });
+            }
+            if (isThField) {
+              addThunderField({ x: t.x, y: t.y, r: Math.round(baseThR * 0.85), life: 2.4, maxLife: 2.4, tick: 0.35, dmg: Math.round(baseThDmg * 0.28) });
+            }
             if (state !== 'playing') return;
           }
+          player.nextThunderCrit = false;
           const thunderOverMult = (player.sect === 'thunder' && player.sigState.thunderOverload > 0) ? 0.65 : 1;
           SFX.thunder(); screenShake = Math.max(screenShake, 4);
           setSkillCooldown('thunder', Math.max(0.45, (ev ? 1.35 : (2.2 - thLv * 0.14)) * cdM * thunderOverMult));
@@ -3625,7 +4086,7 @@
       }
     }
 
-    // 4. Frog Lion Roar / 太古蛙鸣·震碎虚空
+    // 4. Frog Lion Roar / 太古蛙鸣·震碎虚空 (支持【双段回响】/【浴血怒吼】分支)
     const roarLv = player.skills.roar || 0;
     if (roarLv > 0) {
       player.timers.roar -= dt;
@@ -3633,27 +4094,38 @@
         const ev = !!player.evolved.roar;
         const bodyT2 = getBondTier('body') >= 2;
         const maxR = Math.round((ev ? 210 : (122 + roarLv * 24)) * (bodyT2 ? 1.35 : 1));
+        const roarDmg = ev ? 62 : (24 + roarLv * 11);
         shockwaves.push({ x: player.x, y: player.y, r: 16, maxR, life: 0.44, maxLife: 0.44, color: ev ? '#f43f5e' : '#fde047' });
         if (ev) shockwaves.push({ x: player.x, y: player.y, r: 6, maxR: maxR * 0.72, life: 0.36, maxLife: 0.36, color: '#fef08a' });
         player.laughTimer = Math.max(player.laughTimer, 0.9);
         SFX.roar();
         for (const eb of enemyBullets) { if (Math.hypot(eb.x - player.x, eb.y - player.y) < maxR) eb.life = 0; }
-        let hitAny = false, poisonHitCnt = 0;
+        let hitCount = 0, poisonHitCnt = 0;
         for (const e of enemies) {
           if (e.dead) continue;
           const dist = Math.hypot(e.x - player.x, e.y - player.y);
           if (dist < maxR + e.radius) {
-            hitAny = true;
+            hitCount++;
             if (hasDual('body+poison') && e.poisonTimer > 0) {
               poisonHitCnt++;
               damageEnemy(e, Math.round((e.poisonDps || 14) * 1.4), 0, 0, 0, 'poison');
               if (state !== 'playing') return;
             }
             if (!e.dead) {
-              damageEnemy(e, ev ? 62 : (24 + roarLv * 11), (e.x - player.x) / (dist || 1), (e.y - player.y) / (dist || 1), 44 + roarLv * 6, 'body');
+              damageEnemy(e, roarDmg, (e.x - player.x) / (dist || 1), (e.y - player.y) / (dist || 1), 44 + roarLv * 6, 'body');
               if (state !== 'playing') return;
             }
           }
+        }
+        // 分支【双段回响】：0.4s 后追加次级清弹音波
+        if (hasBranch('roar', 'roar_echo')) {
+          echoQueue.push({ delay: 0.40, kind: 'roar_echo', maxR: Math.round(maxR * 0.84), dmg: Math.round(roarDmg * 0.55), knock: 34 });
+        }
+        // 分支【浴血怒吼】：命中按怪数回复气血（每怪 +1.5%，单次上限 8%）
+        if (hitCount > 0 && hasBranch('roar', 'roar_blood')) {
+          const bHeal = Math.min(Math.round(player.maxHp * 0.08), Math.max(2, Math.round(player.maxHp * 0.015 * hitCount)));
+          player.hp = Math.min(player.maxHp, player.hp + bHeal);
+          addFloatText(player.x, player.y - 48, `怒吼+${bHeal}`, '#f87171', 12);
         }
         // 双宗合道【气血剑鸣】：狮子吼四周齐射8把青霜剑
         if (hasDual('body+sword')) {
@@ -3676,7 +4148,7 @@
           player.hp = Math.min(player.maxHp, player.hp + pHeal);
           addFloatText(player.x, player.y - 44, `毒噬+${pHeal}`, '#4ade80', 13);
         }
-        if (hitAny && (bodyT2 || ev)) {
+        if (hitCount > 0 && (bodyT2 || ev)) {
           const heal = Math.round(player.maxHp * (ev ? 0.06 : 0.04));
           player.hp = Math.min(player.maxHp, player.hp + heal);
           addFloatText(player.x, player.y - 36, `+${heal}`, '#4ade80', 13);
@@ -3714,6 +4186,7 @@
         const ev = !!player.evolved.venom;
         const cnt = ev ? 3 : (1 + Math.floor(venLv / 2));
         const poisonMult = 1 + getBondTier('poison') * 0.12;
+        const venomRScale = hasSecret('sec_po_slow') ? 1.15 : 1;
         for (let i = 0; i < cnt; i++) {
           const t = findNearestEnemy(420);
           const ang = Math.random() * Math.PI * 2;
@@ -3721,7 +4194,7 @@
           const ty = (i === 0 && t) ? t.y : player.y + Math.sin(ang) * (80 + Math.random() * 140);
           const life = ev ? 5.2 : (4.2 + venLv * 0.32);
           addVenomZone({
-            x: tx, y: ty, r: ev ? 84 : (54 + venLv * 6),
+            x: tx, y: ty, r: Math.round((ev ? 84 : (54 + venLv * 6)) * venomRScale),
             life, maxLife: life, tick: 0,
             dps: Math.round((ev ? 30 : (13 + venLv * 5.5)) * poisonMult),
             evolved: ev
@@ -3738,8 +4211,10 @@
       const sumT1 = getBondTier('summon') >= 1;
       const sumT2 = getBondTier('summon') >= 2;
       const sumT3 = getBondTier('summon') >= 3;
-      const pSpd = (235 + pLv * 24) * (sumT1 ? 1.25 : 1);
-      const atkInterval = Math.max(0.24, (0.72 - pLv * 0.06) * (sumT3 ? 0.55 : 1));
+      const isHeavyPup = hasBranch('puppet', 'pup_heavy');
+      const isShadowPup = hasBranch('puppet', 'pup_shadow');
+      const pSpd = (235 + pLv * 24) * (sumT1 ? 1.25 : 1) * (isShadowPup ? 1.32 : 1);
+      const atkInterval = Math.max(0.20, (0.72 - pLv * 0.06) * (sumT3 ? 0.55 : 1) * (isHeavyPup ? 1.15 : (isShadowPup ? 0.78 : 1)));
 
       for (const pp of puppets) {
         pp.animPhase += dt * 9;
@@ -3753,9 +4228,27 @@
             pp.atkCd = atkInterval;
             pp.hits++;
             const stance = (player.sect === 'summon' && player.sigState.puppetStanceTimer > 0) ? player.sigState.puppetStance : '';
-            const pDmg = Math.round((pp.evolved ? 42 : (16 + pLv * 6)) * (stance === 'blade' ? 1.25 : 1));
-            damageEnemy(target, pDmg, dx / dist, dy / dist, 10);
+            const brPupMult = isHeavyPup ? 1.32 : (isShadowPup ? 0.85 : 1);
+            const pDmg = Math.round((pp.evolved ? 42 : (16 + pLv * 6)) * (stance === 'blade' ? 1.25 : 1) * brPupMult);
+            damageEnemy(target, pDmg, dx / dist, dy / dist, 10, 'summon');
             if (state !== 'playing') return;
+            // 宗门秘传【机巧共鸣】：傀儡攻击缩减主人全部技能 CD 0.10s（0.35s 冷却）
+            if (hasSecret('sec_su_cd') && (player.secPupCd || 0) <= 0) {
+              player.secPupCd = 0.35;
+              for (const k of Object.keys(player.timers)) {
+                if (player.timers[k] > 0.08) player.timers[k] = Math.max(0.04, player.timers[k] - 0.10);
+              }
+            }
+            // 分支【狂战重傀】：重击附带 56px 横扫溅射
+            if (isHeavyPup) {
+              addShockwave({ x: target.x, y: target.y, r: 8, maxR: 56, life: 0.2, maxLife: 0.2, color: '#60a5fa', subtle: true });
+              for (const o of enemies) {
+                if (!o.dead && o !== target && Math.hypot(o.x - target.x, o.y - target.y) < 56 + o.radius) {
+                  damageEnemy(o, Math.round(pDmg * 0.65), 0, 0, 0, 'summon');
+                  if (state !== 'playing') return;
+                }
+              }
+            }
             if ((stance === 'thunder' || hasDual('summon+thunder')) && !target.isBoss) target.stun = Math.max(target.stun, 0.35);
             if (hasDual('summon+thunder')) {
               shockwaves.push({ x: target.x, y: target.y, r: 6, maxR: 48, life: 0.2, maxLife: 0.2, color: '#c084fc' });
@@ -3832,7 +4325,7 @@
     }
 
     // === 8. SIX SECT DISTINCT ARTS (11 New 宗门功法，配合已有八卦太极剑阵共 12 功法) ===
-    // 8a. 青莲剑宗 · 玄重巨剑斩 (greatsword): 自动锁定最近怪物推出巨型大宝剑（无怪时朝面朝方向）
+    // 8a. 青莲剑宗 · 玄重巨剑斩 (greatsword): 自动锁定最近怪物推出巨型大宝剑（支持【回旋重剑】/【三连剑影】分支）
     const gsLv = player.skills.greatsword || 0;
     if (gsLv > 0) {
       player.timers.greatsword -= dt;
@@ -3849,32 +4342,53 @@
         }
         const ang = Math.atan2(gy, gx);
         const spd = 250 + gsLv * 18 + (player.projSpdBonus || 0) * 0.35;
-        heavySwords.push({
-          x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24,
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang,
-          r: 28 + gsLv * 3.5, dmg: 30 + gsLv * 14,
-          life: 1.55 + gsLv * 0.12, maxLife: 1.55 + gsLv * 0.12, hitMap: new Map()
-        });
+        const isBoomerang = hasBranch('greatsword', 'gs_boomerang');
+        const isTriple = hasBranch('greatsword', 'gs_triple');
+        const baseR = 28 + gsLv * 3.5;
+        const baseDmg = 30 + gsLv * 14;
+        const baseLife = 1.55 + gsLv * 0.12;
+        if (isTriple) {
+          for (const off of [-0.30, 0, 0.30]) {
+            const a = ang + off;
+            heavySwords.push({
+              x: player.x + Math.cos(a) * 24, y: player.y + Math.sin(a) * 24,
+              vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, ang: a,
+              r: Math.round(baseR * 0.82), dmg: Math.round(baseDmg * 0.56),
+              life: baseLife * 0.92, maxLife: baseLife * 0.92, hitMap: new Map()
+            });
+          }
+        } else {
+          const life = isBoomerang ? baseLife * 1.38 : baseLife;
+          heavySwords.push({
+            x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, spd,
+            r: baseR, dmg: Math.round(baseDmg * (isBoomerang ? 0.72 : 1)),
+            boomerang: isBoomerang, returning: false,
+            life, maxLife: life, hitMap: new Map()
+          });
+        }
         SFX.sword();
         setSkillCooldown('greatsword', Math.max(1.2, (2.7 - gsLv * 0.24) * cdM));
       }
     }
 
-    // 8b. 九霄雷殿 · 奔雷电弧链 (chain_bolt): 怪群间高频弹射连锁闪电
+    // 8b. 九霄雷殿 · 奔雷电弧链 (chain_bolt): 怪群间高频弹射连锁闪电 (支持【奔雷连环】【雷步蓄势】秘传)
     const cbLv = player.skills.chain_bolt || 0;
     if (cbLv > 0) {
       player.timers.chain_bolt -= dt;
       if (player.timers.chain_bolt <= 0) {
         const first = findNearestEnemy(420);
         if (first) {
-          const bounces = 3 + cbLv;
+          const extraB = hasSecret('sec_th_chain') ? 2 : 0;
+          const decay = hasSecret('sec_th_chain') ? 0.95 : 0.92;
+          const bounces = 3 + cbLv + extraB;
           const baseDmg = 24 + cbLv * 10;
           let cur = first, prevX = player.x, prevY = player.y;
           const hit = new Set();
           for (let b = 0; b < bounces && cur; b++) {
             hit.add(cur);
             chainArcs.push({ x1: prevX, y1: prevY, x2: cur.x, y2: cur.y, life: 0.24, maxLife: 0.24 });
-            damageEnemy(cur, Math.round(baseDmg * Math.pow(0.92, b)), 0, 0, 0, 'thunder');
+            damageEnemy(cur, Math.round(baseDmg * Math.pow(decay, b)), 0, 0, 0, 'thunder');
             if (!cur.isBoss) cur.stun = Math.max(cur.stun, 0.28);
             if (state !== 'playing') return;
             prevX = cur.x; prevY = cur.y;
@@ -3886,13 +4400,14 @@
             }
             cur = nxt;
           }
+          player.nextThunderCrit = false;
           SFX.thunder();
           setSkillCooldown('chain_bolt', Math.max(0.75, (1.85 - cbLv * 0.16) * cdM));
         } else player.timers.chain_bolt = 0.22;
       }
     }
 
-    // 8c. 九霄雷殿 · 紫霄雷球 (thunder_orb): 缓慢推进并持续电击周围敌人的球形闪电
+    // 8c. 九霄雷殿 · 紫霄雷球 (thunder_orb): 支持【分裂雷珠】/【引力雷核】分支 + 【紫电淬体】秘传
     const orbThLv = player.skills.thunder_orb || 0;
     if (orbThLv > 0) {
       player.timers.thunder_orb -= dt;
@@ -3900,29 +4415,33 @@
         const t = findNearestEnemy(480);
         const baseA = t ? Math.atan2(t.y - player.y, t.x - player.x) : Math.atan2(player.lastMoveY || 0, player.lastMoveX || player.facing || 1);
         const cnt = orbThLv >= 4 ? 2 : 1;
+        const isGrav = hasBranch('thunder_orb', 'orb_gravity');
+        const isSplit = hasBranch('thunder_orb', 'orb_split');
+        const orbSpd = isGrav ? 85 : 130;
         for (let i = 0; i < cnt; i++) {
           const a = baseA + (cnt === 2 ? (i === 0 ? -0.26 : 0.26) : 0);
           if (thunderOrbs.length >= 6) thunderOrbs.shift();
           thunderOrbs.push({
             x: player.x + Math.cos(a) * 20, y: player.y + Math.sin(a) * 20,
-            vx: Math.cos(a) * 130, vy: Math.sin(a) * 130,
+            vx: Math.cos(a) * orbSpd, vy: Math.sin(a) * orbSpd,
             r: 50 + orbThLv * 6, dmg: 16 + orbThLv * 7,
+            gravity: isGrav, split: isSplit,
             tick: 0.1, life: 3.6 + orbThLv * 0.3, maxLife: 3.6 + orbThLv * 0.3
           });
         }
+        triggerThunderHeal();
         SFX.thunder();
         setSkillCooldown('thunder_orb', Math.max(1.5, (3.2 - orbThLv * 0.25) * cdM));
       }
     }
 
-    // 8d. 丹鼎宗 · 爆炎火莲 (fire_lotus): 朝高密度怪群抛投、延迟炸裂大范围火莲
+    // 8d. 丹鼎宗 · 爆炎火莲 (fire_lotus): 支持【连环三莲】/【聚炎红莲】分支
     const flLv = player.skills.fire_lotus || 0;
     if (flLv > 0) {
       player.timers.fire_lotus -= dt;
       if (player.timers.fire_lotus <= 0) {
         const cands = enemies.filter((e) => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 420);
         if (cands.length > 0) {
-          // Pick enemy in densest cluster
           let best = cands[0], bestScore = -1;
           for (let i = 0; i < Math.min(cands.length, 16); i++) {
             const c = cands[i];
@@ -3930,15 +4449,21 @@
             for (const o of cands) if (Math.hypot(o.x - c.x, o.y - c.y) < 95) cntNear++;
             if (cntNear > bestScore) { bestScore = cntNear; best = c; }
           }
-          const cnt = flLv >= 4 ? 2 : 1;
+          const isTripleFl = hasBranch('fire_lotus', 'fl_triple');
+          const isVortexFl = hasBranch('fire_lotus', 'fl_vortex');
+          const cnt = isTripleFl ? 3 : (flLv >= 4 ? 2 : 1);
+          const baseR = 76 + flLv * 8;
+          const baseDmg = 38 + flLv * 16;
           for (let i = 0; i < cnt; i++) {
             const tgt = (i === 0) ? best : cands[Math.floor(Math.random() * cands.length)];
-            if (fireLotuses.length >= 6) fireLotuses.shift();
+            if (fireLotuses.length >= 8) fireLotuses.shift();
             fireLotuses.push({
               x: player.x, y: player.y, sx: player.x, sy: player.y,
-              tx: tgt.x + (Math.random() - 0.5) * 26, ty: tgt.y + (Math.random() - 0.5) * 26,
-              flyT: 0, flyDur: 0.48, fuse: 0.34,
-              r: 76 + flLv * 8, dmg: 38 + flLv * 16, spin: 0
+              tx: tgt.x + (Math.random() - 0.5) * (isTripleFl ? 58 : 26), ty: tgt.y + (Math.random() - 0.5) * (isTripleFl ? 58 : 26),
+              flyT: 0, flyDur: 0.46, fuse: isVortexFl ? 0.42 : 0.34,
+              r: Math.round(baseR * (isTripleFl ? 0.76 : (isVortexFl ? 1.26 : 1))),
+              dmg: Math.round(baseDmg * (isTripleFl ? 0.55 : (isVortexFl ? 1.08 : 1))),
+              vortex: isVortexFl, spin: 0
             });
           }
           setSkillCooldown('fire_lotus', Math.max(1.4, (3.0 - flLv * 0.24) * cdM));
@@ -3946,36 +4471,43 @@
       }
     }
 
-    // 8e. 丹鼎宗 · 离火流炎环 (fire_ring): 自身中心向外扩散环形烈焰波，推怪并挂灼烧
+    // 8e. 丹鼎宗 · 离火流炎环 (fire_ring): 支持【双环余波】/【炽焰击退】分支
     const frLv = player.skills.fire_ring || 0;
     if (frLv > 0) {
       player.timers.fire_ring -= dt;
       if (player.timers.fire_ring <= 0) {
-        if (fireRings.length >= 4) fireRings.shift();
+        const maxR = 130 + frLv * 18;
+        const dmg = 22 + frLv * 9;
+        if (fireRings.length >= 5) fireRings.shift();
         fireRings.push({
-          x: player.x, y: player.y, r: 18, maxR: 130 + frLv * 18,
-          dmg: 22 + frLv * 9, life: 0.46, maxLife: 0.46, hitSet: new Set()
+          x: player.x, y: player.y, r: 18, maxR, dmg,
+          pushBranch: hasBranch('fire_ring', 'fr_push'),
+          life: 0.46, maxLife: 0.46, hitSet: new Set()
         });
+        if (hasBranch('fire_ring', 'fr_double')) {
+          echoQueue.push({ delay: 0.38, kind: 'fr_double', maxR: Math.round(maxR * 0.86), dmg: Math.round(dmg * 0.62) });
+        }
         setSkillCooldown('fire_ring', Math.max(1.25, (2.7 - frLv * 0.22) * cdM));
       }
     }
 
-    // 8f. 笑蛙圣体 · 震地重踏 (earth_stomp): 近身强控震地砸击，吃最大气血加成
+    // 8f. 笑蛙圣体 · 震地重踏 (earth_stomp): 支持【踏岳回春】秘传
     const esLv = player.skills.earth_stomp || 0;
     if (esLv > 0) {
       player.timers.earth_stomp -= dt;
       if (player.timers.earth_stomp <= 0) {
         const stompR = 112 + esLv * 16;
         const stompDmg = Math.round(20 + esLv * 9 + player.maxHp * (0.14 + esLv * 0.03));
-        const stunDur = 0.72 + esLv * 0.08;
+        const stunDur = 0.72 + esLv * 0.08 + (hasSecret('sec_bd_stomp') ? 0.25 : 0);
         addShockwave({ x: player.x, y: player.y, r: 12, maxR: stompR, life: 0.36, maxLife: 0.36, color: '#f59e0b' });
         screenShake = Math.max(screenShake, 5);
         SFX.boom();
-        let poisonHitCnt = 0;
+        let poisonHitCnt = 0, stompHits = 0;
         for (const e of enemies) {
           if (e.dead) continue;
           const dist = Math.hypot(e.x - player.x, e.y - player.y);
           if (dist < stompR + e.radius) {
+            stompHits++;
             if (!e.isBoss) e.stun = Math.max(e.stun, stunDur);
             if (hasDual('body+poison') && e.poisonTimer > 0) {
               poisonHitCnt++;
@@ -3987,6 +4519,11 @@
               if (state !== 'playing') return;
             }
           }
+        }
+        if (stompHits > 0 && hasSecret('sec_bd_stomp')) {
+          const sHeal = Math.min(Math.round(player.maxHp * 0.06), Math.max(2, Math.round(player.maxHp * 0.012 * stompHits)));
+          player.hp = Math.min(player.maxHp, player.hp + sHeal);
+          addFloatText(player.x, player.y - 46, `踏岳+${sHeal}`, '#4ade80', 12);
         }
         if (hasDual('body+sword')) {
           for (let k = 0; k < 8; k++) {
@@ -4011,10 +4548,11 @@
       }
     }
 
-    // 8g. 笑蛙圣体 · 金钟护体罡 (golden_bell): 周期生成护盾并拦截贴身敌弹
+    // 8g. 笑蛙圣体 · 金钟护体罡 (golden_bell): 支持【震天破钟】分支 + 【金钟镇魂】秘传
     const bellLv = player.skills.golden_bell || 0;
     if (bellLv > 0) {
-      player.bellMaxShield = Math.round(28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03));
+      const bellMult = hasSecret('sec_bd_bell') ? 1.22 : 1;
+      player.bellMaxShield = Math.round((28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03)) * bellMult);
       if (player.bellShield > 0) {
         // 金钟罩拦截贴身敌弹
         for (const eb of enemyBullets) {
@@ -4024,10 +4562,14 @@
             player.bellShield = Math.max(0, player.bellShield - cost);
             spawnBurst(eb.x, eb.y, '#fde047', 4, 80);
             if (player.bellShield <= 0) {
-              const shR = 135 + bellLv * 16;
+              const isNova = hasBranch('golden_bell', 'bell_nova');
+              const shR = Math.round((135 + bellLv * 16) * (isNova ? 1.55 : 1));
               addShockwave({ x: player.x, y: player.y, r: 16, maxR: shR, life: 0.34, maxLife: 0.34, color: '#facc15' });
               for (const b2 of enemyBullets) if (b2.life > 0 && Math.hypot(b2.x - player.x, b2.y - player.y) <= shR) b2.life = 0;
-              addFloatText(player.x, player.y - 44, '🔔 金钟破盾清弹!', '#fef08a', 13);
+              if (isNova) {
+                for (const e of enemies) if (!e.dead && !e.isBoss && Math.hypot(e.x - player.x, e.y - player.y) < shR + e.radius) e.stun = Math.max(e.stun, 1.2);
+              }
+              addFloatText(player.x, player.y - 44, isNova ? '🔔 震天破钟清弹!' : '🔔 金钟破盾清弹!', '#fef08a', 13);
               break;
             }
           }
@@ -4043,23 +4585,30 @@
       }
     }
 
-    // 8h. 五毒幽谷 · 蚀骨毒镖 (poison_dart): 扇形齐射穿透毒针，挂毒并减速
+    // 8h. 五毒幽谷 · 蚀骨毒镖 (poison_dart): 支持【穿透毒针】/【散花毒镖】分支
     const pdLv = player.skills.poison_dart || 0;
     if (pdLv > 0) {
       player.timers.poison_dart -= dt;
       if (player.timers.poison_dart <= 0) {
         const target = findNearestEnemy(480);
         if (target) {
-          const cnt = 2 + pdLv;
+          const isNeedle = hasBranch('poison_dart', 'dart_needle');
+          const isFan = hasBranch('poison_dart', 'dart_fan');
+          const cnt = 2 + pdLv + (isFan ? 3 : 0);
           const baseA = Math.atan2(target.y - player.y, target.x - player.x);
-          const spd = 470 + (player.projSpdBonus || 0) * 0.7;
+          const spread = isNeedle ? 0.06 : (isFan ? 0.17 : 0.14);
+          const spd = Math.round((470 + (player.projSpdBonus || 0) * 0.7) * (isNeedle ? 1.22 : 1));
+          const dartDmg = Math.round((14 + pdLv * 6) * (isNeedle ? 1.15 : (isFan ? 0.72 : 1)));
+          const dartDps = Math.round((12 + pdLv * 5) * (isNeedle ? 1.20 : 1));
+          const dartPierce = 1 + Math.floor(pdLv / 2) + (isNeedle ? 3 : 0);
           for (let i = 0; i < cnt; i++) {
-            const a = baseA + (i - (cnt - 1) / 2) * 0.14;
+            const a = baseA + (i - (cnt - 1) / 2) * spread;
             projectiles.push({
               x: player.x, y: player.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, ang: a,
-              dmg: 14 + pdLv * 6, pierce: 1 + Math.floor(pdLv / 2),
+              dmg: dartDmg, pierce: dartPierce,
               hitSet: new Set(), life: 1.05, isDart: true,
-              poisonDps: 12 + pdLv * 5, tag: 'poison'
+              slowDur: isFan ? 2.4 : 1.6,
+              poisonDps: dartDps, tag: 'poison'
             });
           }
           SFX.venom();
@@ -4068,24 +4617,30 @@
       }
     }
 
-    // 8i. 五毒幽谷 · 噬魂毒蛊 (soul_gu): 追踪残血怪并持续啃咬，目标死亡自动跳向下一只
+    // 8i. 五毒幽谷 · 噬魂毒蛊 (soul_gu): 支持【子母双蛊】/【爆毒蚀骨】分支
     const sgLv = player.skills.soul_gu || 0;
     if (sgLv > 0) {
-      const maxGu = 1 + Math.floor(sgLv / 2);
+      const isTwin = hasBranch('soul_gu', 'gu_twin');
+      const maxGu = 1 + Math.floor(sgLv / 2) + (isTwin ? 1 : 0);
       if (soulGus.length < maxGu) {
         player.timers.soul_gu -= dt;
         if (player.timers.soul_gu <= 0) {
-          soulGus.push({
-            x: player.x + (Math.random() - 0.5) * 30, y: player.y + (Math.random() - 0.5) * 30,
-            target: null, biteCd: 0.2, anim: Math.random() * 6.28,
-            life: 14 + sgLv * 2, dps: 16 + sgLv * 7, dmg: 18 + sgLv * 8
-          });
+          const spawnCnt = isTwin ? Math.min(2, maxGu - soulGus.length) : 1;
+          for (let s = 0; s < spawnCnt; s++) {
+            soulGus.push({
+              x: player.x + (Math.random() - 0.5) * 30, y: player.y + (Math.random() - 0.5) * 30,
+              target: null, biteCd: 0.2, anim: Math.random() * 6.28,
+              life: 14 + sgLv * 2,
+              dps: Math.round((16 + sgLv * 7) * (isTwin ? 0.82 : 1)),
+              dmg: Math.round((18 + sgLv * 8) * (isTwin ? 0.74 : 1))
+            });
+          }
           setSkillCooldown('soul_gu', Math.max(1.2, (2.6 - sgLv * 0.2) * cdM));
         }
       }
     }
 
-    // 8j. 天机傀儡阁 · 机关连弩台 (crossbow_turret): 原地部署限时炮台自动点射
+    // 8j. 天机傀儡阁 · 机关连弩台 (crossbow_turret): 支持【巧匠续能】秘传
     const ctLv = player.skills.crossbow_turret || 0;
     if (ctLv > 0) {
       const maxTurrets = 1 + Math.floor((ctLv + 1) / 2);
@@ -4093,10 +4648,12 @@
       if (player.timers.crossbow_turret <= 0) {
         if (turrets.length >= maxTurrets) turrets.shift();
         const a = Math.random() * Math.PI * 2;
+        const lifeDur = 13 + ctLv * 2 + (hasSecret('sec_su_turret') ? 5 : 0);
+        const rateMult = hasSecret('sec_su_turret') ? 0.85 : 1;
         turrets.push({
           x: player.x + Math.cos(a) * 44, y: player.y + Math.sin(a) * 44,
-          life: 13 + ctLv * 2, maxLife: 13 + ctLv * 2,
-          shootCd: 0.25, fireRate: Math.max(0.28, 0.72 - ctLv * 0.08),
+          life: lifeDur, maxLife: lifeDur,
+          shootCd: 0.25, fireRate: Math.max(0.24, (0.72 - ctLv * 0.08) * rateMult),
           dmg: 18 + ctLv * 7, pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0
         });
         SFX.hit();
@@ -4104,18 +4661,21 @@
       }
     }
 
-    // 8k. 天机傀儡阁 · 自爆灵傀 (bomb_puppet): 周期派出冲向怪群撞击引爆的爆裂傀儡
+    // 8k. 天机傀儡阁 · 自爆灵傀 (bomb_puppet): 支持【赤铜烈核】秘传
     const bpLv = player.skills.bomb_puppet || 0;
     if (bpLv > 0) {
       player.timers.bomb_puppet -= dt;
       if (player.timers.bomb_puppet <= 0) {
         const cnt = 1 + Math.floor(bpLv / 2);
+        const isCore = hasSecret('sec_su_bomb');
         for (let i = 0; i < cnt; i++) {
           if (bombPuppets.length >= 6) bombPuppets.shift();
           const a = Math.random() * Math.PI * 2;
           bombPuppets.push({
             x: player.x + Math.cos(a) * 26, y: player.y + Math.sin(a) * 26,
-            spd: 245 + bpLv * 18, r: 66 + bpLv * 7, dmg: 38 + bpLv * 15,
+            spd: 245 + bpLv * 18,
+            r: Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1)),
+            dmg: 38 + bpLv * 15, stunCore: isCore,
             life: 4.5, anim: Math.random() * 6.28, facing: 1
           });
         }
@@ -4327,6 +4887,7 @@
           if (tgDist < tg.r + player.radius - 4) { hurtPlayer(tg.dmg, '遭九霄劫雷正面轰击，道消身陨！', true); if (state !== 'playing') return; }
           else if (player.sect === 'thunder' && player.sigState.grazeCd <= 0 && tgDist < tg.r + player.radius + 42) {
             player.sigState.thunderOverload = 3.5; player.sigState.grazeCd = 3.0;
+            triggerThunderHeal();
             addFloatText(player.x, player.y - 36, '⚡ 擦雷充能 CD-35%!', '#c084fc', 14);
             shockwaves.push({ x: player.x, y: player.y, r: 12, maxR: 62, life: 0.25, maxLife: 0.25, color: '#c084fc' });
           }
@@ -4345,7 +4906,8 @@
           if (p.isDart) {
             e.poisonTimer = Math.max(e.poisonTimer, 4.0);
             e.poisonDps = Math.max(e.poisonDps, p.poisonDps || 14);
-            e.slowTimer = Math.max(e.slowTimer || 0, 1.6);
+            e.slowTimer = Math.max(e.slowTimer || 0, p.slowDur || 1.6);
+            if (hasSecret('sec_po_dart')) e.poisonVulnTimer = Math.max(e.poisonVulnTimer || 0, 3.5);
           }
           damageEnemy(e, p.dmg, p.vx / len, p.vy / len, p.isDart ? 4 : 9, p.tag || 'sword'); if (state !== 'playing') return;
           p.pierce--; if (p.pierce <= 0) { p.life = 0; break; }
@@ -4354,10 +4916,64 @@
       if (p.life <= 0) projectiles.splice(i, 1);
     }
 
+    // Process Branch Delayed Echoes (连环追雷 / 双环余波 / 双段回响)
+    for (let i = echoQueue.length - 1; i >= 0; i--) {
+      const ec = echoQueue[i];
+      ec.delay -= dt;
+      if (ec.delay <= 0) {
+        echoQueue.splice(i, 1);
+        if (ec.kind === 'th_echo') {
+          strikePlayerThunder(ec.x, ec.y, ec.dmg, ec.r, true);
+          if (state !== 'playing') return;
+        } else if (ec.kind === 'fr_double') {
+          fireRings.push({ x: player.x, y: player.y, r: 16, maxR: ec.maxR, dmg: ec.dmg, pushBranch: hasBranch('fire_ring', 'fr_push'), life: 0.40, maxLife: 0.40, hitSet: new Set() });
+        } else if (ec.kind === 'roar_echo') {
+          addShockwave({ x: player.x, y: player.y, r: 14, maxR: ec.maxR, life: 0.36, maxLife: 0.36, color: '#fef08a' });
+          for (const eb of enemyBullets) { if (Math.hypot(eb.x - player.x, eb.y - player.y) < ec.maxR) eb.life = 0; }
+          for (const e of enemies) {
+            if (e.dead) continue;
+            const dist = Math.hypot(e.x - player.x, e.y - player.y);
+            if (dist < ec.maxR + e.radius) {
+              damageEnemy(e, ec.dmg, (e.x - player.x) / (dist || 1), (e.y - player.y) / (dist || 1), ec.knock, 'body');
+              if (state !== 'playing') return;
+            }
+          }
+        }
+      }
+    }
+
+    // Update Thunder Fields (分支【雷池余威】柔和紫电感电区)
+    for (let i = thunderFields.length - 1; i >= 0; i--) {
+      const tf = thunderFields[i];
+      tf.life -= dt; tf.tick -= dt;
+      if (tf.tick <= 0) {
+        tf.tick = 0.45;
+        for (const e of enemies) {
+          if (!e.dead && Math.hypot(e.x - tf.x, e.y - tf.y) < tf.r + e.radius) {
+            damageEnemy(e, tf.dmg, 0, 0, 0, 'thunder');
+            if (state !== 'playing') return;
+          }
+        }
+      }
+      if (tf.life <= 0) thunderFields.splice(i, 1);
+    }
+
     // Update New Sect Art Entities: Heavy Swords, Thunder Orbs, Fire Lotuses, Fire Rings, Soul Gus, Turrets, Bomb Puppets
     for (let i = heavySwords.length - 1; i >= 0; i--) {
       const hs = heavySwords[i];
-      hs.x += hs.vx * dt; hs.y += hs.vy * dt; hs.life -= dt;
+      hs.life -= dt;
+      if (hs.boomerang && !hs.returning && hs.life <= hs.maxLife * 0.50) {
+        hs.returning = true;
+        hs.hitMap.clear();
+      }
+      if (hs.boomerang && hs.returning) {
+        const dx = player.x - hs.x, dy = player.y - hs.y, dist = Math.hypot(dx, dy) || 1;
+        const retSpd = (hs.spd || 280) * 1.25;
+        hs.vx = (dx / dist) * retSpd; hs.vy = (dy / dist) * retSpd;
+        hs.ang = Math.atan2(hs.vy, hs.vx);
+        if (dist < 26) hs.life = 0;
+      }
+      hs.x += hs.vx * dt; hs.y += hs.vy * dt;
       for (const e of enemies) {
         if (e.dead) continue;
         const lastT = hs.hitMap.get(e) || -10;
@@ -4365,6 +4981,7 @@
         if (Math.hypot(e.x - hs.x, e.y - hs.y) < e.radius + hs.r) {
           hs.hitMap.set(e, elapsed);
           const len = Math.hypot(hs.vx, hs.vy) || 1;
+          if (hasSecret('sec_sw_vuln')) e.armorBreakTimer = Math.max(e.armorBreakTimer || 0, 2.5);
           damageEnemy(e, hs.dmg, hs.vx / len, hs.vy / len, 26, 'sword');
           if (state !== 'playing') return;
         }
@@ -4375,6 +4992,15 @@
     for (let i = thunderOrbs.length - 1; i >= 0; i--) {
       const ob = thunderOrbs[i];
       ob.x += ob.vx * dt; ob.y += ob.vy * dt; ob.life -= dt; ob.tick -= dt;
+      if (ob.gravity) {
+        for (const e of enemies) {
+          if (e.dead || e.isBoss) continue;
+          const dx = ob.x - e.x, dy = ob.y - e.y, dist = Math.hypot(dx, dy);
+          if (dist > 14 && dist < ob.r + 75) {
+            e.x += (dx / dist) * 68 * dt; e.y += (dy / dist) * 68 * dt;
+          }
+        }
+      }
       if (ob.tick <= 0) {
         ob.tick = 0.36;
         for (const e of enemies) {
@@ -4386,7 +5012,17 @@
           }
         }
       }
-      if (ob.life <= 0) thunderOrbs.splice(i, 1);
+      if (ob.life <= 0) {
+        if (ob.split) {
+          const near = enemies.filter((e) => !e.dead && Math.hypot(e.x - ob.x, e.y - ob.y) < 210).slice(0, 3);
+          for (const t of near) {
+            chainArcs.push({ x1: ob.x, y1: ob.y, x2: t.x, y2: t.y, life: 0.24, maxLife: 0.24 });
+            damageEnemy(t, Math.round(ob.dmg * 1.25), 0, 0, 0, 'thunder');
+            if (state !== 'playing') return;
+          }
+        }
+        thunderOrbs.splice(i, 1);
+      }
     }
 
     for (let i = fireLotuses.length - 1; i >= 0; i--) {
@@ -4399,11 +5035,23 @@
         fl.y = fl.sy + (fl.ty - fl.sy) * p - Math.sin(p * Math.PI) * 34;
       } else {
         fl.x = fl.tx; fl.y = fl.ty;
+        if (fl.vortex) {
+          for (const e of enemies) {
+            if (e.dead || e.isBoss) continue;
+            const dx = fl.x - e.x, dy = fl.y - e.y, dist = Math.hypot(dx, dy);
+            if (dist > 14 && dist < fl.r + 50) {
+              e.x += (dx / dist) * 72 * dt; e.y += (dy / dist) * 72 * dt;
+            }
+          }
+        }
         fl.fuse -= dt;
         if (fl.fuse <= 0) {
           addShockwave({ x: fl.x, y: fl.y, r: 10, maxR: fl.r, life: 0.28, maxLife: 0.28, color: '#fb923c', subtle: true });
           spawnBurst(fl.x, fl.y, '#fb923c', 10, 140);
           SFX.boom();
+          if (hasSecret('sec_fi_lotus')) {
+            addFireZone({ x: fl.x, y: fl.y, r: 42, life: 2.5, maxLife: 2.5, tick: 0.1, dmg: 12 + (player.skills.fire || 1) * 4, evolved: false });
+          }
           for (const e of enemies) {
             if (!e.dead && Math.hypot(e.x - fl.x, e.y - fl.y) < fl.r + e.radius) {
               e.burnStacks = (e.burnStacks || 0) + 2;
@@ -4426,8 +5074,11 @@
         const dist = Math.hypot(e.x - fr.x, e.y - fr.y);
         if (Math.abs(dist - fr.r) < e.radius + 18) {
           fr.hitSet.add(e);
-          e.burnStacks = (e.burnStacks || 0) + 1;
-          damageEnemy(e, fr.dmg, (e.x - fr.x) / (dist || 1), (e.y - fr.y) / (dist || 1), 22, 'fire');
+          const wasBurning = (e.burnStacks || 0) > 0;
+          e.burnStacks = (e.burnStacks || 0) + (fr.pushBranch ? 3 : 1);
+          if (fr.pushBranch) e.slowTimer = Math.max(e.slowTimer || 0, 1.2);
+          const extraIgnite = (wasBurning && hasSecret('sec_fi_ring')) ? (22 + (player.skills.fire || 1) * 6) : 0;
+          damageEnemy(e, fr.dmg + extraIgnite, (e.x - fr.x) / (dist || 1), (e.y - fr.y) / (dist || 1), fr.pushBranch ? 36 : 22, 'fire');
           if (state !== 'playing') return;
         }
       }
@@ -4456,10 +5107,24 @@
         }
         if (dist < gu.target.radius + 16 && gu.biteCd <= 0) {
           gu.biteCd = 0.45;
-          gu.target.poisonTimer = Math.max(gu.target.poisonTimer, 4.5);
-          gu.target.poisonDps = Math.max(gu.target.poisonDps, gu.dps);
-          damageEnemy(gu.target, gu.dmg, 0, 0, 0, 'poison');
+          const tgt = gu.target;
+          tgt.poisonTimer = Math.max(tgt.poisonTimer, 4.5);
+          tgt.poisonDps = Math.max(tgt.poisonDps, gu.dps);
+          if (hasSecret('sec_po_dart')) tgt.poisonVulnTimer = Math.max(tgt.poisonVulnTimer || 0, 3.5);
+          damageEnemy(tgt, gu.dmg, 0, 0, 0, 'poison');
           if (state !== 'playing') return;
+          // 分支【爆毒蚀骨】：宿主被毒蛊咬死原地炸开 78px 柔和毒雾
+          if (tgt.dead && hasBranch('soul_gu', 'gu_burst')) {
+            addShockwave({ x: tgt.x, y: tgt.y, r: 8, maxR: 78, life: 0.24, maxLife: 0.24, color: '#4ade80', subtle: true });
+            for (const o of enemies) {
+              if (!o.dead && Math.hypot(o.x - tgt.x, o.y - tgt.y) < 78 + o.radius) {
+                o.poisonTimer = Math.max(o.poisonTimer, 4.0);
+                o.poisonDps = Math.max(o.poisonDps, gu.dps);
+                damageEnemy(o, Math.round(gu.dmg * 1.35), 0, 0, 0, 'poison');
+                if (state !== 'playing') return;
+              }
+            }
+          }
         }
       } else {
         gu.x += (player.x - gu.x) * 3.5 * dt; gu.y += (player.y - gu.y) * 3.5 * dt;
@@ -4474,13 +5139,29 @@
         const t = findNearestEnemy(360, tu.x, tu.y);
         if (t) {
           tu.angle = Math.atan2(t.y - tu.y, t.x - tu.x);
+          const isHeavyTur = hasBranch('crossbow_turret', 'tur_heavy');
+          const isBurstTur = hasBranch('crossbow_turret', 'tur_burst');
           const spd = 520 + (player.projSpdBonus || 0) * 0.5;
-          projectiles.push({
-            x: tu.x + Math.cos(tu.angle) * 14, y: tu.y + Math.sin(tu.angle) * 14,
-            vx: Math.cos(tu.angle) * spd, vy: Math.sin(tu.angle) * spd, ang: tu.angle,
-            dmg: tu.dmg, pierce: tu.pierce, hitSet: new Set(), life: 0.9, isBolt: true, tag: 'summon'
-          });
-          tu.shootCd = tu.fireRate * cdM;
+          if (isBurstTur) {
+            for (const off of [-0.14, 0, 0.14]) {
+              const a = tu.angle + off;
+              projectiles.push({
+                x: tu.x + Math.cos(a) * 14, y: tu.y + Math.sin(a) * 14,
+                vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, ang: a,
+                dmg: Math.round(tu.dmg * 0.50), pierce: tu.pierce, hitSet: new Set(), life: 0.9, isBolt: true, tag: 'summon'
+              });
+            }
+            tu.shootCd = tu.fireRate * 0.88 * cdM;
+          } else {
+            projectiles.push({
+              x: tu.x + Math.cos(tu.angle) * 14, y: tu.y + Math.sin(tu.angle) * 14,
+              vx: Math.cos(tu.angle) * spd, vy: Math.sin(tu.angle) * spd, ang: tu.angle,
+              dmg: Math.round(tu.dmg * (isHeavyTur ? 1.45 : 1)),
+              pierce: tu.pierce + (isHeavyTur ? 3 : 0),
+              hitSet: new Set(), life: 0.9, isBolt: true, tag: 'summon'
+            });
+            tu.shootCd = tu.fireRate * (isHeavyTur ? 1.25 : 1) * cdM;
+          }
         } else tu.shootCd = 0.15;
       }
       if (tu.life <= 0) turrets.splice(i, 1);
@@ -4505,7 +5186,8 @@
           if (e.dead) continue;
           const dist = Math.hypot(e.x - bp.x, e.y - bp.y);
           if (dist < bp.r + e.radius) {
-            damageEnemy(e, bp.dmg, (e.x - bp.x) / (dist || 1), (e.y - bp.y) / (dist || 1), 28, 'summon');
+            if (bp.stunCore && !e.isBoss) e.stun = Math.max(e.stun, 0.5);
+            damageEnemy(e, bp.dmg, (e.x - bp.x) / (dist || 1), (e.y - bp.y) / (dist || 1), bp.stunCore ? 40 : 28, 'summon');
             if (state !== 'playing') return;
           }
         }
@@ -4536,7 +5218,8 @@
                 }
               }
             }
-            if ((fireT2 || f.evolved) && e.burnStacks >= 4 && !e.dead) {
+            const burnThresh = hasSecret('sec_fi_burn') ? 3 : 4;
+            if ((fireT2 || f.evolved) && e.burnStacks >= burnThresh && !e.dead) {
               e.burnStacks = 0;
               const pctFlat = Math.min(e.isBoss ? Math.round(e.maxHp * 0.045) : Math.round(e.maxHp * 0.18), e.isBoss ? 1200 : 650);
               addShockwave({ x: e.x, y: e.y, r: 8, maxR: 50, life: 0.22, maxLife: 0.22, color: '#f97316', subtle: true });
@@ -4586,16 +5269,18 @@
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.orbitHitCd > 0) e.orbitHitCd -= dt;
       if (e.vulnTimer > 0) e.vulnTimer -= dt;
+      if (e.armorBreakTimer > 0) e.armorBreakTimer -= dt;
+      if (e.poisonVulnTimer > 0) e.poisonVulnTimer -= dt;
       if (e.phaseInvuln > 0) e.phaseInvuln -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.venomFireCd > 0) e.venomFireCd -= dt;
 
-      // Poison DoT ticking
+      // Poison DoT ticking (支持【蚀脉急毒】缩短跳毒间隔 0.50s -> 0.40s)
       if (e.poisonTimer > 0) {
         e.poisonTimer -= dt;
         e.poisonTick = (e.poisonTick || 0.45) - dt;
         if (e.poisonTick <= 0) {
-          e.poisonTick = 0.5;
+          e.poisonTick = hasSecret('sec_po_tick') ? 0.40 : 0.50;
           const baseDot = Math.round((e.poisonDps || 12) * 0.5);
           const pctDotFlat = poisonT3 ? Math.min(e.isBoss ? 480 : 280, Math.round(e.maxHp * (e.isBoss ? 0.0055 : 0.0075))) : 0;
           damageEnemy(e, baseDot, 0, 0, 0, 'poison', pctDotFlat);
@@ -4624,7 +5309,8 @@
       if (Math.abs(dx) > 4) e.facing = dx >= 0 ? 1 : -1;
       if (scene === 'world' && !e.isBoss && dist > maxEnemyDespawnDist) { enemies.splice(i, 1); continue; }
 
-      const moveMult = ((e.poisonTimer > 0 && poisonT1) || (e.slowTimer > 0)) ? 0.75 : 1.0;
+      const poisonSlow = (e.poisonTimer > 0 && poisonT1) ? (hasSecret('sec_po_slow') ? 0.63 : 0.75) : (e.poisonTimer > 0 && hasSecret('sec_po_slow') ? 0.88 : 1.0);
+      const moveMult = Math.min(poisonSlow, (e.slowTimer > 0) ? 0.75 : 1.0);
 
       if (e.isPillar) {
         e.shootCd -= dt;
@@ -4785,6 +5471,7 @@
       } else if (player.sect === 'thunder' && !b.grazed && player.sigState.grazeCd <= 0 && bDist < b.r + player.radius + 32) {
         b.grazed = true;
         player.sigState.thunderOverload = 3.5; player.sigState.grazeCd = 3.0;
+        triggerThunderHeal();
         addFloatText(player.x, player.y - 36, '⚡ 擦弹充能 CD-35%!', '#c084fc', 14);
         shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 56, life: 0.24, maxLife: 0.24, color: '#c084fc' });
       }
@@ -4801,16 +5488,30 @@
         player.xp += g.xp * player.xpMult; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
         if (player.xp >= player.xpNeed) {
           player.xp -= player.xpNeed; player.lv++;
-          player.xpNeed = Math.round(24 + player.lv * 16 + Math.pow(player.lv, 1.92) * 3.8);
+          player.xpNeed = Math.round(18 + player.lv * 12 + Math.pow(player.lv, 1.72) * 2.5);
           updateHUD();
           const nextTier = REALM_TIERS[player.realmIdx];
           if (scene === 'world' && nextTier && player.lv >= nextTier.triggerLv && !tribReadyTier) {
             tribReadyTier = nextTier;
-            btnTriggerTrib.textContent = `⚡ 境界圆满 · 点击或按 [T] 引动【${nextTier.tribName}】`;
+            btnTriggerTrib.textContent = `⚡ ${getDetailedRealmName()} · 点击或按 [T] 引动【${nextTier.tribName}】`;
             btnTriggerTrib.classList.add('show');
-            showToast(`⚡ 修为圆满！随时点击上方按钮或按 [T] 键引动【${nextTier.tribName}】！`, 3.2);
+            showToast(`⚡ ${getDetailedRealmName()}！随时点击上方按钮或按 [T] 键引动【${nextTier.tribName}】！`, 3.2);
           }
-          openLevelUp(false, false); return;
+          if (nextTier && player.lv === nextTier.triggerLv) {
+            // 每 8 级大境界圆满触发天劫（奖励在渡劫成功后发放，避免同级双重刷卡）
+            const healAmt = Math.round(player.maxHp * 0.22);
+            player.hp = Math.min(player.maxHp, player.hp + healAmt);
+            SFX.levelup();
+            addFloatText(player.x, player.y - 44, `⚡ ${getDetailedRealmName()} · 准备渡劫!`, '#f0abfc', 16);
+            updateHUD();
+            continue;
+          }
+          if (player.lv % 2 === 0) {
+            openLevelUp('root');
+          } else {
+            openLevelUp('breakthrough');
+          }
+          return;
         }
       }
     }
@@ -4823,7 +5524,7 @@
         else if (p.kind === 'pill_fury') { player.sigState.pillDmgTimer = 8.0; addFloatText(player.x, player.y - 28, '狂暴灵丹 +35%伤!', '#facc15', 15); showToast('🔥 服下【狂暴灵丹】，8秒伤害 +35%！', 1.8); SFX.levelup(); }
         else if (p.kind === 'pill_demon') { player.sigState.pillDemonTimer = 8.0; player.sigState.pillDemonTick = 1.0; addFloatText(player.x, player.y - 28, '血煞魔丹 狂飙!', '#f43f5e', 15); showToast('🩸 吞下【血煞魔丹】！8秒移速+45%·伤+30%，持续灼血！', 2.2); SFX.roar(); }
         else if (p.kind === 'magnet') { gems.forEach((g) => { g.magnetized = true; }); showToast('💎 吸星磁石！全图灵珠归元！', 1.8); SFX.roar(); }
-        else if (p.kind === 'chest') { pickups.splice(i, 1); openLevelUp(true, false); return; }
+        else if (p.kind === 'chest') { pickups.splice(i, 1); openLevelUp('chest'); return; }
         pickups.splice(i, 1);
       }
     }
@@ -5351,6 +6052,25 @@
       ctx.restore();
     }
 
+    // 2a. FRIENDLY GROUND LAYER: Thunder Fields (分支【雷池余威】柔和紫电感电区，低透明不糊屏)
+    for (const tf of thunderFields) {
+      const sx = toSX(tf.x), sy = toSY(tf.y);
+      if (sx < -tf.r - 12 || sx > viewW + tf.r + 12 || sy < -tf.r - 12 || sy > viewH + tf.r + 12) continue;
+      const fade = Math.min(1, tf.life / 0.5);
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, tf.r);
+      grad.addColorStop(0, 'rgba(192, 132, 252, 0.16)');
+      grad.addColorStop(0.65, 'rgba(139, 92, 246, 0.08)');
+      grad.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, tf.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.38)';
+      ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(0, 0, tf.r - 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     // 2b. FRIENDLY GROUND ARTS: 离火流炎环 (fireRings) & 爆炎火莲落点提示 (fireLotuses)
     for (const fr of fireRings) {
       const sx = toSX(fr.x), sy = toSY(fr.y);
@@ -5373,6 +6093,57 @@
       for (let k = 0; k < 5; k++) {
         ctx.rotate((Math.PI * 2) / 5);
         ctx.beginPath(); ctx.ellipse(0, -7, 4, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2c. REALM BREAKTHROUGH AURA LAYER (通透灵气环 / 冲天灵光柱，绘制在敌弹与角色下方不糊屏)
+    for (const rv of realmVfxList) {
+      const p = 1 - Math.max(0, rv.life / rv.maxLife);
+      const fade = p < 0.15 ? (p / 0.15) : Math.max(0, 1 - (p - 0.15) / 0.85);
+      const px = toSX(player.x), py = toSY(player.y);
+      ctx.save();
+      if (rv.isMajor) {
+        // 大境界突破：柔和冲天灵光柱 + 双层扩散灵环
+        const beamW = 66 * (1 - p * 0.35);
+        const bg = ctx.createLinearGradient(px - beamW, 0, px + beamW, 0);
+        bg.addColorStop(0, 'rgba(250, 204, 21, 0)');
+        bg.addColorStop(0.32, `rgba(253, 224, 71, ${(0.18 * fade).toFixed(3)})`);
+        bg.addColorStop(0.5, `rgba(254, 249, 195, ${(0.28 * fade).toFixed(3)})`);
+        bg.addColorStop(0.68, `rgba(232, 121, 249, ${(0.16 * fade).toFixed(3)})`);
+        bg.addColorStop(1, 'rgba(232, 121, 249, 0)');
+        ctx.fillStyle = bg;
+        ctx.fillRect(px - beamW, 0, beamW * 2, py + 28);
+
+        // 外层金色扩散灵环
+        const r1 = 24 + 225 * (1 - Math.pow(1 - p, 2.2));
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.62 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(px, py, r1, 0, Math.PI * 2); ctx.stroke();
+
+        // 内层紫金符文扩散环
+        const p2 = Math.max(0, (p - 0.08) / 0.92);
+        const r2 = 16 + 165 * (1 - Math.pow(1 - p2, 2));
+        ctx.save(); ctx.translate(px, py); ctx.rotate(p * 3.2);
+        ctx.strokeStyle = `rgba(232, 121, 249, ${(0.52 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.2; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.arc(0, 0, r2, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.restore();
+      } else {
+        // 小境界突破：柔和青金灵气扩散光环 + 温润内晕
+        const r1 = 20 + 130 * (1 - Math.pow(1 - p, 2.1));
+        const g = ctx.createRadialGradient(px, py, 6, px, py, r1);
+        g.addColorStop(0, `rgba(94, 234, 212, ${(0.16 * fade).toFixed(3)})`);
+        g.addColorStop(0.75, `rgba(250, 204, 21, ${(0.08 * fade).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(94, 234, 212, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(px, py, r1, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(94, 234, 212, ${(0.55 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(px, py, r1, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.45 * fade).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(px, py, r1 * 0.72, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
