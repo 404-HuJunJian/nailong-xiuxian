@@ -420,8 +420,10 @@
   @media (max-width: 640px) { .cards-grid { grid-template-columns: 1fr; } }
 
   .upgrade-card {
-    background: rgba(30, 41, 59, 0.92);
-    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    position: relative;
+    overflow: hidden;
+    background: rgba(18, 26, 42, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.34);
     border-radius: 12px;
     padding: 13px 12px;
     text-align: left;
@@ -429,20 +431,152 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: transform 0.14s, border-color 0.14s;
+    transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
   }
   .upgrade-card:hover { transform: translateY(-3px); border-color: #facc15; }
-  .upgrade-card.rarity-common { border-color: rgba(148, 163, 184, 0.45); }
-  .upgrade-card.rarity-fine   { border-color: rgba(56, 189, 248, 0.78); box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.12); }
-  .upgrade-card.rarity-epic   { border-color: rgba(192, 132, 252, 0.85); box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.16); }
-  .upgrade-card.rarity-saint  { border-color: rgba(250, 204, 21, 0.95); background: linear-gradient(165deg, rgba(66, 32, 6, 0.72), rgba(30, 41, 59, 0.94)); box-shadow: inset 0 0 20px rgba(250, 204, 21, 0.20), 0 0 14px rgba(250, 204, 21, 0.22); }
-  .upgrade-card.rarity-spirit { border-color: rgba(56, 189, 248, 0.68); }
-  .upgrade-card.rarity-immortal { border-color: rgba(250, 204, 21, 0.88); box-shadow: inset 0 0 18px rgba(250, 204, 21, 0.14); }
-  .upgrade-card.rarity-evolve {
-    border-color: #f43f5e;
-    background: linear-gradient(160deg, rgba(136, 19, 55, 0.72), rgba(59, 7, 100, 0.85));
-    box-shadow: 0 0 22px rgba(244, 63, 94, 0.35);
+
+  /* 根骨卡：简洁克制的基础属性卡气质（细边框、沉稳暗底、品阶温润点缀，不喧宾夺主） */
+  .upgrade-card.root-card {
+    align-items: center;
+    text-align: center;
+    padding: 14px 12px 12px;
+    gap: 7px;
+    background: rgba(16, 23, 38, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    box-shadow: none;
   }
+  .upgrade-card.root-card.rarity-common { border-color: rgba(148, 163, 184, 0.34); }
+  .upgrade-card.root-card.rarity-fine   { border-color: rgba(56, 189, 248, 0.52); background: linear-gradient(180deg, rgba(16, 32, 50, 0.93), rgba(15, 23, 38, 0.95)); }
+  .upgrade-card.root-card.rarity-epic   { border-color: rgba(192, 132, 252, 0.58); background: linear-gradient(180deg, rgba(32, 20, 52, 0.93), rgba(15, 23, 38, 0.95)); }
+  .upgrade-card.root-card.rarity-saint  { border-color: rgba(250, 204, 21, 0.72); background: linear-gradient(180deg, rgba(46, 31, 14, 0.93), rgba(17, 22, 34, 0.95)); }
+  .root-emblem {
+    width: 54px; height: 54px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 16, 28, 0.82);
+    border: 1.5px solid rgba(148, 163, 184, 0.36);
+    flex-shrink: 0;
+  }
+  .root-emblem svg { width: 38px; height: 38px; display: block; }
+  .rarity-fine .root-emblem  { border-color: rgba(56, 189, 248, 0.62); }
+  .rarity-epic .root-emblem  { border-color: rgba(192, 132, 252, 0.68); }
+  .rarity-saint .root-emblem { border-color: rgba(250, 204, 21, 0.78); }
+  .root-card-title { font-size: 14.5px; font-weight: 800; color: #f1f5f9; letter-spacing: 0.4px; line-height: 1.2; }
+  .root-tier-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 1.5px 11px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.8px;
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    background: rgba(148, 163, 184, 0.14); color: #cbd5e1;
+  }
+  .rarity-fine .root-tier-badge  { border-color: rgba(56, 189, 248, 0.50); background: rgba(14, 165, 233, 0.18); color: #7dd3fc; }
+  .rarity-epic .root-tier-badge  { border-color: rgba(192, 132, 252, 0.55); background: rgba(168, 85, 247, 0.20); color: #e9d5ff; }
+  .rarity-saint .root-tier-badge { border-color: rgba(250, 204, 21, 0.68); background: rgba(234, 179, 8, 0.22); color: #fef08a; }
+  .root-stats-list {
+    width: 100%;
+    display: flex; flex-direction: column; gap: 4.5px;
+    margin-top: 3px; padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+  }
+  .root-stat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4.5px 8px; border-radius: 6px;
+    background: rgba(10, 16, 28, 0.52);
+    border: 1px solid rgba(148, 163, 184, 0.10);
+    font-size: 11.8px; line-height: 1.25;
+  }
+  .root-stat-k { color: #94a3b8; font-weight: 600; white-space: nowrap; }
+  .root-stat-v { color: #e2e8f0; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .rarity-fine .root-stat-v  { color: #7dd3fc; }
+  .rarity-epic .root-stat-v  { color: #e9d5ff; }
+  .rarity-saint .root-stat-v { color: #fde047; }
+
+  /* 宗门法宝/功法/超武/合道卡：核心稀有技能「出大货」高权重视觉表现 */
+  @keyframes skillCardSheen {
+    0%   { transform: translateX(-140%) skewX(-22deg); }
+    38%  { transform: translateX(220%) skewX(-22deg); }
+    100% { transform: translateX(220%) skewX(-22deg); }
+  }
+  .upgrade-card.sect-skill-card {
+    --sk-accent: #38bdf8;
+    --sk-bg-top: rgba(12, 54, 88, 0.94);
+    --sk-bg-bot: rgba(15, 23, 42, 0.98);
+    --sk-glow: rgba(56, 189, 248, 0.34);
+    --sk-banner-l: #0284c7;
+    --sk-banner-r: #2563eb;
+    padding: 0 13px 13px;
+    gap: 8px;
+    border: 2px solid var(--sk-accent);
+    background: linear-gradient(168deg, var(--sk-bg-top) 0%, var(--sk-bg-bot) 78%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 22px var(--sk-glow), 0 8px 20px rgba(0, 0, 0, 0.42);
+  }
+  .upgrade-card.sect-skill-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 48%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
+    animation: skillCardSheen 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .upgrade-card.sect-skill-card:hover {
+    transform: translateY(-4px) scale(1.015);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 30px var(--sk-glow), 0 12px 26px rgba(0, 0, 0, 0.52);
+  }
+  .sect-skill-card.sect-sword   { --sk-accent: #38bdf8; --sk-bg-top: rgba(12, 58, 92, 0.95); --sk-glow: rgba(56, 189, 248, 0.38); --sk-banner-l: #0284c7; --sk-banner-r: #0ea5e9; }
+  .sect-skill-card.sect-thunder { --sk-accent: #c084fc; --sk-bg-top: rgba(59, 20, 98, 0.95); --sk-glow: rgba(192, 132, 252, 0.40); --sk-banner-l: #7e22ce; --sk-banner-r: #a855f7; }
+  .sect-skill-card.sect-fire    { --sk-accent: #fb923c; --sk-bg-top: rgba(88, 32, 14, 0.95); --sk-glow: rgba(251, 146, 60, 0.40); --sk-banner-l: #c2410c; --sk-banner-r: #f59e0b; }
+  .sect-skill-card.sect-body    { --sk-accent: #facc15; --sk-bg-top: rgba(78, 48, 10, 0.95); --sk-glow: rgba(250, 204, 21, 0.40); --sk-banner-l: #b45309; --sk-banner-r: #eab308; }
+  .sect-skill-card.sect-poison  { --sk-accent: #34d399; --sk-bg-top: rgba(10, 62, 48, 0.95); --sk-glow: rgba(52, 211, 153, 0.38); --sk-banner-l: #047857; --sk-banner-r: #10b981; }
+  .sect-skill-card.sect-summon  { --sk-accent: #60a5fa; --sk-bg-top: rgba(18, 46, 86, 0.95); --sk-glow: rgba(96, 165, 250, 0.38); --sk-banner-l: #1d4ed8; --sk-banner-r: #0284c7; }
+  .sect-skill-card.rarity-evolve {
+    --sk-accent: #fb7185;
+    --sk-bg-top: rgba(126, 18, 54, 0.96);
+    --sk-bg-bot: rgba(39, 10, 64, 0.98);
+    --sk-glow: rgba(244, 63, 94, 0.50);
+    --sk-banner-l: #be123c;
+    --sk-banner-r: #9333ea;
+  }
+  .sect-skill-card.rarity-immortal {
+    --sk-accent: #fde047;
+    --sk-bg-top: rgba(96, 48, 8, 0.96);
+    --sk-bg-bot: rgba(46, 14, 58, 0.98);
+    --sk-glow: rgba(250, 204, 21, 0.52);
+    --sk-banner-l: #ca8a04;
+    --sk-banner-r: #db2777;
+  }
+  .skill-banner {
+    margin: 0 -13px 2px;
+    padding: 6px 12px;
+    background: linear-gradient(90deg, var(--sk-banner-l), var(--sk-banner-r));
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  }
+  .skill-banner-cat {
+    font-size: 11.5px; font-weight: 900; color: #ffffff; letter-spacing: 0.9px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+  .skill-banner-lv {
+    font-size: 10.5px; font-weight: 800; padding: 1.5px 7px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.42); border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fef08a; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .skill-hero-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 2px;
+  }
+  .skill-icon-seal {
+    width: 44px; height: 44px; border-radius: 11px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.18), rgba(15, 23, 42, 0.72));
+    border: 1.5px solid var(--sk-accent);
+    box-shadow: 0 0 12px var(--sk-glow);
+  }
+  .skill-title-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .skill-hero-name { font-size: 16px; font-weight: 900; color: #ffffff; line-height: 1.2; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+  .skill-sect-sub { font-size: 11px; font-weight: 700; color: #fde68a; }
+  .upgrade-card.rarity-spirit { border-color: rgba(56, 189, 248, 0.68); }
+  .upgrade-card.rarity-immortal { border-color: rgba(250, 204, 21, 0.88); }
+  .upgrade-card.rarity-evolve { border-color: #f43f5e; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
   .card-icon { font-size: 22px; }
   .card-hotkey {
@@ -1040,11 +1174,17 @@
   const ROOTS = {
     lingyun: {
       id: 'lingyun', name: '灵韵根骨', short: '灵韵', icon: '⏳',
-      desc: (t) => {
-        const cdPct = Math.round(4 * t.mult);
-        const spdAdd = Math.round(14 * t.mult);
-        return `全法宝与功法冷却缩减 ${cdPct}%（受 42% 下限约束），飞剑/弹道飞行速度 +${spdAdd}。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 5a19 19 0 1 1-14.2 6.4" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="5 3"/>
+        <path d="M20 5l5.5-2-1.2 5.6" fill="#7dd3fc"/>
+        <path d="M16 12h16M16 36h16" stroke="#bae6fd" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M18.5 12v4.5c0 3.2 5.5 6.5 5.5 7.5s-5.5 4.3-5.5 7.5V36h11v-4.5c0-3.2-5.5-6.5-5.5-7.5s5.5-4.3 5.5-7.5V12h-11z" fill="rgba(56,189,248,0.22)" stroke="#e0f2fe" stroke-width="2"/>
+        <path d="M20.5 15.5h7l-3.5 5.2-3.5-5.2zM20 33.5h8l-4-5.5-4 5.5z" fill="#38bdf8"/>
+      </svg>`,
+      stats: (t) => [
+        ['法宝&功法冷却', `-${Math.round(4 * t.mult)}%`],
+        ['弹道速度', `+${Math.round(14 * t.mult)}`],
+      ],
       apply: (t) => {
         const cdPct = Math.round(4 * t.mult) / 100;
         player.cdMult = Math.max(0.42, player.cdMult * (1 - cdPct));
@@ -1053,11 +1193,15 @@
     },
     jifeng: {
       id: 'jifeng', name: '疾风根骨', short: '疾风', icon: '💨',
-      desc: (t) => {
-        const mvPct = Math.round(5 * t.mult);
-        const dashPct = Math.round(5 * t.mult);
-        return `移动速度 +${mvPct}%，缩地冲刺冷却缩减 ${dashPct}%。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 19h10M4 25h12M8 31h9" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M16 33c2-11 10-20 25-23-3 7-7 11-12 13 4 0 8-1 11-3-3 6-8 10-14 11 3 1 6 1 9 0-5 5-12 7-19 6l0-4z" fill="rgba(45,212,191,0.28)" stroke="#5eead4" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M21 29c4-6 10-11 17-14" stroke="#ccfbf1" stroke-width="2" stroke-linecap="round"/>
+      </svg>`,
+      stats: (t) => [
+        ['移动速度', `+${Math.round(5 * t.mult)}%`],
+        ['冲刺冷却', `-${Math.round(5 * t.mult)}%`],
+      ],
       apply: (t) => {
         const mvPct = Math.round(5 * t.mult) / 100;
         const dashPct = Math.round(5 * t.mult) / 100;
@@ -1067,11 +1211,16 @@
     },
     shafa: {
       id: 'shafa', name: '杀伐根骨', short: '杀伐', icon: '💥',
-      desc: (t) => {
-        const dmgPct = Math.round(8 * t.mult);
-        const critPct = +(3 * t.mult).toFixed(1);
-        return `全技能伤害 +${dmgPct}%，暴击率 +${critPct}%（暴击率上限 85%）。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 6l2.4 7.6L34 16l-7.6 2.4L24 26l-2.4-7.6L14 16l7.6-2.4L24 6z" fill="rgba(250,204,21,0.32)" stroke="#fde047" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M11 37l24-24 4-2-2 4-24 24-3 1 1-3z" fill="#fda4af" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M37 37L13 13l-4-2 2 4 24 24 3 1-1-3z" fill="#fecdd3" stroke="#e11d48" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M11 31l6 6M37 31l-6 6" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+      stats: (t) => [
+        ['全技能伤害', `+${Math.round(8 * t.mult)}%`],
+        ['暴击率', `+${+(3 * t.mult).toFixed(1)}%`],
+      ],
       apply: (t) => {
         player.dmgMult += Math.round(8 * t.mult) / 100;
         player.critChance = Math.min(0.85, player.critChance + (3 * t.mult) / 100);
@@ -1079,11 +1228,16 @@
     },
     changsheng: {
       id: 'changsheng', name: '长生根骨', short: '长生', icon: '🪷',
-      desc: (t) => {
-        const hpAdd = Math.round(24 * t.mult);
-        const regAdd = +(0.45 * t.mult).toFixed(2);
-        return `气血上限 +${hpAdd} 并立即回复 25% 气血，每秒自动回血 +${regAdd}。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 40S9 30.5 9 19a8.5 8.5 0 0 1 15-5.4A8.5 8.5 0 0 1 39 19c0 11.5-15 21-15 21z" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M24 18v12M18 24h12" stroke="#dcfce7" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M19 10c1.5-3 4.5-4.5 5-4.5s3.5 1.5 5 4.5" stroke="#86efac" stroke-width="2" stroke-linecap="round"/>
+      </svg>`,
+      stats: (t) => [
+        ['最大气血', `+${Math.round(24 * t.mult)}`],
+        ['每秒回血', `+${+(0.45 * t.mult).toFixed(2)}`],
+        ['立即回复', '+25%血'],
+      ],
       apply: (t) => {
         const hpAdd = Math.round(24 * t.mult);
         player.maxHp += hpAdd;
@@ -1093,11 +1247,19 @@
     },
     juling: {
       id: 'juling', name: '聚灵根骨', short: '聚灵', icon: '🧲',
-      desc: (t) => {
-        const rngPct = Math.round(14 * t.mult);
-        const xpPct = Math.round(5 * t.mult);
-        return `灵珠吸取范围 +${rngPct}%（上限 360），修为获取加成 +${xpPct}%。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="24" r="17" stroke="rgba(129,140,248,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="M24 10c7.7 0 14 6.3 14 14 0 5.5-4.5 10-10 10-4.2 0-7.5-3.3-7.5-7.5 0-3 2.4-5.5 5.5-5.5" stroke="#a5b4fc" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M24 38c-7.7 0-14-6.3-14-14 0-5.5 4.5-10 10-10 4.2 0 7.5 3.3 7.5 7.5" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round"/>
+        <polygon points="24,18 28.5,24 24,30 19.5,24" fill="#5eead4" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="11" cy="13" r="2.8" fill="#fde047"/>
+        <circle cx="38" cy="15" r="2.4" fill="#7dd3fc"/>
+        <circle cx="36" cy="36" r="2.6" fill="#d8b4fe"/>
+      </svg>`,
+      stats: (t) => [
+        ['灵珠拾取范围', `+${Math.round(14 * t.mult)}%`],
+        ['修为获取', `+${Math.round(5 * t.mult)}%`],
+      ],
       apply: (t) => {
         const rngPct = Math.round(14 * t.mult) / 100;
         player.pickupRange = Math.min(360, Math.round(player.pickupRange * (1 + rngPct)));
@@ -1106,20 +1268,33 @@
     },
     hudao: {
       id: 'hudao', name: '护道根骨', short: '护道', icon: '🛡️',
-      desc: (t) => {
-        const drPct = +(3 * t.mult).toFixed(1);
-        return `受击减伤 +${drPct}%（根骨减伤上限 36%，总减伤封顶 60% 防无敌）。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 6l15 5.5v11.8c0 9.6-6.2 16.2-15 19.7-8.8-3.5-15-10.1-15-19.7V11.5L24 6z" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>
+        <polygon points="24,13 31,17 31,26 24,31 17,26 17,17" fill="rgba(226,232,240,0.16)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="24" cy="22" r="3.4" fill="#fde047"/>
+      </svg>`,
+      stats: (t) => [
+        ['受击减伤', `+${+(3 * t.mult).toFixed(1)}%`],
+      ],
       apply: (t) => {
         player.rootDr = Math.min(0.36, (player.rootDr || 0) + (3 * t.mult) / 100);
       }
     },
     qiyun: {
       id: 'qiyun', name: '气运根骨', short: '气运', icon: '🍀',
-      desc: (t) => {
-        const lkAdd = +(1.0 * t.mult).toFixed(1);
-        return `气运 +${lkAdd}：大幅提高升级刷出精/极/圣品根骨概率，并小幅提高宗门功法出现率（不影响回血/吸星掉落）。`;
-      },
+      svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="24" cy="24" r="17" stroke="rgba(250,204,21,0.45)" stroke-width="1.8" stroke-dasharray="4 4"/>
+        <path d="M24 7l3.8 11.2L39 22l-11.2 3.8L24 37l-3.8-11.2L9 22l11.2-3.8L24 7z" fill="rgba(250,204,21,0.34)" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="24" cy="22" r="3.2" fill="#ffffff"/>
+        <path d="M12 36c3-3 7-3 10 0 2-2.2 5-2.2 7 0 2-1.8 5-1.8 7 0" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="36" cy="11" r="2.2" fill="#fef08a"/>
+        <circle cx="12" cy="12" r="1.8" fill="#fef08a"/>
+      </svg>`,
+      stats: (t) => [
+        ['气运值', `+${+(1.0 * t.mult).toFixed(1)}`],
+        ['高品根骨概率', '提升'],
+        ['宗门功法概率', '小幅提升'],
+      ],
       apply: (t) => {
         player.luck = +((player.luck || 0) + +(1.0 * t.mult).toFixed(1)).toFixed(1);
       }
@@ -2623,35 +2798,33 @@
       if (item.isDual) {
         const syn = item.syn;
         const s1 = SECTS[player.sect], s2 = SECTS[player.subSect];
-        card.className = 'upgrade-card rarity-immortal';
+        card.className = 'upgrade-card sect-skill-card rarity-immortal';
         card.innerHTML = `
-          <div class="card-head">
-            <span class="card-icon">${syn.icon}</span>
-            <span class="card-tag">仙品 · 双宗合道</span>
+          <div class="skill-banner">
+            <span class="skill-banner-cat">🌟 双宗合道</span>
+            <span class="skill-banner-lv">禁忌神通</span>
           </div>
-          <div class="card-meta">
-            <span class="card-sect-pill">${s1.icon}${s1.name} + ${s2.icon}${s2.name}</span>
-            <span>禁忌神通</span>
+          <div class="skill-hero-row">
+            <div class="skill-icon-seal">${syn.icon}</div>
+            <div class="skill-title-col">
+              <div class="skill-hero-name">${syn.name}</div>
+              <div class="skill-sect-sub">${s1.icon}${s1.name} × ${s2.icon}${s2.name}</div>
+            </div>
           </div>
-          <div class="card-name">${syn.name}</div>
           <div class="card-desc">${syn.desc}</div>
           <div class="card-bond-hint unlock">★ 主辅双孔与前置功法已齐备，立即觉醒跨宗门神通！</div>
         `;
       } else if (item.isRoot) {
         const rt = item.root, tier = item.tier;
-        const curCnt = player.roots[rt.id] || 0;
-        card.className = `upgrade-card ${tier.css}`;
+        const statRows = rt.stats(tier)
+          .map(([k, v]) => `<div class="root-stat-row"><span class="root-stat-k">${k}</span><span class="root-stat-v">${v}</span></div>`)
+          .join('');
+        card.className = `upgrade-card root-card ${tier.css}`;
         card.innerHTML = `
-          <div class="card-head">
-            <span class="card-icon">${rt.icon}</span>
-            <span class="card-tag">${tier.name} · 根骨</span>
-          </div>
-          <div class="card-meta">
-            <span class="card-sect-pill">通用根骨 · 第 ${curCnt + 1} 次淬炼</span>
-            <span>${tier.mult}x 增幅</span>
-          </div>
-          <div class="card-name">${rt.name}</div>
-          <div class="card-desc">${rt.desc(tier)}</div>
+          <div class="root-emblem">${rt.svg}</div>
+          <div class="root-card-title">${rt.name}</div>
+          <div class="root-tier-badge">${tier.name}</div>
+          <div class="root-stats-list">${statRows}</div>
         `;
       } else {
         const sk = item.sk;
@@ -2670,19 +2843,21 @@
             : (curTier >= 3 ? `✓ 已满阶羁绊：${sect.bonds[2]}` : `下阶羁绊 ${sect.bonds[targetTierIdx]}`)
         }</div>`;
 
-        card.className = `upgrade-card ${item.isEvolve ? 'rarity-evolve' : `rarity-${sk.rarity}`}`;
-        const rarityLabel = item.isEvolve ? '仙器超武' : '宗门秘传';
-        const lvLabel = item.isEvolve ? '终极融合' : (curLv === 0 ? '新习得' : `Lv.${curLv} → ${curLv + 1}`);
+        card.className = `upgrade-card sect-skill-card sect-${sk.sect} ${item.isEvolve ? 'rarity-evolve' : ''}`;
+        const catBanner = item.isEvolve ? '🔥 仙器超武' : (sk.isStarter ? '⚡ 本命法宝' : '✦ 宗门功法');
+        const lvLabel = item.isEvolve ? '终极进化' : (curLv === 0 ? '新习得' : `Lv.${curLv} → ${curLv + 1}`);
         card.innerHTML = `
-          <div class="card-head">
-            <span class="card-icon">${sk.icon}</span>
-            <span class="card-tag">${rarityLabel} · ${lvLabel}</span>
+          <div class="skill-banner">
+            <span class="skill-banner-cat">${catBanner}</span>
+            <span class="skill-banner-lv">${lvLabel}</span>
           </div>
-          <div class="card-meta">
-            <span class="card-sect-pill">${sect.icon} ${sect.name}·${slotTag} (${curPts}→${nextPts})</span>
-            <span>${sk.kind}</span>
+          <div class="skill-hero-row">
+            <div class="skill-icon-seal">${sk.icon}</div>
+            <div class="skill-title-col">
+              <div class="skill-hero-name">${item.isEvolve ? sk.evolveName : sk.name}</div>
+              <div class="skill-sect-sub">${sect.sectName} · ${slotTag} (${curPts}→${nextPts}点)</div>
+            </div>
           </div>
-          <div class="card-name">${item.isEvolve ? sk.evolveName : sk.name}</div>
           <div class="card-desc">${item.isEvolve ? sk.evolveDesc : sk.desc(curLv)}</div>
           ${bondHintHtml}
         `;
