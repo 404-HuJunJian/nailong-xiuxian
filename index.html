@@ -2213,11 +2213,13 @@
         const nextTier = slotted ? (nextPts >= 10 ? 3 : (nextPts >= 6 ? 2 : (nextPts >= 3 ? 1 : 0))) : 0;
         const willUnlock = slotted && nextTier > curTier;
         const targetTierIdx = Math.min(2, willUnlock ? nextTier - 1 : curTier);
-        const bondHintText = !slotted
-          ? '未入道孔（散修仅生效技能本身，不激活羁绊）'
-          : (willUnlock
-              ? `★ 选此卡立即激活 ${nextTier} 阶羁绊：${sect.bonds[nextTier - 1]}`
-              : (curTier >= 3 ? `✓ 已满阶羁绊：${sect.bonds[2]}` : `下阶羁绊 ${sect.bonds[targetTierIdx]}`));
+        const bondHintHtml = !slotted
+          ? ''
+          : `<div class="card-bond-hint${willUnlock ? ' unlock' : ''}">${
+              willUnlock
+                ? `★ 选此卡立即激活 ${nextTier} 阶羁绊：${sect.bonds[nextTier - 1]}`
+                : (curTier >= 3 ? `✓ 已满阶羁绊：${sect.bonds[2]}` : `下阶羁绊 ${sect.bonds[targetTierIdx]}`)
+            }</div>`;
 
         card.className = `upgrade-card ${item.isEvolve ? 'rarity-evolve' : `rarity-${sk.rarity}`}`;
         const rarityLabel = item.isEvolve ? '仙器超武' : (sk.rarity === 'immortal' ? '仙品' : (sk.rarity === 'spirit' ? '灵品' : '凡品'));
@@ -2233,7 +2235,7 @@
           </div>
           <div class="card-name">${item.isEvolve ? sk.evolveName : sk.name}</div>
           <div class="card-desc">${item.isEvolve ? sk.evolveDesc : sk.desc(curLv)}</div>
-          <div class="card-bond-hint${willUnlock ? ' unlock' : ''}">${bondHintText}</div>
+          ${bondHintHtml}
         `;
       }
       card.addEventListener('click', () => selectLevelUpChoice(idx));
