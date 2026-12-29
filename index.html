@@ -1038,7 +1038,7 @@
     },
     magnet: {
       id: 'magnet', name: '吸星化毒诀', icon: '🧲', kind: '心法', sect: 'poison', maxLv: 5, rarity: 'common',
-      desc: () => '灵珠吸取范围 +35%，修为获取 +15%，毒伤 +20%（可助万毒阵超武进化）。'
+      desc: () => '灵珠吸取范围 +35%，修为获取 +10%，毒伤 +20%（可助万毒阵超武进化）。'
     },
     spirit_link: {
       id: 'spirit_link', name: '天机御灵诀', icon: '⚙️', kind: '心法', sect: 'summon', maxLv: 5, rarity: 'common',
@@ -1213,7 +1213,7 @@
       x: 0, y: 0, vx: 0, vy: 0, facing: 1, radius: 18,
       sect: sect.id, subSect: null, subSectPrompted: false, dualSynergy: null, inOwnFire: false,
       hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.1 : 0.55,
-      xp: 0, xpNeed: 20, lv: 1, realmIdx: 0, realm: '炼气期',
+      xp: 0, xpNeed: 24, lv: 1, realmIdx: 0, realm: '炼气期',
       baseSpeed: 194, pickupRange: 98, xpMult: 1, dmgMult: 1, critChance: 0.12, cdMult: 1,
       invuln: 0, slowTimer: 0, hurtAnim: 0,
       dashCd: 0, dashMaxCd: 1.8, dashTime: 0, dashDirX: 1, dashDirY: 0,
@@ -1447,7 +1447,7 @@
 
     const modeDescMap = {
       capture5:  '【特殊渡劫 · 五行雷下踩点】祭坛出现 <b>5 个五行阵眼</b>，需在天雷轰击下逐个踩满全部 5 个阵眼！<b>躲雷短暂离开会保留进度（超时后缓慢衰减），耗时越长雷劫威压越高（上限 4 重）！</b>',
-      pillars:   '【特殊渡劫 · 四象破阵】四角升起 <b>4 座镇魔雷柱</b> 赋予心魔 <b>80% 金身减伤</b>，需先击毁全部雷柱破除金身，再斩杀金丹心魔！',
+      pillars:   '【特殊渡劫 · 四象破阵】四角升起 <b>4 座镇魔雷柱</b> 赋予心魔 <b>90% 金身减伤（且锁血至 65%）</b>，需先击毁全部雷柱破除金身，再斩杀金丹心魔！',
       clones:    '【特殊渡劫 · 真假心魔】同屏降临 <b>1 个真身 + 2 个镜像分身</b>（真身脚下有紫金真纹），半血将重新洗牌分身，斩杀真身即破劫！',
       shrink:    '【特殊渡劫 · 天威缩圈】雷阵边界将<b>随时间持续向内收缩</b>，且化神心魔半血展开 9 秒天劫护盾，必须在空间耗尽前极限斩杀！',
       gauntlet:  '【特殊渡劫 · 百妖噬心】连战 <b>2 波精英妖将合围</b> 后直面终极<b>灭世魔祖</b>（带半血护盾），检验终极道统成型战力！',
@@ -1464,23 +1464,28 @@
     tribIntroOverlay.classList.remove('hidden');
   }
 
+  function getTribBuildScale() {
+    const evolvedCnt = Object.keys(player.evolved || {}).length;
+    return 1 + Math.max(0, getTotalSkillLevels() - 6) * 0.11 + evolvedCnt * 0.35 + (player.dualSynergy ? 0.35 : 0);
+  }
+
   function spawnTribBossEntity(tier, tNum, opts = {}) {
     const d = getDiff();
-    const buildScale = 1 + Math.max(0, getTotalSkillLevels() - 6) * 0.065;
-    const bossHp = Math.round(1150 * Math.pow(2.25, Math.max(0, tNum - 1)) * d.tribMult * buildScale * (opts.hpScale || 1));
+    const buildScale = getTribBuildScale();
+    const bossHp = Math.round(1600 * Math.pow(2.05, Math.max(0, tNum - 1)) * d.tribMult * buildScale * (opts.hpScale || 1));
     const boss = {
       x: opts.x ?? 0, y: opts.y ?? -155, kind: 'trib_boss', name: opts.name || tier.bossTitle,
       isBoss: true, isTribBoss: true, isClone: !!opts.isClone,
       tribNum: tNum,
       radius: opts.isClone ? 32 : 38, hp: bossHp, maxHp: bossHp,
       shield: 0, maxShield: 0, shieldTimer: 0, shieldTriggered: false,
-      cloneSplitDone: false, vulnTimer: 0,
-      speed: (96 + tNum * 7) * (opts.isClone ? 1.08 : 1),
-      dmg: Math.round(28 * (1 + tNum * 0.22) * d.tribMult * (opts.isClone ? 0.65 : 1)),
+      cloneSplitDone: false, phaseInvuln: 0, vulnTimer: 0,
+      speed: (102 + tNum * 9) * (opts.isClone ? 1.08 : 1),
+      dmg: Math.round(28 * (1 + tNum * 0.24) * d.tribMult * (opts.isClone ? 0.68 : 1)),
       xpVal: 0, color: opts.isClone ? '#818cf8' : '#c026d3',
       hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
-      shootCd: opts.isClone ? 2.3 : 1.65, patternIdx: opts.isClone ? 1 : 0,
-      chargeTimer: opts.isClone ? 5.2 : 4.5, chargeTelegraph: 0, charging: 0,
+      shootCd: opts.isClone ? 2.0 : Math.max(1.05, 1.65 - Math.max(0, tNum - 2) * 0.12), patternIdx: opts.isClone ? 1 : 0,
+      chargeTimer: opts.isClone ? 4.8 : Math.max(3.1, 4.4 - Math.max(0, tNum - 2) * 0.28), chargeTelegraph: 0, charging: 0,
       chargeDirX: 0, chargeDirY: 0, orbitHitCd: 0, facing: 1, animPhase: Math.random() * 6.28, dead: false
     };
     enemies.push(boss);
@@ -1489,16 +1494,17 @@
 
   function spawnTribPillars(tNum) {
     const d = getDiff();
-    const pHp = Math.round(260 * Math.pow(1.75, Math.max(0, tNum - 2)) * d.tribMult);
+    const buildScale = getTribBuildScale();
+    const pHp = Math.round(900 * Math.pow(1.80, Math.max(0, tNum - 2)) * d.tribMult * buildScale);
     const coords = [[-195, -150], [195, -150], [-195, 150], [195, 150]];
     coords.forEach(([px, py], idx) => {
       enemies.push({
         x: px, y: py, kind: 'pillar', name: `镇魔雷柱${idx + 1}`,
         isBoss: false, isTribBoss: false, isPillar: true,
         radius: 26, hp: pHp, maxHp: pHp, shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-        speed: 0, dmg: 14, xpVal: 0, color: '#facc15',
+        speed: 0, dmg: Math.round(16 * (1 + Math.max(0, tNum - 2) * 0.2) * d.tribMult), xpVal: 0, color: '#facc15',
         hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
-        shootCd: 3.2 + idx * 0.4, orbitHitCd: 0, facing: 1, animPhase: idx, dead: false
+        shootCd: Math.max(2.0, 2.8 - Math.max(0, tNum - 2) * 0.18) + idx * 0.35, orbitHitCd: 0, facing: 1, animPhase: idx, dead: false
       });
     });
   }
@@ -1506,14 +1512,14 @@
   function spawnGauntletWave(stage) {
     const d = getDiff();
     const elites = stage === 1 ? 2 : 3;
-    const mobs = stage === 1 ? ['lancer', 'lancer', 'bomber', 'bomber', 'imp', 'imp'] : ['lancer', 'lancer', 'bomber', 'bomber', 'frost', 'frost', 'imp', 'imp'];
+    const mobs = stage === 1 ? ['lancer', 'lancer', 'bomber', 'bomber', 'imp', 'imp', 'frost', 'frost'] : ['lancer', 'lancer', 'bomber', 'bomber', 'frost', 'frost', 'imp', 'imp', 'golem', 'golem'];
     for (let i = 0; i < elites; i++) {
       const a = (i / elites) * Math.PI * 2 + 0.4;
-      enemies.push(makeEnemy('elite', Math.cos(a) * 230, Math.sin(a) * 230, 0.9));
+      enemies.push(makeEnemy('elite', Math.cos(a) * 230, Math.sin(a) * 230, 1.15));
     }
     mobs.forEach((k, idx) => {
       const a = (idx / mobs.length) * Math.PI * 2;
-      enemies.push(makeEnemy(k, Math.cos(a) * 270, Math.sin(a) * 270, 0.95));
+      enemies.push(makeEnemy(k, Math.cos(a) * 270, Math.sin(a) * 270, 1.1));
     });
     showToast(`⚠️ 百妖噬心 · 第 ${stage}/2 波精英妖潮来袭！`, 2.4);
   }
@@ -1570,8 +1576,8 @@
       showToast('⚡ 先打爆四角 4 座镇魔雷柱破除金身，再斩杀心魔！', 2.8);
     } else if (tribMode === 'clones') {
       const b = spawnTribBossEntity(tier, tNum, { x: 0, y: -165 });
-      spawnTribBossEntity(tier, tNum, { x: -175, y: -60, isClone: true, hpScale: 0.28, name: '元婴镜像·左' });
-      spawnTribBossEntity(tier, tNum, { x: 175, y: -60, isClone: true, hpScale: 0.28, name: '元婴镜像·右' });
+      spawnTribBossEntity(tier, tNum, { x: -175, y: -60, isClone: true, hpScale: 0.40, name: '元婴镜像·左' });
+      spawnTribBossEntity(tier, tNum, { x: 175, y: -60, isClone: true, hpScale: 0.40, name: '元婴镜像·右' });
       bossName.textContent = `【真假心魔 · 认准紫金真纹】${tier.bossTitle}`;
       bossBarWrap.classList.add('active', 'trib-boss');
       bossFill.style.width = '100%'; bossHpNum.textContent = `${b.hp} / ${b.maxHp}`;
@@ -1608,7 +1614,7 @@
     player.realm = tier ? tier.nextRealm : '太初仙尊';
     player.maxHp += 38;
     player.hp = player.maxHp;
-    player.dmgMult += 0.20;
+    player.dmgMult += 0.14;
     player.slowTimer = 0;
     player.laughTimer = 2.4;
 
@@ -1637,15 +1643,58 @@
   }
 
   function spawnBurst(x, y, color, count = 8, speed = 120) {
-    if (particles.length > 260) count = Math.min(count, 4);
+    if (particles.length >= 180) return;
+    if (particles.length > 130) count = Math.min(count, 3);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = (0.35 + Math.random() * 0.75) * speed;
-      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2 + Math.random() * 3.2, color, life: 0.25 + Math.random() * 0.26, maxLife: 0.52 });
+      particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1.8 + Math.random() * 2.6, color, life: 0.22 + Math.random() * 0.22, maxLife: 0.45 });
     }
   }
+  function addShockwave(sw) {
+    if (shockwaves.length >= 16) shockwaves.shift();
+    shockwaves.push(sw);
+  }
+  function addFireZone(zone) {
+    // Merge into nearby fire zone to prevent overlapping brightness stacks
+    for (const f of fireZones) {
+      if (Math.hypot(f.x - zone.x, f.y - zone.y) < Math.max(f.r, zone.r) * 0.55) {
+        f.life = Math.max(f.life, zone.life);
+        f.maxLife = Math.max(f.maxLife, zone.maxLife);
+        f.r = Math.max(f.r, zone.r);
+        f.dmg = Math.max(f.dmg, zone.dmg);
+        f.evolved = f.evolved || zone.evolved;
+        return;
+      }
+    }
+    if (fireZones.length >= 10) {
+      let oldest = 0;
+      for (let i = 1; i < fireZones.length; i++) if (fireZones[i].life < fireZones[oldest].life) oldest = i;
+      fireZones.splice(oldest, 1);
+    }
+    fireZones.push(zone);
+  }
+  function addVenomZone(zone) {
+    // Merge into nearby venom zone to prevent overlapping glare
+    for (const v of playerVenomZones) {
+      if (Math.hypot(v.x - zone.x, v.y - zone.y) < Math.max(v.r, zone.r) * 0.55) {
+        v.life = Math.max(v.life, zone.life);
+        v.maxLife = Math.max(v.maxLife, zone.maxLife);
+        v.r = Math.max(v.r, zone.r);
+        v.dps = Math.max(v.dps, zone.dps);
+        v.evolved = v.evolved || zone.evolved;
+        return;
+      }
+    }
+    if (playerVenomZones.length >= 9) {
+      let oldest = 0;
+      for (let i = 1; i < playerVenomZones.length; i++) if (playerVenomZones[i].life < playerVenomZones[oldest].life) oldest = i;
+      playerVenomZones.splice(oldest, 1);
+    }
+    playerVenomZones.push(zone);
+  }
   function addFloatText(x, y, text, color = '#fff', size = 13) {
-    if (floatTexts.length > 90) floatTexts.shift();
-    floatTexts.push({ x, y, text, color, size, vy: -44, life: 0.72, maxLife: 0.72 });
+    if (floatTexts.length > 55) floatTexts.shift();
+    floatTexts.push({ x, y, text, color, size, vy: -44, life: 0.65, maxLife: 0.65 });
   }
 
   function hurtPlayer(amount, cause = '', isTribLightning = false) {
@@ -1710,26 +1759,35 @@
       if (player.sigState.pillDmgTimer > 0) bonusMult += 0.35;
       if (player.sigState.pillDemonTimer > 0) bonusMult += 0.30;
     }
+    // Soft diminishing returns above 2.2x to curb late-game multiplicative runaway (early/mid game unchanged)
+    if (bonusMult > 2.2) bonusMult = 2.2 + (bonusMult - 2.2) * 0.55;
     let critC = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0);
     if (sourceTag === 'thunder' && getBondTier('thunder') >= 3) critC = 1.0;
     const allowCrit = sourceTag !== 'poison' || getBondTier('poison') >= 3;
     const isCrit = allowCrit && Math.random() < Math.min(1, critC);
-    const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 1.9 : 1) * (0.92 + Math.random() * 0.16)));
+    const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 1.75 : 1) * (0.92 + Math.random() * 0.16)));
     return { val, isCrit };
   }
 
-  function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceTag = '') {
+  function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceTag = '', flatBonus = 0) {
     if (!e || e.dead) return;
+    if (e.phaseInvuln > 0) return;
     let { val, isCrit } = calcDamage(baseDmg, sourceTag);
+    if (flatBonus > 0) val += Math.round(flatBonus);
     // 毒修 3层羁绊：中毒易伤 +15%
     if (e.poisonTimer > 0 && getBondTier('poison') >= 1) val = Math.round(val * 1.15);
-    // 金丹/飞升破柱机制：雷柱存活时心魔 80% 金身减伤！
+    // 金丹/飞升破柱机制：雷柱存活时心魔 90% 金身减伤！
+    let pillarsAlive = false;
     if (e.isTribBoss && !e.isClone && (tribMode === 'pillars' || tribMode === 'ascension')) {
-      const alivePillars = enemies.filter((p) => !p.dead && p.isPillar).length;
-      if (alivePillars > 0) val = Math.max(1, Math.round(val * 0.20));
+      pillarsAlive = enemies.some((p) => !p.dead && p.isPillar);
+      if (pillarsAlive) val = Math.max(1, Math.round(val * 0.10));
     }
-    // Boss 破盾虚弱易伤 +50%
-    if (e.vulnTimer > 0) val = Math.round(val * 1.5);
+    // Boss 破盾虚弱易伤 +40%
+    if (e.vulnTimer > 0) val = Math.round(val * 1.40);
+    // 高阶天劫心魔单次伤害上限，避免被极端词条单发秒杀跳过机制
+    if (e.isTribBoss && !e.isClone) {
+      val = Math.min(val, Math.max(85, Math.round(e.maxHp * 0.08)));
+    }
 
     // Boss 天劫护盾吸收伤害
     if (e.shield > 0) {
@@ -1751,32 +1809,46 @@
     }
 
     e.hp -= val; e.hitFlash = 0.1;
+    // 破柱阶段锁血至 65%，强迫先破四象雷柱再斩杀
+    if (pillarsAlive && e.hp < Math.round(e.maxHp * 0.65)) {
+      e.hp = Math.round(e.maxHp * 0.65);
+    }
     if (knockForce > 0 && !e.isBoss && e.kind !== 'golem' && e.kind !== 'elite') {
       e.x += knockX * knockForce; e.y += knockY * knockForce;
     }
 
-    // Trigger Clones Reshuffle at 50% HP in 元婴天劫!
-    if (e.isTribBoss && !e.isClone && tribMode === 'clones' && !e.cloneSplitDone && e.hp > 0 && e.hp <= e.maxHp * 0.52) {
+    // Trigger Clones Reshuffle at 50% HP in 元婴天劫! (phase-gated, cannot be skipped)
+    if (e.isTribBoss && !e.isClone && tribMode === 'clones' && !e.cloneSplitDone && e.hp <= e.maxHp * 0.52) {
       e.cloneSplitDone = true;
+      e.hp = Math.max(e.hp, Math.round(e.maxHp * 0.50));
+      e.phaseInvuln = 0.9;
+      enemies.forEach((o) => { if (o.isClone) o.dead = true; });
       const tier = pendingTribTier;
       const a0 = Math.random() * Math.PI * 2;
       e.x = Math.cos(a0) * 165; e.y = Math.sin(a0) * 165;
-      spawnTribBossEntity(tier, e.tribNum, { x: Math.cos(a0 + 2.1) * 165, y: Math.sin(a0 + 2.1) * 165, isClone: true, hpScale: 0.28, name: '元婴镜像' });
-      spawnTribBossEntity(tier, e.tribNum, { x: Math.cos(a0 + 4.2) * 165, y: Math.sin(a0 + 4.2) * 165, isClone: true, hpScale: 0.28, name: '元婴镜像' });
+      spawnTribBossEntity(tier, e.tribNum, { x: Math.cos(a0 + 2.1) * 165, y: Math.sin(a0 + 2.1) * 165, isClone: true, hpScale: 0.40, name: '元婴镜像' });
+      spawnTribBossEntity(tier, e.tribNum, { x: Math.cos(a0 + 4.2) * 165, y: Math.sin(a0 + 4.2) * 165, isClone: true, hpScale: 0.40, name: '元婴镜像' });
+      addShockwave({ x: e.x, y: e.y, r: 16, maxR: 160, life: 0.45, maxLife: 0.45, color: '#e879f9' });
       showToast('🌀 元婴心魔半血化身！真身已换位，认准紫金真纹！', 2.6);
       SFX.tribStart();
     }
 
-    // Trigger Half-HP Shield Phase in 化神/渡劫/飞升!
-    if (e.isTribBoss && !e.isClone && (tribMode === 'shrink' || tribMode === 'gauntlet' || tribMode === 'ascension') && !e.shieldTriggered && e.hp > 0 && e.hp <= e.maxHp * 0.52) {
+    // Trigger Half-HP Shield Phase in 化神/渡劫/飞升! (phase-gated, cannot be skipped)
+    if (e.isTribBoss && !e.isClone && (tribMode === 'shrink' || tribMode === 'gauntlet' || tribMode === 'ascension') && !e.shieldTriggered && e.hp <= e.maxHp * 0.52) {
       e.shieldTriggered = true;
-      e.maxShield = Math.round(e.maxHp * 0.30);
+      e.hp = Math.max(e.hp, Math.round(e.maxHp * 0.50));
+      e.maxShield = Math.round(e.maxHp * 0.36);
       e.shield = e.maxShield;
-      e.shieldTimer = 9.0;
+      e.shieldTimer = 10.0;
       screenShake = 10;
       SFX.tribStart();
-      shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 150, life: 0.45, maxLife: 0.45, color: '#e879f9' });
-      showToast('🛡️ 心魔展开【天劫护盾】！9秒内击破护盾否则引发雷暴！', 2.8);
+      addShockwave({ x: e.x, y: e.y, r: 20, maxR: 160, life: 0.45, maxLife: 0.45, color: '#e879f9' });
+      const d = getDiff();
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + Math.random() * 0.5;
+        telegraphs.push({ x: player.x + Math.cos(a) * 95, y: player.y + Math.sin(a) * 95, r: 48, delay: 0.9 + d.lightningDelayAdd, maxDelay: 0.9 + d.lightningDelayAdd, kind: 'lightning', dmg: Math.round(e.dmg * 0.95) });
+      }
+      showToast('🛡️ 心魔展开【天劫护盾】！10秒内击破护盾否则回血并引发雷暴！', 2.8);
     }
 
     // 剑修主孔本命【剑意连斩】：每命中叠1层剑意，满20层齐射10把金色剑雨！
@@ -1833,14 +1905,14 @@
 
       // 丹火 3层羁绊：灼烧怪死亡尸爆！
       if (e.burnStacks > 0 && getBondTier('fire') >= 1) {
-        shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: 68, life: 0.24, maxLife: 0.24, color: '#fb923c' });
+        addShockwave({ x: e.x, y: e.y, r: 8, maxR: 64, life: 0.22, maxLife: 0.22, color: '#fb923c', subtle: true });
         for (const o of enemies) {
-          if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 68 + o.radius) damageEnemy(o, 22 + (player.skills.fire || 1) * 8, 0, 0, 0, 'fire_boom');
+          if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 68 + o.radius) damageEnemy(o, 20 + (player.skills.fire || 1) * 7, 0, 0, 0, 'fire_boom');
         }
       }
       // 毒修 6层羁绊：中毒怪死亡传染剧毒+毒爆！
       if (e.poisonTimer > 0 && getBondTier('poison') >= 2) {
-        shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: 82, life: 0.28, maxLife: 0.28, color: '#4ade80' });
+        addShockwave({ x: e.x, y: e.y, r: 8, maxR: 76, life: 0.24, maxLife: 0.24, color: '#4ade80', subtle: true });
         let spread = 0;
         for (const o of enemies) {
           if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) < 110 + o.radius) {
@@ -1893,9 +1965,35 @@
         }
         return;
       }
+      if (e.isTribBoss && e.isClone) {
+        // 击碎镜像分身触发反噬弹幕，鼓励认准真身
+        addShockwave({ x: e.x, y: e.y, r: 10, maxR: 95, life: 0.3, maxLife: 0.3, color: '#818cf8' });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 6, dmg: Math.round(e.dmg * 0.72), color: '#a5b4fc', life: 2.6 });
+        }
+        showToast('🌀 击碎镜像分身！小心反噬弹幕，认准紫金真纹！', 1.8);
+        return;
+      }
       if (e.isTribBoss && !e.isClone) { screenShake = 16; completeTribulation(); return; }
       if (scene === 'world' && e.xpVal > 0) {
-        gems.push({ x: e.x, y: e.y, xp: e.xpVal, tier: e.xpVal >= 25 ? 3 : (e.xpVal >= 11 ? 2 : 1), magnetized: false });
+        const dropChance = (e.isBoss || e.kind === 'elite' || elapsed < 60 || player.lv < 5)
+          ? 1.0
+          : Math.max(0.45, 1.0 - Math.max(0, elapsed - 60) * 0.0022 - tribulationsPassed * 0.06);
+        if (Math.random() < dropChance) {
+          const tier = e.xpVal >= 22 ? 3 : (e.xpVal >= 9 ? 2 : 1);
+          if (gems.length >= 120) {
+            // Merge XP into nearest existing gem to prevent floor clutter
+            let near = null, bestD = 180 * 180;
+            for (const g of gems) {
+              const d2 = (g.x - e.x) ** 2 + (g.y - e.y) ** 2;
+              if (d2 < bestD) { bestD = d2; near = g; }
+            }
+            if (near) { near.xp += e.xpVal; near.tier = near.xp >= 22 ? 3 : (near.xp >= 9 ? 2 : 1); }
+          } else {
+            gems.push({ x: e.x, y: e.y, xp: e.xpVal, tier, magnetized: false });
+          }
+        }
       }
       if (e.isBoss) {
         screenShake = Math.max(screenShake, 12);
@@ -1903,9 +2001,12 @@
         pickups.push({ x: e.x, y: e.y, kind: 'chest', bob: 0 });
         bossBarWrap.classList.remove('active');
       } else if (e.kind === 'elite' && scene === 'world') {
-        pickups.push({ x: e.x, y: e.y, kind: Math.random() < 0.55 ? 'chest' : 'heal', bob: 0 });
-      } else if (scene === 'world' && Math.random() < 0.022) {
-        pickups.push({ x: e.x, y: e.y, kind: Math.random() < 0.6 ? 'heal' : 'magnet', bob: 0 });
+        const er = Math.random();
+        if (er < 0.30) pickups.push({ x: e.x, y: e.y, kind: 'chest', bob: 0 });
+        else if (er < 0.70) pickups.push({ x: e.x, y: e.y, kind: 'heal', bob: 0 });
+        else gems.push({ x: e.x + 12, y: e.y, xp: Math.round(e.xpVal * 0.8), tier: 3, magnetized: false });
+      } else if (scene === 'world' && pickups.length < 6 && Math.random() < 0.010) {
+        pickups.push({ x: e.x, y: e.y, kind: Math.random() < 0.72 ? 'heal' : 'magnet', bob: 0 });
       }
     }
   }
@@ -1980,25 +2081,29 @@
 
   function makeEnemy(kind, x, y, scaleOverride = 1) {
     const d = getDiff();
-    const diff = (1.28 + elapsed / 32 + tribulationsPassed * 0.68) * scaleOverride;
+    const lateTimeFactor = elapsed > 90 ? Math.pow((elapsed - 90) / 90, 1.55) * 2.2 : 0;
+    const realmScale = Math.pow(1.38, tribulationsPassed);
+    const hpDiff = (1.28 + elapsed / 32 + lateTimeFactor) * realmScale * scaleOverride;
+    const dmgDiff = (1.28 + elapsed / 38 + tribulationsPassed * 0.55) * scaleOverride;
+    const spdBonus = Math.min(34, tribulationsPassed * 6 + Math.max(0, elapsed - 90) * 0.08);
     const table = {
-      slime:  { radius: 14, hp: 30 * diff,  speed: 74,  dmg: 12 * diff, xpVal: 5,  color: '#8b5cf6' },
-      bat:    { radius: 12, hp: 20 * diff,  speed: 124, dmg: 10 * diff, xpVal: 6,  color: '#f43f5e' },
-      imp:    { radius: 15, hp: 36 * diff,  speed: 78,  dmg: 14 * diff, xpVal: 10, color: '#fb923c' },
-      golem:  { radius: 23, hp: 110 * diff, speed: 52,  dmg: 20 * diff, xpVal: 18, color: '#64748b' },
-      spider: { radius: 14, hp: 34 * diff,  speed: 102, dmg: 13 * diff, xpVal: 11, color: '#22c55e' },
-      lancer: { radius: 16, hp: 48 * diff,  speed: 82,  dmg: 18 * diff, xpVal: 14, color: '#38bdf8' },
-      necrom: { radius: 16, hp: 54 * diff,  speed: 58,  dmg: 12 * diff, xpVal: 16, color: '#a855f7' },
-      bomber: { radius: 15, hp: 30 * diff,  speed: 118, dmg: 26 * diff, xpVal: 12, color: '#ef4444' },
-      frost:  { radius: 15, hp: 44 * diff,  speed: 84,  dmg: 13 * diff, xpVal: 13, color: '#67e8f9' },
-      elite:  { radius: 26, hp: 240 * diff, speed: 80,  dmg: 24 * diff, xpVal: 34, color: '#eab308' },
+      slime:  { radius: 14, hp: 30 * hpDiff,  speed: 74,  dmg: 12 * dmgDiff, xpVal: 4,  color: '#8b5cf6' },
+      bat:    { radius: 12, hp: 20 * hpDiff,  speed: 124, dmg: 10 * dmgDiff, xpVal: 5,  color: '#f43f5e' },
+      imp:    { radius: 15, hp: 36 * hpDiff,  speed: 78,  dmg: 14 * dmgDiff, xpVal: 7,  color: '#fb923c' },
+      golem:  { radius: 23, hp: 115 * hpDiff, speed: 52,  dmg: 20 * dmgDiff, xpVal: 13, color: '#64748b' },
+      spider: { radius: 14, hp: 34 * hpDiff,  speed: 102, dmg: 13 * dmgDiff, xpVal: 8,  color: '#22c55e' },
+      lancer: { radius: 16, hp: 50 * hpDiff,  speed: 82,  dmg: 18 * dmgDiff, xpVal: 10, color: '#38bdf8' },
+      necrom: { radius: 16, hp: 58 * hpDiff,  speed: 58,  dmg: 12 * dmgDiff, xpVal: 11, color: '#a855f7' },
+      bomber: { radius: 15, hp: 32 * hpDiff,  speed: 118, dmg: 26 * dmgDiff, xpVal: 8,  color: '#ef4444' },
+      frost:  { radius: 15, hp: 46 * hpDiff,  speed: 84,  dmg: 13 * dmgDiff, xpVal: 9,  color: '#67e8f9' },
+      elite:  { radius: 26, hp: 280 * hpDiff, speed: 82,  dmg: 24 * dmgDiff, xpVal: 26, color: '#eab308' },
     };
     const sp = table[kind] || table.slime;
     return {
       x, y, kind, isBoss: false, isTribBoss: false, radius: sp.radius,
       hp: Math.max(8, Math.round(sp.hp * d.hpMult)), maxHp: Math.max(8, Math.round(sp.hp * d.hpMult)),
       shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-      speed: sp.speed + Math.random() * 10, dmg: Math.max(4, Math.round(sp.dmg * d.dmgMult)),
+      speed: sp.speed + spdBonus + Math.random() * 10, dmg: Math.max(4, Math.round(sp.dmg * d.dmgMult)),
       xpVal: sp.xpVal, color: sp.color, hitFlash: 0, stun: 0,
       burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
       shootCd: 1.5 + Math.random() * 1.3,
@@ -2019,6 +2124,11 @@
       if (r < 0.58) return 'imp'; if (r < 0.70) return 'lancer'; if (r < 0.80) return 'bomber';
       if (r < 0.91) return 'frost'; return 'golem';
     }
+    if (elapsed >= 150 || tribulationsPassed >= 2) {
+      if (r < 0.10) return 'spider'; if (r < 0.22) return 'imp'; if (r < 0.36) return 'lancer';
+      if (r < 0.50) return 'bomber'; if (r < 0.66) return 'frost'; if (r < 0.82) return 'golem';
+      if (r < 0.92) return 'necrom'; return 'elite';
+    }
     if (r < 0.14) return 'slime'; if (r < 0.26) return 'bat'; if (r < 0.38) return 'spider';
     if (r < 0.50) return 'imp'; if (r < 0.62) return 'lancer'; if (r < 0.72) return 'bomber';
     if (r < 0.82) return 'frost'; if (r < 0.90) return 'golem'; if (r < 0.96) return 'necrom';
@@ -2038,14 +2148,16 @@
       worldBossCount++;
       const names = ['幽冥蟾王', '赤血妖皇', '玄阴蛛后', '裂空剑魔', '焚天炎尊'];
       const bName = names[(worldBossCount - 1) % names.length];
-      const hp = Math.round(820 * Math.pow(1.75, worldBossCount - 1) * d.hpMult);
+      const wbBuildScale = 1 + Math.max(0, getTotalSkillLevels() - 6) * 0.09;
+      const wbRealmScale = Math.pow(1.65, tribulationsPassed);
+      const hp = Math.round(950 * Math.pow(1.65, worldBossCount - 1) * wbRealmScale * wbBuildScale * d.hpMult);
       const firstWorldDmgMult = (worldBossCount === 1 && d.id !== 'hell') ? 0.85 : 1.0;
       enemies.push({
         x, y, kind: 'world_boss', name: bName, isBoss: true, isTribBoss: false,
         isFirstWorldBoss: worldBossCount === 1,
         radius: 34, hp, maxHp: hp, shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-        speed: 88 + worldBossCount * 6,
-        dmg: Math.round(25 * (1 + worldBossCount * 0.2) * d.dmgMult * firstWorldDmgMult), xpVal: 70 + worldBossCount * 20,
+        speed: 90 + worldBossCount * 7 + tribulationsPassed * 5,
+        dmg: Math.round(25 * (1 + worldBossCount * 0.2) * d.dmgMult * firstWorldDmgMult), xpVal: 55 + worldBossCount * 15,
         color: '#e11d48', hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
         shootCd: (worldBossCount === 1 && d.id !== 'hell') ? 2.4 : 1.8, orbitHitCd: 0, facing: 1, animPhase: 0, dead: false
       });
@@ -2251,7 +2363,7 @@
   function applySkill(id) {
     player.skills[id] = (player.skills[id] || 0) + 1;
     if (id === 'speed') player.baseSpeed = Math.round(player.baseSpeed * 1.13);
-    else if (id === 'magnet') { player.pickupRange = Math.round(player.pickupRange * 1.35); player.xpMult += 0.15; }
+    else if (id === 'magnet') { player.pickupRange = Math.round(player.pickupRange * 1.35); player.xpMult += 0.10; }
     else if (id === 'vitality') { player.maxHp += 45; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.4)); player.regen += 0.95; }
     else if (id === 'haste') player.cdMult *= 0.88;
     else if (id === 'crit') { player.dmgMult += 0.18; player.critChance = Math.min(0.85, player.critChance + 0.10); }
@@ -2427,8 +2539,8 @@
           vt.x += (player.x - vt.x) * 3 * dt; vt.y += (player.y - vt.y) * 3 * dt;
         }
         if (vt.poolCd <= 0) {
-          vt.poolCd = 2.0;
-          playerVenomZones.push({ x: vt.x, y: vt.y, r: 38, life: 2.6, maxLife: 2.6, tick: 0, dps: 12 + (player.skills.venom || 1) * 4, evolved: false });
+          vt.poolCd = 2.2;
+          addVenomZone({ x: vt.x, y: vt.y, r: 38, life: 2.6, maxLife: 2.6, tick: 0, dps: 12 + (player.skills.venom || 1) * 4, evolved: false });
         }
       }
     }
@@ -2543,8 +2655,8 @@
     if (player.isMoving && getBondTier('fire') >= 3) {
       fireTrailTimer -= dt;
       if (fireTrailTimer <= 0) {
-        fireTrailTimer = 0.42;
-        fireZones.push({ x: player.x, y: player.y, r: 42, life: 2.6, maxLife: 2.6, tick: 0.1, dmg: 18 + (player.skills.fire || 1) * 6, evolved: !!player.evolved.fire });
+        fireTrailTimer = 0.52;
+        addFireZone({ x: player.x, y: player.y, r: 42, life: 2.4, maxLife: 2.4, tick: 0.1, dmg: 18 + (player.skills.fire || 1) * 6, evolved: !!player.evolved.fire });
       }
     }
 
@@ -2584,11 +2696,12 @@
       }
     }
 
-    // Effective cooldown multiplier (圣体10层半血加速 + 聚灵汲取 -20% CD + 浴火金身 -20% CD)
+    // Effective cooldown multiplier (圣体10层半血加速 + 聚灵汲取 -20% CD + 浴火金身 -20% CD, 下限 0.42 防止后期无限叠频)
     let cdM = player.cdMult;
     if (getBondTier('body') >= 3 && player.hp < player.maxHp * 0.5) cdM *= 0.72;
     if (spiritBuffTimer > 0) cdM *= 0.80;
     if (player.inOwnFire) cdM *= 0.80;
+    cdM = Math.max(0.42, cdM);
 
     // 1. Flying Swords / 诛仙剑阵
     const swLv = player.skills.sword || 0;
@@ -2726,11 +2839,11 @@
         const rScale = getBondTier('fire') >= 1 ? 1.25 : 1.0;
         for (let i = 0; i < cnt; i++) {
           const ang = Math.random() * Math.PI * 2, dist = 65 + Math.random() * 145;
-          const life = ev ? 5.2 : (3.8 + fireLv * 0.4);
-          fireZones.push({
+          const life = ev ? 4.8 : (3.8 + fireLv * 0.35);
+          addFireZone({
             x: player.x + Math.cos(ang) * dist, y: player.y + Math.sin(ang) * dist,
             r: Math.round((ev ? 76 : (48 + fireLv * 6)) * rScale),
-            life, maxLife: life, tick: 0, dmg: ev ? 28 : (13 + fireLv * 5), evolved: ev
+            life, maxLife: life, tick: 0, dmg: ev ? 26 : (13 + fireLv * 5), evolved: ev
           });
         }
         player.timers.fire = Math.max(1.0, (ev ? 2.1 : (2.8 - fireLv * 0.16)) * cdM);
@@ -2750,11 +2863,11 @@
           const ang = Math.random() * Math.PI * 2;
           const tx = (i === 0 && t) ? t.x : player.x + Math.cos(ang) * (80 + Math.random() * 140);
           const ty = (i === 0 && t) ? t.y : player.y + Math.sin(ang) * (80 + Math.random() * 140);
-          const life = ev ? 5.8 : (4.2 + venLv * 0.35);
-          playerVenomZones.push({
-            x: tx, y: ty, r: ev ? 86 : (54 + venLv * 6),
+          const life = ev ? 5.2 : (4.2 + venLv * 0.32);
+          addVenomZone({
+            x: tx, y: ty, r: ev ? 84 : (54 + venLv * 6),
             life, maxLife: life, tick: 0,
-            dps: Math.round((ev ? 30 : (11 + venLv * 5)) * poisonMult),
+            dps: Math.round((ev ? 28 : (11 + venLv * 5)) * poisonMult),
             evolved: ev
           });
         }
@@ -2799,8 +2912,8 @@
               target.poisonTimer = Math.max(target.poisonTimer, 4.2);
               target.poisonDps = Math.max(target.poisonDps, 12 + (player.skills.venom || 1) * 4);
             }
-            if (hasDual('fire+summon') && pp.hits % 2 === 0 && fireZones.length < 18) {
-              fireZones.push({ x: target.x, y: target.y, r: 34, life: 2.4, maxLife: 2.4, tick: 0, dmg: 10 + (player.skills.fire || 1) * 4, evolved: false });
+            if (hasDual('fire+summon') && pp.hits % 2 === 0) {
+              addFireZone({ x: target.x, y: target.y, r: 34, life: 2.4, maxLife: 2.4, tick: 0, dmg: 10 + (player.skills.fire || 1) * 4, evolved: false });
             }
             if (hasDual('body+summon') && pp.hits % 3 === 0) {
               shockwaves.push({ x: pp.x, y: pp.y, r: 8, maxR: 78, life: 0.28, maxLife: 0.28, color: '#fde047' });
@@ -2886,8 +2999,8 @@
       pickupTimer -= dt;
       if (pickupTimer <= 0 && pickups.length < 6) {
         const ang = Math.random() * Math.PI * 2, dist = 260 + Math.random() * 240, r = Math.random();
-        pickups.push({ x: player.x + Math.cos(ang) * dist, y: player.y + Math.sin(ang) * dist, kind: r < 0.46 ? 'heal' : (r < 0.85 ? 'magnet' : 'chest'), bob: 0 });
-        pickupTimer = 17 + Math.random() * 9;
+        pickups.push({ x: player.x + Math.cos(ang) * dist, y: player.y + Math.sin(ang) * dist, kind: r < 0.56 ? 'heal' : (r < 0.88 ? 'magnet' : 'chest'), bob: 0 });
+        pickupTimer = 22 + Math.random() * 10;
       }
     } else {
       const tNum = tribulationsPassed + 1;
@@ -3095,23 +3208,23 @@
             damageEnemy(e, f.dmg, 0, 0, 0, 'fire'); if (state !== 'playing') return;
             // 双宗合道【焚毒爆瘟】：丹火灼烧中毒怪触发大范围毒火连环爆！
             if (hasDual('fire+poison') && !e.dead && e.poisonTimer > 0 && (e.venomFireCd || 0) <= 0) {
-              e.venomFireCd = 1.6;
+              e.venomFireCd = 2.2;
               e.poisonTimer = Math.max(e.poisonTimer, 4.0);
-              shockwaves.push({ x: e.x, y: e.y, r: 10, maxR: 88, life: 0.30, maxLife: 0.30, color: '#a3e635' });
-              addFloatText(e.x, e.y - e.radius - 18, '☢️ 焚毒爆瘟!', '#bef264', 14);
+              addShockwave({ x: e.x, y: e.y, r: 10, maxR: 84, life: 0.26, maxLife: 0.26, color: '#a3e635', subtle: true });
+              addFloatText(e.x, e.y - e.radius - 18, '☢️ 焚毒爆瘟!', '#bef264', 13);
               for (const o of enemies) {
-                if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 88 + o.radius) {
-                  damageEnemy(o, 28 + (player.skills.fire || 1) * 9 + (player.skills.venom || 1) * 6, 0, 0, 0, 'fire_boom');
+                if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 84 + o.radius) {
+                  damageEnemy(o, 22 + (player.skills.fire || 1) * 7 + (player.skills.venom || 1) * 5, 0, 0, 0, 'fire_boom');
                   if (state !== 'playing') return;
                 }
               }
             }
             if ((fireT2 || f.evolved) && e.burnStacks >= 4 && !e.dead) {
               e.burnStacks = 0;
-              const pctDmg = Math.min(e.isBoss ? Math.round(e.maxHp * 0.05) : Math.round(e.maxHp * 0.22), 450);
-              shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: 54, life: 0.25, maxLife: 0.25, color: '#f97316' });
-              addFloatText(e.x, e.y - e.radius - 16, '业火引爆!', '#fb923c', 13);
-              damageEnemy(e, Math.max(30, pctDmg), 0, 0, 0, 'fire'); if (state !== 'playing') return;
+              const pctFlat = Math.min(e.isBoss ? Math.round(e.maxHp * 0.045) : Math.round(e.maxHp * 0.18), e.isBoss ? 1200 : 650);
+              addShockwave({ x: e.x, y: e.y, r: 8, maxR: 50, life: 0.22, maxLife: 0.22, color: '#f97316', subtle: true });
+              addFloatText(e.x, e.y - e.radius - 16, '业火引爆!', '#fb923c', 12);
+              damageEnemy(e, 26, 0, 0, 0, 'fire', pctFlat); if (state !== 'playing') return;
             }
           }
         }
@@ -3156,6 +3269,7 @@
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.orbitHitCd > 0) e.orbitHitCd -= dt;
       if (e.vulnTimer > 0) e.vulnTimer -= dt;
+      if (e.phaseInvuln > 0) e.phaseInvuln -= dt;
       if (e.venomFireCd > 0) e.venomFireCd -= dt;
 
       // Poison DoT ticking
@@ -3164,9 +3278,9 @@
         e.poisonTick = (e.poisonTick || 0.45) - dt;
         if (e.poisonTick <= 0) {
           e.poisonTick = 0.5;
-          let dot = Math.round((e.poisonDps || 12) * 0.5);
-          if (poisonT3) dot += Math.min(260, Math.round(e.maxHp * 0.0075));
-          damageEnemy(e, dot, 0, 0, 0, 'poison');
+          const baseDot = Math.round((e.poisonDps || 12) * 0.5);
+          const pctDotFlat = poisonT3 ? Math.min(e.isBoss ? 480 : 280, Math.round(e.maxHp * (e.isBoss ? 0.0055 : 0.0075))) : 0;
+          damageEnemy(e, baseDot, 0, 0, 0, 'poison', pctDotFlat);
           if (state !== 'playing') return;
           if (e.dead) { enemies.splice(i, 1); continue; }
         }
@@ -3238,16 +3352,17 @@
         }
       } else if (e.isTribBoss) {
         const enrage = e.hp < e.maxHp * 0.5;
+        const hiTier = Math.max(0, (e.tribNum || 2) - 2);
         const isFirstSoftBoss = (e.tribNum === 1 && d.id !== 'hell');
         if (e.chargeTelegraph > 0) {
           e.chargeTelegraph -= dt;
-          if (e.chargeTelegraph <= 0) { e.charging = 0.5; spawnBurst(e.x, e.y, '#e879f9', 14, 150); }
+          if (e.chargeTelegraph <= 0) { e.charging = 0.52; spawnBurst(e.x, e.y, '#e879f9', 14, 150); }
         } else if (e.charging > 0) {
-          e.charging -= dt; e.x += e.chargeDirX * (enrage ? 430 : 340) * dt; e.y += e.chargeDirY * (enrage ? 430 : 340) * dt;
+          e.charging -= dt; e.x += e.chargeDirX * (enrage ? 445 : 355) * dt; e.y += e.chargeDirY * (enrage ? 445 : 355) * dt;
         } else {
-          e.x += (dx / dist) * e.speed * moveMult * (enrage ? 1.32 : 1) * dt; e.y += (dy / dist) * e.speed * moveMult * (enrage ? 1.32 : 1) * dt;
+          e.x += (dx / dist) * e.speed * moveMult * (enrage ? 1.34 : 1) * dt; e.y += (dy / dist) * e.speed * moveMult * (enrage ? 1.34 : 1) * dt;
           e.chargeTimer -= dt;
-          if (e.chargeTimer <= 0) { e.chargeTelegraph = 0.65; e.chargeDirX = dx / dist; e.chargeDirY = dy / dist; e.chargeTimer = enrage ? 3.4 : 4.8; }
+          if (e.chargeTimer <= 0) { e.chargeTelegraph = 0.62; e.chargeDirX = dx / dist; e.chargeDirY = dy / dist; e.chargeTimer = Math.max(2.6, (enrage ? 3.2 : 4.4) - hiTier * 0.25); }
         }
         const bd = Math.hypot(e.x, e.y);
         if (bd > tribArenaRadius - 30) { e.x = (e.x / bd) * (tribArenaRadius - 30); e.y = (e.y / bd) * (tribArenaRadius - 30); }
@@ -3256,18 +3371,19 @@
           e.patternIdx = (e.patternIdx + 1) % 3;
           const baseA = Math.atan2(dy, dx);
           if (e.patternIdx === 0) {
-            const n = isFirstSoftBoss ? (enrage ? 14 : 10) : (enrage ? 16 : 12);
-            const bSpd = isFirstSoftBoss ? 175 : 200;
+            const n = isFirstSoftBoss ? (enrage ? 14 : 10) : (enrage ? 18 + hiTier * 2 : 14 + hiTier * 2);
+            const bSpd = isFirstSoftBoss ? 175 : (210 + hiTier * 14);
             for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + elapsed; enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 7, dmg: Math.round(e.dmg * 0.72), color: '#e879f9', life: 3.4 }); }
           } else if (e.patternIdx === 1) {
-            const n = isFirstSoftBoss ? (enrage ? 7 : 5) : (enrage ? 9 : 7);
-            const bSpd = isFirstSoftBoss ? 215 : 245;
-            for (let k = 0; k < n; k++) { const a = baseA + (k - (n - 1) / 2) * 0.19; enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 6.5, dmg: Math.round(e.dmg * 0.72), color: '#fb7185', life: 3.0 }); }
+            const n = isFirstSoftBoss ? (enrage ? 7 : 5) : (enrage ? 10 + hiTier : 8 + hiTier);
+            const bSpd = isFirstSoftBoss ? 215 : (255 + hiTier * 15);
+            for (let k = 0; k < n; k++) { const a = baseA + (k - (n - 1) / 2) * 0.17; enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 6.5, dmg: Math.round(e.dmg * 0.72), color: '#fb7185', life: 3.0 }); }
           } else {
-            const tDelay = 0.85 + d.lightningDelayAdd;
-            for (let k = 0; k < (enrage ? 3 : 2); k++) telegraphs.push({ x: player.x + (Math.random() - 0.5) * 90, y: player.y + (Math.random() - 0.5) * 90, r: 48, delay: tDelay, maxDelay: tDelay, kind: 'lightning', dmg: Math.round(e.dmg * 0.95) });
+            const tDelay = Math.max(0.76, 0.88 - hiTier * 0.03) + d.lightningDelayAdd;
+            const bolts = (enrage ? 3 : 2) + (hiTier >= 2 ? 1 : 0);
+            for (let k = 0; k < bolts; k++) telegraphs.push({ x: player.x + (Math.random() - 0.5) * 105, y: player.y + (Math.random() - 0.5) * 105, r: 48, delay: tDelay, maxDelay: tDelay, kind: 'lightning', dmg: Math.round(e.dmg * 0.95) });
           }
-          e.shootCd = isFirstSoftBoss ? (enrage ? 1.60 : 2.20) : (enrage ? 1.25 : 1.75);
+          e.shootCd = isFirstSoftBoss ? (enrage ? 1.60 : 2.20) : Math.max(0.92, (enrage ? 1.18 : 1.62) - hiTier * 0.10);
         }
       } else {
         const stopDist = (e.kind === 'imp' || e.kind === 'frost') ? 170 : 0;
@@ -3305,7 +3421,7 @@
       bossBarWrap.classList.add('active');
       if (activeBoss.isTribBoss && (tribMode === 'pillars' || tribMode === 'ascension')) {
         const aliveP = enemies.filter((p) => !p.dead && p.isPillar).length;
-        bossName.textContent = aliveP > 0 ? `【金身减伤80% · 剩余${aliveP}柱】${activeBoss.name}` : `【金身已破】${activeBoss.name}`;
+        bossName.textContent = aliveP > 0 ? `【金身减伤90% · 剩余${aliveP}柱】${activeBoss.name}` : `【金身已破】${activeBoss.name}`;
       }
       bossFill.style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
       bossHpNum.textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
@@ -3367,7 +3483,7 @@
         player.xp += g.xp * player.xpMult; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
         if (player.xp >= player.xpNeed) {
           player.xp -= player.xpNeed; player.lv++;
-          player.xpNeed = Math.round(20 + player.lv * 11 + Math.pow(player.lv, 1.52) * 3.8);
+          player.xpNeed = Math.round(24 + player.lv * 16 + Math.pow(player.lv, 1.92) * 3.8);
           updateHUD();
           const nextTier = REALM_TIERS[player.realmIdx];
           if (scene === 'world' && nextTier && player.lv >= nextTier.triggerLv && !tribReadyTier) {
@@ -3862,7 +3978,65 @@
       }
     }
 
-    // 1. ENEMY DANGER: Poison Pools (统一敌方猩红警戒视觉：暗红毒底 + 刺眼猩红旋转双虚线 + 中心⚠警示)
+    // 1. PLAYER FRIENDLY GROUND LAYER: Venom Zones (轻透低噪薄雾 + 密度自适应降透明，绝不遮挡敌弹/资源/敌人)
+    const venDensityScale = playerVenomZones.length > 4 ? Math.max(0.45, 4 / playerVenomZones.length) : 1;
+    for (const v of playerVenomZones) {
+      const sx = toSX(v.x), sy = toSY(v.y);
+      if (sx < -v.r - 12 || sx > viewW + v.r + 12 || sy < -v.r - 12 || sy > viewH + v.r + 12) continue;
+      const fade = Math.min(1, v.life / 0.6) * venDensityScale;
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
+      const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, v.r);
+      grad.addColorStop(0, v.evolved ? 'rgba(45, 212, 191, 0.16)' : 'rgba(52, 211, 153, 0.13)');
+      grad.addColorStop(0.7, 'rgba(16, 185, 129, 0.07)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, v.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = v.evolved ? 'rgba(94, 234, 212, 0.36)' : 'rgba(52, 211, 153, 0.30)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, v.r - 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (v.evolved) {
+        ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.28)';
+        ctx.fillText('蛊', 0, 0);
+      }
+      ctx.restore();
+    }
+
+    // 2. PLAYER FRIENDLY GROUND LAYER: Dan Fire Zones (柔和暖金薄焰 + 密度自适应降透明，彻底去除白热糊屏)
+    const fireDensityScale = fireZones.length > 4 ? Math.max(0.45, 4 / fireZones.length) : 1;
+    for (const f of fireZones) {
+      const sx = toSX(f.x), sy = toSY(f.y);
+      if (sx < -f.r - 12 || sx > viewW + f.r + 12 || sy < -f.r - 12 || sy > viewH + f.r + 12) continue;
+      const fade = Math.min(1, f.life / 0.5) * fireDensityScale;
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
+      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, f.r);
+      grad.addColorStop(0, f.evolved ? 'rgba(251, 146, 60, 0.18)' : 'rgba(245, 158, 11, 0.15)');
+      grad.addColorStop(0.62, 'rgba(245, 158, 11, 0.08)');
+      grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, f.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = f.evolved ? 'rgba(251, 191, 36, 0.42)' : 'rgba(245, 158, 11, 0.34)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, f.r - 1.5, 0, Math.PI * 2); ctx.stroke();
+      // Subtle translucent rim embers (4 small flickers instead of opaque yellow triangles)
+      const flames = 4;
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.36)';
+      for (let k = 0; k < flames; k++) {
+        const a = (k / flames) * Math.PI * 2 + elapsed * 1.2;
+        const fr = f.r * 0.72;
+        const fx = Math.cos(a) * fr, fy = Math.sin(a) * fr;
+        const fh = 6 + Math.sin(elapsed * 10 + k * 2) * 2;
+        ctx.beginPath();
+        ctx.moveTo(fx - 2.6, fy + 1.5);
+        ctx.quadraticCurveTo(fx, fy - fh, fx + 2.6, fy + 1.5);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. ENEMY DANGER: Poison Pools (绘制在己方毒火之上，确保敌方猩红毒池清晰可见)
     for (const p of poisonPools) {
       const sx = toSX(p.x), sy = toSY(p.y);
       const pulse = 0.8 + Math.sin(elapsed * 10 + p.x) * 0.2;
@@ -3873,7 +4047,6 @@
       grad.addColorStop(1, 'rgba(255, 42, 85, 0.12)');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
-      // High-contrast crimson rotating hazard dashed ring
       ctx.save();
       ctx.rotate(elapsed * 1.8);
       ctx.strokeStyle = `rgba(255, 42, 85, ${pulse})`;
@@ -3881,120 +4054,68 @@
       ctx.beginPath(); ctx.arc(0, 0, p.r - 1, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
-      // Danger warning badge in center
       ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#fecdd3';
       ctx.fillText('⚠毒', 0, 0);
       ctx.restore();
     }
 
-    // 2. PLAYER FRIENDLY: Venom Zones (己方通透碧玉青翠阵 + 柔和六芒符文 + 「蛊」字印，零警戒红)
-    for (const v of playerVenomZones) {
-      const sx = toSX(v.x), sy = toSY(v.y);
-      const fade = Math.min(1, v.life / 0.6);
-      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
-      const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, v.r);
-      grad.addColorStop(0, v.evolved ? 'rgba(45, 212, 191, 0.42)' : 'rgba(52, 211, 153, 0.36)');
-      grad.addColorStop(0.65, 'rgba(16, 185, 129, 0.22)');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(0, 0, v.r, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.rotate(-elapsed * 0.9);
-      ctx.strokeStyle = v.evolved ? 'rgba(94, 234, 212, 0.85)' : 'rgba(110, 231, 183, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, v.r - 2, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        ctx.moveTo(Math.cos(a) * (v.r * 0.62), Math.sin(a) * (v.r * 0.62));
-        ctx.lineTo(Math.cos(a) * (v.r - 2), Math.sin(a) * (v.r - 2));
-      }
-      ctx.stroke();
-      ctx.restore();
-      ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(167, 243, 208, 0.75)';
-      ctx.fillText('蛊', 0, 0);
-      ctx.restore();
-    }
-
-    // 3. PLAYER FRIENDLY: Dan Fire Zones (己方暖金莲火阵：柔和金黄灵光 + 金色莲瓣，彻底避开敌方大红)
-    for (const f of fireZones) {
-      const sx = toSX(f.x), sy = toSY(f.y);
-      const fade = Math.min(1, f.life / 0.5);
-      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
-      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, f.r);
-      grad.addColorStop(0, 'rgba(254, 249, 195, 0.62)');
-      grad.addColorStop(0.55, 'rgba(250, 204, 21, 0.36)');
-      grad.addColorStop(0.88, 'rgba(245, 158, 11, 0.16)');
-      grad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
-      ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(0, 0, f.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = f.evolved ? 'rgba(254, 240, 138, 0.92)' : 'rgba(251, 191, 36, 0.78)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, f.r - 1.5, 0, Math.PI * 2); ctx.stroke();
-      // Golden lotus flame tongues
-      const flames = f.evolved ? 8 : 6;
-      for (let k = 0; k < flames; k++) {
-        const a = (k / flames) * Math.PI * 2 + elapsed * 1.5;
-        const fr = f.r * (0.48 + 0.24 * Math.sin(elapsed * 8 + k * 2));
-        const fx = Math.cos(a) * fr, fy = Math.sin(a) * fr;
-        const fh = 9 + Math.sin(elapsed * 14 + k) * 3.5;
-        ctx.fillStyle = k % 2 === 0 ? '#fef9c3' : '#facc15';
-        ctx.beginPath();
-        ctx.moveTo(fx - 4, fy + 2);
-        ctx.quadraticCurveTo(fx, fy - fh, fx + 4, fy + 2);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // 4. ENEMY DANGER: Tribulation Lightning Telegraphs (统一敌方猩红倒计时预警圈 + 中心⚡)
-    for (const tg of telegraphs) {
-      const sx = toSX(tg.x), sy = toSY(tg.y), prog = 1 - tg.delay / tg.maxDelay;
-      ctx.save(); ctx.translate(sx, sy);
-      ctx.fillStyle = 'rgba(255, 42, 85, 0.16)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 42, 85, 0.44)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = 2.8; ctx.setLineDash([8, 4]);
-      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffffff'; ctx.fillText('⚡', 0, 0);
-      ctx.restore();
-    }
-
-    // Shockwaves
+    // Shockwaves (friendly combo/proc waves rendered subtly to keep screen clear)
     for (const s of shockwaves) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * 0.9);
-      ctx.strokeStyle = s.color || '#fde047'; ctx.lineWidth = 4;
+      const maxAlpha = s.subtle ? 0.36 : 0.82;
+      ctx.save(); ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * maxAlpha);
+      ctx.strokeStyle = s.color || '#fde047'; ctx.lineWidth = s.subtle ? 2 : 3.5;
       ctx.beginPath(); ctx.arc(toSX(s.x), toSY(s.y), s.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
 
-    // Gems
+    // Gems (高对比度经验灵珠：柔和光晕 + 深色描边 + 明亮晶核，绘制在毒火地面之上)
     for (const g of gems) {
       const sx = toSX(g.x), sy = toSY(g.y);
-      if (sx < -20 || sx > viewW + 20 || sy < -20 || sy > viewH + 20) continue;
-      ctx.fillStyle = g.tier === 3 ? '#facc15' : (g.tier === 2 ? '#c084fc' : '#34d399');
-      const sz = g.tier === 3 ? 7 : (g.tier === 2 ? 5.5 : 4.2);
-      ctx.beginPath(); ctx.moveTo(sx, sy - sz); ctx.lineTo(sx + sz * 0.8, sy); ctx.lineTo(sx, sy + sz); ctx.lineTo(sx - sz * 0.8, sy); ctx.closePath(); ctx.fill();
+      if (sx < -24 || sx > viewW + 24 || sy < -24 || sy > viewH + 24) continue;
+      const pulse = g.tier >= 2 ? (1 + Math.sin(elapsed * 6 + g.x * 0.05) * 0.1) : 1;
+      const sz = (g.tier === 3 ? 10 : (g.tier === 2 ? 7.8 : 6.2)) * pulse;
+      const fillCol = g.tier === 3 ? '#fde047' : (g.tier === 2 ? '#d8b4fe' : '#5eead4');
+      const glowCol = g.tier === 3 ? 'rgba(250, 204, 21, 0.32)' : (g.tier === 2 ? 'rgba(192, 132, 252, 0.28)' : 'rgba(45, 212, 191, 0.24)');
+      ctx.fillStyle = glowCol;
+      ctx.beginPath(); ctx.arc(sx, sy, sz * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = '#09111f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(sx, sy - sz); ctx.lineTo(sx + sz * 0.82, sy); ctx.lineTo(sx, sy + sz); ctx.lineTo(sx - sz * 0.82, sy); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.beginPath(); ctx.moveTo(sx, sy - sz * 0.52); ctx.lineTo(sx + sz * 0.32, sy - sz * 0.05); ctx.lineTo(sx, sy + sz * 0.22); ctx.lineTo(sx - sz * 0.32, sy - sz * 0.05); ctx.closePath(); ctx.fill();
     }
 
-    // Pickups
+    // Pickups (高辨识度掉落物：呼吸外光环 + 深色底托 + 彩色粗描边 + 清晰标签，绘制在毒火之上)
     for (const p of pickups) {
-      const sx = toSX(p.x), sy = toSY(p.y) + Math.sin(p.bob) * 3;
-      ctx.save(); ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const sx = toSX(p.x), sy = toSY(p.y) + Math.sin(p.bob) * 3.5;
       const isPill = p.kind.startsWith('pill_');
-      const bgCol = p.kind === 'pill_demon' ? 'rgba(244, 63, 94, 0.34)' : (p.kind === 'pill_heal' ? 'rgba(74, 222, 128, 0.30)' : 'rgba(250, 204, 21, 0.24)');
-      ctx.fillStyle = bgCol; ctx.beginPath(); ctx.arc(sx, sy, 16, 0, Math.PI * 2); ctx.fill();
-      if (isPill) {
-        ctx.strokeStyle = p.kind === 'pill_demon' ? '#f43f5e' : (p.kind === 'pill_heal' ? '#4ade80' : '#facc15');
-        ctx.lineWidth = 1.8; ctx.stroke();
-      }
+      const accent = p.kind === 'chest' ? '#facc15'
+        : (p.kind === 'magnet' ? '#38bdf8'
+          : (p.kind === 'pill_demon' ? '#f43f5e'
+            : (p.kind === 'pill_fury' ? '#fb923c' : '#4ade80')));
       const icon = p.kind === 'heal' ? '🪷' : (p.kind === 'magnet' ? '💎' : (p.kind === 'chest' ? '🎁' : (p.kind === 'pill_heal' ? '💚' : (p.kind === 'pill_fury' ? '🟠' : '🩸'))));
-      ctx.fillText(icon, sx, sy);
-      if (isPill) {
-        ctx.font = '700 10px sans-serif'; ctx.fillStyle = '#f8fafc';
-        ctx.fillText(p.kind === 'pill_heal' ? '回春仙丹' : (p.kind === 'pill_fury' ? '狂暴灵丹' : '血煞魔丹'), sx, sy - 21);
-      }
+      const label = p.kind === 'heal' ? '回血' : (p.kind === 'magnet' ? '吸星' : (p.kind === 'chest' ? '宝箱' : (p.kind === 'pill_heal' ? '回春仙丹' : (p.kind === 'pill_fury' ? '狂暴灵丹' : '血煞魔丹'))));
+      const haloR = 23 + Math.sin(elapsed * 5 + p.bob) * 3;
+      ctx.save();
+      // Pulsing outer beacon ring
+      ctx.strokeStyle = accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, haloR, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      // High-contrast dark obsidian backing + crisp colored rim
+      ctx.fillStyle = 'rgba(9, 15, 28, 0.88)';
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(sx, sy, 18.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Icon
+      ctx.font = '21px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(icon, sx, sy + 1);
+      // Crisp outlined label above badge
+      ctx.font = '800 10.5px sans-serif';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9, 15, 28, 0.92)';
+      ctx.strokeText(label, sx, sy - 25);
+      ctx.fillStyle = isPill ? '#f8fafc' : accent;
+      ctx.fillText(label, sx, sy - 25);
       ctx.restore();
     }
 
@@ -4102,11 +4223,27 @@
       ctx.beginPath(); ctx.moveTo(p.gold ? 18 : 14, 0); ctx.lineTo(-6, p.gold ? -5.5 : -4.5); ctx.lineTo(-10, 0); ctx.lineTo(-6, p.gold ? 5.5 : 4.5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
     }
 
-    // Enemy Bullets
+    // HIGH-PRIORITY DANGER LAYER: Tribulation Lightning Telegraphs & Enemy Bullets (始终位于角色/敌人/毒火之上)
+    for (const tg of telegraphs) {
+      const sx = toSX(tg.x), sy = toSY(tg.y), prog = 1 - tg.delay / tg.maxDelay;
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.34)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 4.6;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = 2.6; ctx.setLineDash([8, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff'; ctx.fillText('⚡', 0, 0);
+      ctx.restore();
+    }
+
+    // Enemy Bullets (深色对比外环 + 明亮核心 + 白色描边，在任意特效上清晰可见)
     for (const b of enemyBullets) {
       const sx = toSX(b.x), sy = toSY(b.y);
+      ctx.fillStyle = 'rgba(9, 13, 24, 0.78)'; ctx.beginPath(); ctx.arc(sx, sy, b.r + 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = b.color || '#fb7185'; ctx.beginPath(); ctx.arc(sx, sy, b.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
     }
 
     // Lightnings & Chain Arcs
