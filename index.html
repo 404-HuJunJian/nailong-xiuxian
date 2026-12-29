@@ -165,9 +165,153 @@
   .skill-chip.evolved { border-color: #f43f5e; background: linear-gradient(135deg, rgba(190, 18, 60, 0.55), rgba(126, 34, 206, 0.55)); color: #fff; box-shadow: 0 0 10px rgba(244, 63, 94, 0.45); }
   .skill-chip .lv { color: #fbbf24; font-family: ui-monospace, monospace; }
 
+  /* 顶部居中醒目细分境界横幅 */
+  .realm-stage-banner {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 13;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 22px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(10, 16, 28, 0.12), rgba(10, 16, 28, 0.78) 22%, rgba(10, 16, 28, 0.78) 78%, rgba(10, 16, 28, 0.12));
+    border: 1px solid rgba(250, 204, 21, 0.28);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    transition: transform 0.2s ease-out;
+  }
+  .realm-stage-text {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 3.5px;
+    line-height: 1.15;
+    color: #6ee7b7;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 14px rgba(52, 211, 153, 0.45);
+  }
+  .realm-stage-banner.r-0 .realm-stage-text { color: #6ee7b7; text-shadow: 0 2px 8px #000, 0 0 14px rgba(52, 211, 153, 0.50); }
+  .realm-stage-banner.r-1 .realm-stage-text { color: #7dd3fc; text-shadow: 0 2px 8px #000, 0 0 14px rgba(56, 189, 248, 0.55); }
+  .realm-stage-banner.r-2 .realm-stage-text { color: #fde047; text-shadow: 0 2px 8px #000, 0 0 16px rgba(250, 204, 21, 0.60); }
+  .realm-stage-banner.r-3 .realm-stage-text { color: #e9d5ff; text-shadow: 0 2px 8px #000, 0 0 16px rgba(192, 132, 252, 0.65); }
+  .realm-stage-banner.r-4 .realm-stage-text { color: #fda4af; text-shadow: 0 2px 8px #000, 0 0 16px rgba(244, 63, 94, 0.65); }
+  .realm-stage-banner.r-5 .realm-stage-text { color: #f5d0fe; text-shadow: 0 2px 8px #000, 0 0 18px rgba(232, 121, 249, 0.72); }
+  .realm-stage-banner.r-6 .realm-stage-text { color: #fef08a; text-shadow: 0 2px 10px #000, 0 0 22px rgba(250, 204, 21, 0.85); }
+  @keyframes realmBreakPulse {
+    0%   { transform: translateX(-50%) scale(1); filter: brightness(1); }
+    40%  { transform: translateX(-50%) scale(1.16); filter: brightness(1.35); }
+    100% { transform: translateX(-50%) scale(1); filter: brightness(1); }
+  }
+  .realm-stage-banner.break-pulse { animation: realmBreakPulse 0.65s ease-out; }
+
+  /* 底部居中类 LOL 功法冷却技能栏 */
+  .lol-skill-dock {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 14;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(16, 24, 40, 0.90), rgba(8, 13, 24, 0.94));
+    border: 1.5px solid rgba(250, 204, 21, 0.40);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .lol-skill-dock.hidden { display: none; }
+  .lol-slot {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 35%, rgba(30, 41, 59, 0.96), rgba(11, 17, 30, 0.98));
+    border: 1.5px solid rgba(148, 163, 184, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55);
+  }
+  .lol-slot.is-starter { border-color: rgba(56, 189, 248, 0.80); }
+  .lol-slot.is-evolved { border-color: #fb7185; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45), inset 0 0 8px rgba(244, 63, 94, 0.25); }
+  .lol-slot.is-dash    { border-color: rgba(56, 189, 248, 0.65); background: radial-gradient(circle at 50% 35%, rgba(14, 52, 84, 0.94), rgba(11, 17, 30, 0.98)); }
+  .lol-slot.on-cd .lol-slot-icon { filter: brightness(0.62) saturate(0.75); }
+  .lol-slot-icon { font-size: 22px; line-height: 1; transform: translateY(-2px); transition: filter 0.1s; }
+  .lol-cd-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: conic-gradient(rgba(4, 8, 18, 0.78) var(--cd-deg, 0deg), transparent 0deg);
+    pointer-events: none;
+  }
+  .lol-cd-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #ffffff;
+    text-shadow: 0 1px 4px #000, 0 0 6px #000;
+    pointer-events: none;
+  }
+  .lol-slot-lv {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    padding: 0 3.5px;
+    border-radius: 4px;
+    background: rgba(9, 13, 24, 0.86);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fde047;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.3;
+    font-family: ui-monospace, monospace;
+  }
+  .lol-slot.is-evolved .lol-slot-lv { background: rgba(190, 18, 60, 0.92); border-color: #fda4af; color: #fff; }
+  .lol-slot-name {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 1px 2px;
+    background: rgba(7, 11, 20, 0.84);
+    color: #cbd5e1;
+    font-size: 8.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lol-slot-passive {
+    position: absolute;
+    top: 1px; left: 2px;
+    padding: 0 3px; border-radius: 3px;
+    background: rgba(16, 185, 129, 0.30);
+    color: #6ee7b7; font-size: 8px; font-weight: 800;
+  }
+  .lol-dock-sep {
+    width: 1px; height: 34px;
+    background: rgba(148, 163, 184, 0.32);
+    margin: 0 1px;
+  }
+  @keyframes lolReadyFlash {
+    0%   { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.95), inset 0 0 14px rgba(253, 224, 71, 0.85); border-color: #fef08a; }
+    100% { box-shadow: 0 0 16px 3px rgba(253, 224, 71, 0), inset 0 0 6px rgba(0, 0, 0, 0.5); }
+  }
+  .lol-slot.ready-flash { animation: lolReadyFlash 0.38s ease-out; }
+
   .boss-bar-wrap {
     position: absolute;
-    top: 78px;
+    top: 62px;
     left: 50%;
     transform: translateX(-50%);
     width: min(440px, 84%);
@@ -194,7 +338,7 @@
 
   .banner-toast {
     position: absolute;
-    top: 124px;
+    top: 112px;
     left: 50%;
     transform: translateX(-50%) translateY(-8px);
     padding: 8px 18px;
@@ -214,7 +358,7 @@
 
   .trib-ready-btn {
     position: absolute;
-    top: 76px;
+    top: 60px;
     left: 50%;
     transform: translateX(-50%);
     padding: 8px 20px;
@@ -681,6 +825,10 @@
       <div class="hud-skills" id="skillBar"></div>
     </div>
 
+    <div class="realm-stage-banner r-0" id="realmStageBanner">
+      <span class="realm-stage-text" id="realmStageText">炼气一重</span>
+    </div>
+
     <div class="boss-bar-wrap" id="bossBarWrap">
       <div class="boss-name" id="bossName">【妖王降世】</div>
       <div class="boss-track">
@@ -695,6 +843,7 @@
 
     <div class="banner-toast" id="bannerToast">渡劫降临！</div>
     <button class="trib-ready-btn" id="btnTriggerTrib">⚡ 境界圆满 · 点击或按 [T] 引动天劫</button>
+    <div class="lol-skill-dock hidden" id="lolSkillDock"></div>
     <button class="mobile-dash-btn" id="btnDash">缩地<br/>冲刺</button>
 
     <!-- Start Overlay -->
@@ -812,6 +961,9 @@
   const bondBar = document.getElementById('bondBar');
   const rootBar = document.getElementById('rootBar');
   const skillBar = document.getElementById('skillBar');
+  const realmStageBanner = document.getElementById('realmStageBanner');
+  const realmStageText = document.getElementById('realmStageText');
+  const lolSkillDock = document.getElementById('lolSkillDock');
   const bossBarWrap = document.getElementById('bossBarWrap');
   const bossName = document.getElementById('bossName');
   const bossFill = document.getElementById('bossFill');
@@ -1316,7 +1468,7 @@
     },
     greatsword: {
       id: 'greatsword', name: '玄重巨剑斩', icon: '⚔️', kind: '功法', sect: 'sword', maxLv: 5, rarity: 'spirit',
-      desc: (lv) => lv === 0 ? '朝移动/面朝方向推出一把玄重巨剑，沿途碾压穿透并强力击退妖兽！' : `巨剑体型更大、碾压伤害提升、冷却缩短（Lv.${lv + 1}）。`
+      desc: (lv) => lv === 0 ? '自动瞄准最近妖兽推出一把玄重巨剑，沿途碾压穿透并强力击退妖兽！' : `巨剑体型更大、碾压伤害提升、冷却缩短（Lv.${lv + 1}）。`
     },
 
     // ⚡ 九霄雷殿
@@ -1567,7 +1719,7 @@
       x: 0, y: 0, vx: 0, vy: 0, facing: 1, lastMoveX: 1, lastMoveY: 0, radius: 18,
       sect: sect.id, subSect: null, subSectPrompted: false, dualSynergy: null, inOwnFire: false,
       hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.1 : 0.55,
-      xp: 0, xpNeed: 24, lv: 1, realmIdx: 0, realm: '炼气期',
+      xp: 0, xpNeed: 24, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气一重',
       baseSpeed: 194, pickupRange: 98, xpMult: 1, dmgMult: 1, critChance: 0.12, cdMult: 1,
       dashCdMult: 1, projSpdBonus: 0, rootDr: 0, luck: 0, pityNoSkill: 0,
       bellShield: 0, bellMaxShield: 0,
@@ -1584,6 +1736,14 @@
         roar: 1.8, earth_stomp: 1.9, golden_bell: 0.6,
         venom: 1.4, poison_dart: 1.0, soul_gu: 1.6,
         crossbow_turret: 1.2, bomb_puppet: 1.6
+      },
+      timerMax: {
+        sword: 0.76, greatsword: 2.5,
+        thunder: 2.1, chain_bolt: 1.7, thunder_orb: 3.0,
+        fire: 2.6, fire_lotus: 2.8, fire_ring: 2.5,
+        roar: 2.8, earth_stomp: 3.0, golden_bell: 10.5,
+        venom: 2.7, poison_dart: 1.35, soul_gu: 2.4,
+        crossbow_turret: 6.2, bomb_puppet: 3.1
       },
       orbitAngle: 0,
       sigState: {
@@ -1827,7 +1987,7 @@
     updateHUD();
 
     const modeDescMap = {
-      capture5:  '【特殊渡劫 · 五行雷下踩点】祭坛出现 <b>5 个五行阵眼</b>，需在天雷轰击下逐个踩满全部 5 个阵眼！<b>躲雷短暂离开会保留进度（超时后缓慢衰减），耗时越长雷劫威压越高（上限 4 重）！</b>',
+      capture5:  '【特殊渡劫 · 五行雷下踩点】祭坛出现 <b>5 个五行阵眼</b>，需在密集天雷轰击下逐个踩满全部 5 个阵眼！<b>躲雷短暂离开会保留进度（超时后衰减），耗时越长雷劫威压越猛（上限 5 重）！</b>',
       pillars:   '【特殊渡劫 · 四象破阵】四角升起 <b>4 座镇魔雷柱</b> 赋予心魔 <b>90% 金身减伤（且锁血至 65%）</b>，需先击毁全部雷柱破除金身，再斩杀金丹心魔！',
       clones:    '【特殊渡劫 · 真假心魔】同屏降临 <b>1 个真身 + 2 个镜像分身</b>（真身脚下有紫金真纹），半血将重新洗牌分身，斩杀真身即破劫！',
       shrink:    '【特殊渡劫 · 天威缩圈】雷阵边界将<b>随时间持续向内收缩</b>，且化神心魔半血展开 9 秒天劫护盾，必须在空间耗尽前极限斩杀！',
@@ -1940,11 +2100,11 @@
       for (let i = 0; i < 5; i++) {
         const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
         tribNodes.push({
-          x: Math.cos(a) * 205, y: Math.sin(a) * 205, r: 54,
+          x: Math.cos(a) * 205, y: Math.sin(a) * 205, r: 50,
           label: labels[i], color: cols[i], progress: 0, graceTimer: 0, strikeCd: 0, done: false
         });
       }
-      bossName.textContent = '【筑基天劫·五行雷阵】踩满 0 / 5 个阵眼（威压 1/4重）';
+      bossName.textContent = '【筑基天劫·五行雷阵】踩满 0 / 5 个阵眼（威压 1/5重）';
       bossBarWrap.classList.add('active', 'trib-boss');
       bossFill.style.width = '0%';
       bossHpNum.textContent = '0 / 5 阵眼';
@@ -2415,15 +2575,16 @@
       }
       if (e.isBoss) {
         screenShake = Math.max(screenShake, 12);
-        showToast(`🏆 斩杀妖王【${e.name}】！天降仙缘宝箱！`, 2.6);
+        showToast(`🏆 斩杀地图大 Boss【${e.name}】！天降仙缘宝箱！`, 2.6);
         pickups.push({ x: e.x, y: e.y, kind: 'chest', bob: 0 });
         bossBarWrap.classList.remove('active');
       } else if (e.kind === 'elite' && scene === 'world') {
-        // 只有精英大怪与妖王会掉落宝箱！
-        const er = Math.random();
-        if (er < 0.45) pickups.push({ x: e.x, y: e.y, kind: 'chest', bob: 0 });
-        else if (er < 0.72 && pickups.filter((p) => p.kind === 'heal').length < 1) pickups.push({ x: e.x, y: e.y, kind: 'heal', bob: 0 });
-        else gems.push({ x: e.x + 12, y: e.y, xp: Math.round(e.xpVal * 0.9), tier: 3, magnetized: false });
+        // 普通精英不再掉落宝箱（仅地图大 Boss 掉宝箱），改为掉落高额灵珠与少量回血
+        gems.push({ x: e.x + 12, y: e.y, xp: Math.round(e.xpVal * 1.1), tier: 3, magnetized: false });
+        if (healDropCd <= 0 && pickups.filter((p) => p.kind === 'heal').length < 1 && Math.random() < 0.25) {
+          pickups.push({ x: e.x - 10, y: e.y, kind: 'heal', bob: 0 });
+          healDropCd = 28;
+        }
       } else if (scene === 'world' && Math.random() < 0.0025) {
         // 普通小怪绝不掉宝箱；回血/吸星严格冷却 + 同屏上限各 1（且不受气运影响）
         const healCnt = pickups.filter((p) => p.kind === 'heal').length;
@@ -2745,7 +2906,7 @@
     };
 
     if (fromChest || fromTrib) {
-      // 精英宝箱 / 渡劫奖励：必出主修/辅修宗门的法宝、功法或超武/合道；若全满则给极品/圣品根骨
+      // 妖王大 Boss 宝箱 / 渡劫奖励：必出主修/辅修宗门的法宝、功法或超武/合道；若全满则给极品/圣品根骨
       pushEvolutionOrDual();
       while (choices.length < 3) {
         const skItem = popSectSkill();
@@ -2757,10 +2918,10 @@
         }
       }
     } else {
-      // 普通升级三选一：以 7 大根骨为主，每槽小概率（20% + 气运小幅加成）出主/辅修功法 + 连续 3 级隐性保底
+      // 普通升级三选一：以 7 大根骨为主，宗门功法稀缺（基础 9% + 气运最多 +8%），每连续 6 级隐性保底 1 张
       pushEvolutionOrDual();
-      const skillChance = 0.20 + Math.min(0.16, (player.luck || 0) * 0.012);
-      const forcePitySkill = (player.pityNoSkill || 0) >= 3 && choices.length === 0;
+      const skillChance = 0.09 + Math.min(0.08, (player.luck || 0) * 0.005);
+      const forcePitySkill = (player.pityNoSkill || 0) >= 6 && choices.length === 0;
       while (choices.length < 3) {
         const wantSkill = (forcePitySkill && choices.length === 0) || (Math.random() < skillChance);
         if (wantSkill) {
@@ -2789,7 +2950,7 @@
     levelUpOpenedAt = performance.now();
 
     const quote = LAUGH_QUOTES[Math.floor(Math.random() * LAUGH_QUOTES.length)];
-    levelTitle.textContent = fromTrib ? `⚡ 渡劫大捷 · 天赐仙缘（${player.realm}）` : (fromChest ? '🎁 精英仙缘宝箱 · 宗门秘传' : `✨ 修为精进 Lv.${player.lv} · 淬炼根骨与功法`);
+    levelTitle.textContent = fromTrib ? `⚡ 渡劫大捷 · 天赐仙缘（${player.realm}）` : (fromChest ? '🎁 妖王仙缘宝箱 · 宗门秘传' : `✨ 修为精进 Lv.${player.lv} · 淬炼根骨与功法`);
     levelSub.textContent = `奶蛙仰天捧肚大笑：「${quote}」（点击卡片或按 1 / 2 / 3 键选择）`;
     cardsGrid.innerHTML = '';
 
@@ -2875,9 +3036,147 @@
       const bellLv = player.skills.golden_bell;
       player.bellMaxShield = Math.round(28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03));
       player.bellShield = player.bellMaxShield;
-      player.timers.golden_bell = Math.max(5.5, 11.5 - bellLv * 1.1);
+      setSkillCooldown('golden_bell', Math.max(5.5, 11.5 - bellLv * 1.1));
     }
     spawnBurst(player.x, player.y, '#fde047', 16, 170);
+  }
+
+  function setSkillCooldown(id, cd) {
+    if (!player) return;
+    player.timers[id] = cd;
+    if (player.timerMax) player.timerMax[id] = cd;
+  }
+
+  function getDetailedRealmName() {
+    if (!player) return '炼气一重';
+    const idx = player.realmIdx || 0;
+    const xpFrac = Math.min(0.999, Math.max(0, player.xp / Math.max(1, player.xpNeed)));
+    if (idx === 0) {
+      const trig = REALM_TIERS[0].triggerLv; // 7
+      if (player.lv >= trig) return '炼气大圆满';
+      const frac = Math.max(0, ((player.lv - 1) + xpFrac) / Math.max(1, trig - 1));
+      const stages = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      return `炼气${stages[Math.min(8, Math.floor(frac * 9))]}重`;
+    }
+    if (idx < REALM_TIERS.length) {
+      const tier = REALM_TIERS[idx];
+      const base = tier.name.replace('期', '');
+      const prevTrig = REALM_TIERS[idx - 1].triggerLv;
+      const curTrig = tier.triggerLv;
+      if (player.lv >= curTrig) return `${base}大圆满`;
+      const frac = Math.max(0, ((player.lv - prevTrig) + xpFrac) / Math.max(1, curTrig - prevTrig));
+      const subStages = ['前期', '中期', '后期', '圆满'];
+      return `${base}${subStages[Math.min(3, Math.floor(frac * 4))]}`;
+    }
+    const postIdx = Math.min(3, Math.floor(Math.max(0, player.lv - 42) / 3));
+    return `奶蛙仙尊·${['前期', '中期', '后期', '大圆满'][postIdx]}`;
+  }
+
+  let lolSlotCache = {};
+  function renderLolSkillDock() {
+    if (!lolSkillDock || !player) return;
+    lolSkillDock.innerHTML = '';
+    lolSlotCache = {};
+    const skillEntries = Object.entries(player.skills).filter(([id, lv]) => lv > 0 && SKILLS[id]);
+    skillEntries.forEach(([id, lv]) => {
+      const sk = SKILLS[id];
+      const isEv = !!player.evolved[id];
+      const isPassive = (id === 'orbit' || id === 'puppet');
+      const slot = document.createElement('div');
+      slot.className = `lol-slot${sk.isStarter ? ' is-starter' : ''}${isEv ? ' is-evolved' : ''}`;
+      slot.title = `${isEv ? sk.evolveName : sk.name} (Lv.${lv})`;
+      slot.innerHTML = `
+        <span class="lol-slot-icon">${sk.icon}</span>
+        ${isPassive ? '<span class="lol-slot-passive">常</span>' : ''}
+        <span class="lol-slot-lv">${isEv ? '仙' : `Lv.${lv}`}</span>
+        <div class="lol-cd-sweep"></div>
+        <div class="lol-cd-num"></div>
+        <span class="lol-slot-name">${(isEv ? sk.evolveName : sk.name).slice(0, 4)}</span>
+      `;
+      lolSkillDock.appendChild(slot);
+      lolSlotCache[id] = {
+        el: slot,
+        sweep: slot.querySelector('.lol-cd-sweep'),
+        num: slot.querySelector('.lol-cd-num'),
+        passive: isPassive,
+        wasOnCd: false
+      };
+    });
+    const sep = document.createElement('div');
+    sep.className = 'lol-dock-sep';
+    lolSkillDock.appendChild(sep);
+    const dashSlot = document.createElement('div');
+    dashSlot.className = 'lol-slot is-dash';
+    dashSlot.title = '缩地成寸冲刺 (Space)';
+    dashSlot.innerHTML = `
+      <span class="lol-slot-icon">💨</span>
+      <span class="lol-slot-lv">Space</span>
+      <div class="lol-cd-sweep"></div>
+      <div class="lol-cd-num"></div>
+      <span class="lol-slot-name">缩地冲刺</span>
+    `;
+    lolSkillDock.appendChild(dashSlot);
+    lolSlotCache.__dash = {
+      el: dashSlot,
+      sweep: dashSlot.querySelector('.lol-cd-sweep'),
+      num: dashSlot.querySelector('.lol-cd-num'),
+      passive: false,
+      wasOnCd: false
+    };
+    lolSkillDock.classList.remove('hidden');
+    updateLolSkillDock();
+  }
+
+  function updateLolSkillDock() {
+    if (!player || !lolSkillDock) return;
+    const triggerFlash = (entry) => {
+      entry.el.classList.remove('ready-flash');
+      void entry.el.offsetWidth;
+      entry.el.classList.add('ready-flash');
+    };
+    for (const [id, entry] of Object.entries(lolSlotCache)) {
+      if (id === '__dash') {
+        const maxCd = Math.max(0.2, player.dashMaxCd * (player.dashCdMult || 1));
+        const rem = Math.max(0, player.dashCd || 0);
+        const onCd = rem > 0.05;
+        entry.el.classList.toggle('on-cd', onCd);
+        entry.sweep.style.setProperty('--cd-deg', `${onCd ? Math.min(360, Math.round((rem / maxCd) * 360)) : 0}deg`);
+        entry.num.textContent = rem > 0.1 ? rem.toFixed(1) : '';
+        if (entry.wasOnCd && !onCd) triggerFlash(entry);
+        entry.wasOnCd = onCd;
+        continue;
+      }
+      if (entry.passive) {
+        entry.sweep.style.setProperty('--cd-deg', '0deg');
+        entry.num.textContent = '';
+        continue;
+      }
+      if (id === 'golden_bell' && player.bellShield > 0) {
+        entry.el.classList.remove('on-cd');
+        entry.sweep.style.setProperty('--cd-deg', '0deg');
+        entry.num.textContent = '';
+        entry.wasOnCd = false;
+        continue;
+      }
+      if (id === 'soul_gu') {
+        const maxGu = 1 + Math.floor((player.skills.soul_gu || 1) / 2);
+        if (soulGus.length >= maxGu) {
+          entry.el.classList.remove('on-cd');
+          entry.sweep.style.setProperty('--cd-deg', '0deg');
+          entry.num.textContent = '';
+          entry.wasOnCd = false;
+          continue;
+        }
+      }
+      const rem = Math.max(0, player.timers[id] || 0);
+      const maxCd = Math.max(0.2, (player.timerMax && player.timerMax[id]) || 1.5);
+      const onCd = rem > 0.05;
+      entry.el.classList.toggle('on-cd', onCd);
+      entry.sweep.style.setProperty('--cd-deg', `${onCd ? Math.min(360, Math.round((rem / maxCd) * 360)) : 0}deg`);
+      entry.num.textContent = rem > 0.1 ? rem.toFixed(1) : '';
+      if (entry.wasOnCd && !onCd) triggerFlash(entry);
+      entry.wasOnCd = onCd;
+    }
   }
 
   function renderSkillAndBondBar() {
@@ -2941,11 +3240,29 @@
         rootBar.appendChild(chip);
       }
     }
+    renderLolSkillDock();
   }
 
   function updateHUD() {
     if (!player) return;
-    realmBadge.textContent = player.realm;
+    const dRealm = getDetailedRealmName();
+    if (player.detailedRealm && player.detailedRealm !== dRealm && state === 'playing') {
+      addFloatText(player.x, player.y - 48, `✨ 境界精进 · ${dRealm}`, '#fde047', 16);
+      if (realmStageBanner) {
+        realmStageBanner.classList.remove('break-pulse');
+        void realmStageBanner.offsetWidth;
+        realmStageBanner.classList.add('break-pulse');
+      }
+    }
+    player.detailedRealm = dRealm;
+    realmBadge.textContent = dRealm;
+    if (realmStageText) realmStageText.textContent = dRealm;
+    if (realmStageBanner) {
+      const rCls = `r-${Math.min(6, player.realmIdx || 0)}`;
+      if (!realmStageBanner.classList.contains(rCls)) {
+        realmStageBanner.className = `realm-stage-banner ${rCls}`;
+      }
+    }
     timeText.textContent = formatTime(elapsed);
     killText.textContent = kills;
     lvText.textContent = `Lv.${player.lv}`;
@@ -2961,6 +3278,7 @@
     dashText.textContent = player.dashCd <= 0 ? '缩地成寸 就绪' : `冷却 ${player.dashCd.toFixed(1)}s`;
     const sigEl = document.getElementById('sigStatusPill');
     if (sigEl) sigEl.textContent = getSigStatusText();
+    updateLolSkillDock();
   }
 
   function triggerGameOver(cause = '') {
@@ -2968,7 +3286,7 @@
     document.getElementById('overTitle').textContent = scene === 'tribulation' ? '⚡ 渡劫失败 · 灰飞烟灭' : '💀 道心受损 · 陨落妖域';
     document.getElementById('overQuote').textContent = cause || (scene === 'tribulation' ? '九霄天雷实在太猛！奶蛙委屈地蹲在地上揉揉肚皮，下次换个流派再来！' : '妖潮凶猛，奶蛙拍拍肚皮准备换个道统再战一局！');
     document.getElementById('sumDiff').textContent = getDiff().name;
-    document.getElementById('sumRealm').textContent = player.realm;
+    document.getElementById('sumRealm').textContent = player.detailedRealm || player.realm;
     document.getElementById('sumTime').textContent = formatTime(elapsed);
     document.getElementById('sumKills').textContent = kills;
     document.getElementById('sumTrib').textContent = `${tribulationsPassed} 次`;
@@ -3151,7 +3469,7 @@
           }
         }
       }
-      // Sealed Sword Shrine Mini-Event (12s defense -> guaranteed Chest + Heal!)
+      // Sealed Sword Shrine Mini-Event (12s defense -> rich XP gems + Heal + Spirit Buff; chests are Map Big Boss exclusive!)
       for (const sh of shrines) {
         if (sh.state === 'done') continue;
         const distSh = Math.hypot(player.x - sh.x, player.y - sh.y);
@@ -3159,7 +3477,7 @@
           sh.state = 'active';
           sh.progress = 0;
           sh.waveTick = 0.5;
-          showToast('⛩️ 激活【封印剑冢】！在附近坚守 12 秒解锁仙缘宝箱！', 2.4);
+          showToast('⛩️ 激活【封印剑冢】！在附近坚守 12 秒解封剑冢灵泉与海量灵珠！', 2.4);
           SFX.levelup();
         } else if (sh.state === 'active') {
           if (distSh < 240) {
@@ -3175,9 +3493,13 @@
             if (sh.progress >= sh.duration) {
               sh.state = 'done';
               shockwaves.push({ x: sh.x, y: sh.y, r: 16, maxR: 220, life: 0.5, maxLife: 0.5, color: '#fde047' });
-              pickups.push({ x: sh.x - 16, y: sh.y, kind: 'chest', bob: 0 });
+              for (let k = 0; k < 4; k++) {
+                const ga = (k / 4) * Math.PI * 2 + 0.4;
+                gems.push({ x: sh.x + Math.cos(ga) * 26, y: sh.y + Math.sin(ga) * 26, xp: 28, tier: 3, magnetized: false });
+              }
               pickups.push({ x: sh.x + 18, y: sh.y, kind: 'heal', bob: 0 });
-              showToast('🏆 剑冢解封成功！掉落仙缘宝箱与回春灵泉！', 2.6);
+              spiritBuffTimer = Math.max(spiritBuffTimer, 8.0);
+              showToast('🏆 剑冢解封成功！掉落海量灵珠、回春灵泉并获 8 秒灵气加速！', 2.6);
               SFX.evolve();
             }
           }
@@ -3258,7 +3580,7 @@
             });
           }
           const swordIntentMult = player.sect === 'sword' ? (1 / (1 + player.sigState.swordIntent * 0.01)) : 1;
-          SFX.sword(); player.timers.sword = Math.max(0.18, (ev ? 0.45 : (0.76 - swLv * 0.05)) * cdM * swordIntentMult);
+          SFX.sword(); setSkillCooldown('sword', Math.max(0.18, (ev ? 0.45 : (0.76 - swLv * 0.05)) * cdM * swordIntentMult));
         } else player.timers.sword = 0.14;
       }
     }
@@ -3298,7 +3620,7 @@
           }
           const thunderOverMult = (player.sect === 'thunder' && player.sigState.thunderOverload > 0) ? 0.65 : 1;
           SFX.thunder(); screenShake = Math.max(screenShake, 4);
-          player.timers.thunder = Math.max(0.45, (ev ? 1.35 : (2.2 - thLv * 0.14)) * cdM * thunderOverMult);
+          setSkillCooldown('thunder', Math.max(0.45, (ev ? 1.35 : (2.2 - thLv * 0.14)) * cdM * thunderOverMult));
         } else player.timers.thunder = 0.2;
       }
     }
@@ -3359,7 +3681,7 @@
           player.hp = Math.min(player.maxHp, player.hp + heal);
           addFloatText(player.x, player.y - 36, `+${heal}`, '#4ade80', 13);
         }
-        player.timers.roar = Math.max(1.05, (ev ? 2.1 : (3.0 - roarLv * 0.2)) * cdM);
+        setSkillCooldown('roar', Math.max(1.05, (ev ? 2.1 : (3.0 - roarLv * 0.2)) * cdM));
       }
     }
 
@@ -3380,7 +3702,7 @@
             life, maxLife: life, tick: 0, dmg: ev ? 26 : (13 + fireLv * 5), evolved: ev
           });
         }
-        player.timers.fire = Math.max(1.0, (ev ? 2.1 : (2.8 - fireLv * 0.16)) * cdM);
+        setSkillCooldown('fire', Math.max(1.0, (ev ? 2.1 : (2.8 - fireLv * 0.16)) * cdM));
       }
     }
 
@@ -3406,7 +3728,7 @@
           });
         }
         SFX.venom();
-        player.timers.venom = Math.max(1.05, (ev ? 2.2 : (2.9 - venLv * 0.18)) * cdM);
+        setSkillCooldown('venom', Math.max(1.05, (ev ? 2.2 : (2.9 - venLv * 0.18)) * cdM));
       }
     }
 
@@ -3510,13 +3832,21 @@
     }
 
     // === 8. SIX SECT DISTINCT ARTS (11 New 宗门功法，配合已有八卦太极剑阵共 12 功法) ===
-    // 8a. 青莲剑宗 · 玄重巨剑斩 (greatsword): 朝移动/面朝方向推出巨型大宝剑，沿途碾压击退
+    // 8a. 青莲剑宗 · 玄重巨剑斩 (greatsword): 自动锁定最近怪物推出巨型大宝剑（无怪时朝面朝方向）
     const gsLv = player.skills.greatsword || 0;
     if (gsLv > 0) {
       player.timers.greatsword -= dt;
       if (player.timers.greatsword <= 0) {
-        let gx = player.lastMoveX || player.facing || 1, gy = player.lastMoveY || 0;
-        if (Math.hypot(gx, gy) < 0.01) { gx = player.facing || 1; gy = 0; }
+        const target = findNearestEnemy(560);
+        let gx, gy;
+        if (target) {
+          gx = target.x - player.x;
+          gy = target.y - player.y;
+        } else {
+          gx = player.lastMoveX;
+          gy = player.lastMoveY;
+          if (Math.hypot(gx, gy) < 0.01) { gx = player.facing || 1; gy = 0; }
+        }
         const ang = Math.atan2(gy, gx);
         const spd = 250 + gsLv * 18 + (player.projSpdBonus || 0) * 0.35;
         heavySwords.push({
@@ -3526,7 +3856,7 @@
           life: 1.55 + gsLv * 0.12, maxLife: 1.55 + gsLv * 0.12, hitMap: new Map()
         });
         SFX.sword();
-        player.timers.greatsword = Math.max(1.2, (2.7 - gsLv * 0.24) * cdM);
+        setSkillCooldown('greatsword', Math.max(1.2, (2.7 - gsLv * 0.24) * cdM));
       }
     }
 
@@ -3557,7 +3887,7 @@
             cur = nxt;
           }
           SFX.thunder();
-          player.timers.chain_bolt = Math.max(0.75, (1.85 - cbLv * 0.16) * cdM);
+          setSkillCooldown('chain_bolt', Math.max(0.75, (1.85 - cbLv * 0.16) * cdM));
         } else player.timers.chain_bolt = 0.22;
       }
     }
@@ -3581,7 +3911,7 @@
           });
         }
         SFX.thunder();
-        player.timers.thunder_orb = Math.max(1.5, (3.2 - orbThLv * 0.25) * cdM);
+        setSkillCooldown('thunder_orb', Math.max(1.5, (3.2 - orbThLv * 0.25) * cdM));
       }
     }
 
@@ -3611,7 +3941,7 @@
               r: 76 + flLv * 8, dmg: 38 + flLv * 16, spin: 0
             });
           }
-          player.timers.fire_lotus = Math.max(1.4, (3.0 - flLv * 0.24) * cdM);
+          setSkillCooldown('fire_lotus', Math.max(1.4, (3.0 - flLv * 0.24) * cdM));
         } else player.timers.fire_lotus = 0.25;
       }
     }
@@ -3626,7 +3956,7 @@
           x: player.x, y: player.y, r: 18, maxR: 130 + frLv * 18,
           dmg: 22 + frLv * 9, life: 0.46, maxLife: 0.46, hitSet: new Set()
         });
-        player.timers.fire_ring = Math.max(1.25, (2.7 - frLv * 0.22) * cdM);
+        setSkillCooldown('fire_ring', Math.max(1.25, (2.7 - frLv * 0.22) * cdM));
       }
     }
 
@@ -3677,7 +4007,7 @@
           player.hp = Math.min(player.maxHp, player.hp + pHeal);
           addFloatText(player.x, player.y - 44, `毒噬+${pHeal}`, '#4ade80', 13);
         }
-        player.timers.earth_stomp = Math.max(1.5, (3.2 - esLv * 0.24) * cdM);
+        setSkillCooldown('earth_stomp', Math.max(1.5, (3.2 - esLv * 0.24) * cdM));
       }
     }
 
@@ -3706,7 +4036,7 @@
         player.timers.golden_bell -= dt;
         if (player.timers.golden_bell <= 0) {
           player.bellShield = player.bellMaxShield;
-          player.timers.golden_bell = Math.max(5.5, (11.5 - bellLv * 1.1) * cdM);
+          setSkillCooldown('golden_bell', Math.max(5.5, (11.5 - bellLv * 1.1) * cdM));
           addShockwave({ x: player.x, y: player.y, r: 12, maxR: 52, life: 0.28, maxLife: 0.28, color: '#fde047', subtle: true });
           addFloatText(player.x, player.y - 38, `🔔 金钟护体 +${player.bellShield}`, '#fde047', 12);
         }
@@ -3733,7 +4063,7 @@
             });
           }
           SFX.venom();
-          player.timers.poison_dart = Math.max(0.62, (1.45 - pdLv * 0.12) * cdM);
+          setSkillCooldown('poison_dart', Math.max(0.62, (1.45 - pdLv * 0.12) * cdM));
         } else player.timers.poison_dart = 0.2;
       }
     }
@@ -3750,7 +4080,7 @@
             target: null, biteCd: 0.2, anim: Math.random() * 6.28,
             life: 14 + sgLv * 2, dps: 16 + sgLv * 7, dmg: 18 + sgLv * 8
           });
-          player.timers.soul_gu = Math.max(1.2, (2.6 - sgLv * 0.2) * cdM);
+          setSkillCooldown('soul_gu', Math.max(1.2, (2.6 - sgLv * 0.2) * cdM));
         }
       }
     }
@@ -3770,7 +4100,7 @@
           dmg: 18 + ctLv * 7, pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0
         });
         SFX.hit();
-        player.timers.crossbow_turret = Math.max(3.5, (6.8 - ctLv * 0.55) * cdM);
+        setSkillCooldown('crossbow_turret', Math.max(3.5, (6.8 - ctLv * 0.55) * cdM));
       }
     }
 
@@ -3789,7 +4119,7 @@
             life: 4.5, anim: Math.random() * 6.28, facing: 1
           });
         }
-        player.timers.bomb_puppet = Math.max(1.6, (3.4 - bpLv * 0.28) * cdM);
+        setSkillCooldown('bomb_puppet', Math.max(1.6, (3.4 - bpLv * 0.28) * cdM));
       }
     }
 
@@ -3836,17 +4166,17 @@
         tribArenaRadius = Math.max(minR, tribArenaRadius - shrinkSpd * dt);
       }
 
-      // 1st Tribulation (capture5): 5 Wuxing capture nodes + fair, non-lockdown lightning!
+      // 1st Tribulation (capture5): 5 Wuxing capture nodes + intense yet fair anti-lockdown lightning!
       if (tribMode === 'capture5') {
-        const pressureTier = Math.min(4, 1 + Math.floor(tribElapsed / 14)); // Escalates every 14s, capped at 4 tiers
+        const pressureTier = Math.min(5, 1 + Math.floor(tribElapsed / 11)); // Escalates every 11s, capped at 5 tiers
         let doneCnt = 0;
         for (const nd of tribNodes) {
           if (nd.strikeCd > 0) nd.strikeCd = Math.max(0, nd.strikeCd - dt);
           if (nd.done) { doneCnt++; continue; }
           const inside = Math.hypot(player.x - nd.x, player.y - nd.y) < nd.r + 6;
           if (inside) {
-            nd.graceTimer = 1.6;
-            nd.progress = Math.min(1, nd.progress + dt / 2.5);
+            nd.graceTimer = 0.95;
+            nd.progress = Math.min(1, nd.progress + dt / 2.85);
             if (nd.progress >= 1) {
               nd.done = true; doneCnt++;
               SFX.shieldBreak();
@@ -3855,26 +4185,26 @@
             }
           } else if (nd.progress > 0) {
             if (nd.graceTimer > 0) {
-              nd.graceTimer = Math.max(0, nd.graceTimer - dt); // Brief grace period when stepping out to dodge!
+              nd.graceTimer = Math.max(0, nd.graceTimer - dt); // Crisp dodge grace period
             } else {
-              nd.progress = Math.max(0, nd.progress - dt * 0.08); // Gentle decay after grace expires
+              nd.progress = Math.max(0, nd.progress - dt * 0.14); // Steady decay after grace expires
             }
           }
         }
-        bossName.textContent = `【筑基天劫·五行雷阵】已点亮 ${doneCnt} / 5 阵眼 · 雷劫威压 ${pressureTier}/4重`;
+        bossName.textContent = `【筑基天劫·五行雷阵】已点亮 ${doneCnt} / 5 阵眼 · 雷劫威压 ${pressureTier}/5重`;
         bossFill.style.width = `${(doneCnt / 5) * 100}%`;
         bossHpNum.textContent = `${doneCnt} / 5 阵眼（耗时 ${Math.floor(tribElapsed)}s）`;
         if (doneCnt >= 5) { completeTribulation(); return; }
 
-        // Balanced lightning strikes: anti-lockdown on active/last circle + dispersed arena strikes
+        // High-tension yet fair lightning strikes: anti-lockdown on active/last circle + dense dispersed arena strikes
         tribLightningTimer -= dt;
         if (tribLightningTimer <= 0) {
           const diffExtra = d.id === 'hell' ? 1 : (d.id === 'casual' ? -1 : 0);
-          const strikeCount = Math.max(2, Math.min(6, 2 + Math.floor(pressureTier * 0.75) + diffExtra));
-          const lDelay = Math.max(0.88, 1.18 - pressureTier * 0.07) + d.lightningDelayAdd;
-          const lDmg = Math.round((15 + pressureTier * 3.5) * d.tribMult);
-          const lRadius = 36 + pressureTier * 2;
-          const nodeCd = d.id === 'hell' ? 1.8 : 2.4;
+          const strikeCount = Math.max(3, Math.min(8, 3 + pressureTier + diffExtra));
+          const lDelay = Math.max(0.74, 1.04 - pressureTier * 0.06) + d.lightningDelayAdd;
+          const lDmg = Math.round((22 + pressureTier * 4.5) * d.tribMult);
+          const lRadius = 40 + Math.min(10, pressureTier * 2);
+          const nodeCd = d.id === 'hell' ? 1.20 : 1.55;
           const playerNode = tribNodes.find((n) => !n.done && Math.hypot(player.x - n.x, player.y - n.y) < n.r + 12);
           const unfinishedNodes = tribNodes.filter((n) => !n.done);
           const nodeHasTelegraph = (nd) => telegraphs.some((tg) => tg.kind === 'lightning' && Math.hypot(tg.x - nd.x, tg.y - nd.y) < nd.r + tg.r * 0.75);
@@ -3884,8 +4214,8 @@
             let tx = 0, ty = 0, placed = false;
             if (i === 0) {
               // Strike 0 pressures the player, but never double-stacks onto a node already covered or on cooldown
-              const candX = player.x + player.vx * 0.18;
-              const candY = player.y + player.vy * 0.18;
+              const candX = player.x + player.vx * 0.22;
+              const candY = player.y + player.vy * 0.22;
               const blockedByNode = playerNode && (nodeHasTelegraph(playerNode) || playerNode.strikeCd > 0);
               if (!blockedByNode) {
                 if (playerNode) {
@@ -3914,12 +4244,12 @@
 
             if (!placed) {
               // Dispersed arena strike: avoid clustering telegraphs and avoid covering unfinished capture nodes
-              for (let tries = 0; tries < 12; tries++) {
+              for (let tries = 0; tries < 14; tries++) {
                 const a = Math.random() * Math.PI * 2;
                 const rr = Math.sqrt(Math.random()) * (tribArenaRadius - 36);
                 const cx = Math.cos(a) * rr, cy = Math.sin(a) * rr;
                 const coversUnfinished = unfinishedNodes.some((n) => Math.hypot(cx - n.x, cy - n.y) < n.r + lRadius * 0.85);
-                if (!coversUnfinished && !overlapsAnyTelegraph(cx, cy, lRadius * 1.6)) {
+                if (!coversUnfinished && !overlapsAnyTelegraph(cx, cy, lRadius * 1.45)) {
                   tx = cx; ty = cy; placed = true; break;
                 }
               }
@@ -3932,15 +4262,15 @@
               telegraphs.push({ x: tx, y: ty, r: lRadius, delay: lDelay, maxDelay: lDelay, kind: 'lightning', dmg: lDmg });
             }
           }
-          tribLightningTimer = Math.max(1.25, (2.05 - pressureTier * 0.16) / Math.max(0.82, d.tribMult));
+          tribLightningTimer = Math.max(0.95, (1.68 - pressureTier * 0.14) / Math.max(0.82, d.tribMult));
         }
 
-        // Light thunder wisps interference
+        // Active thunder wisps interference
         tribMinionTimer -= dt;
-        if (tribMinionTimer <= 0 && enemies.length < Math.min(6, 2 + pressureTier)) {
+        if (tribMinionTimer <= 0 && enemies.length < Math.min(8, 3 + pressureTier)) {
           const a = Math.random() * Math.PI * 2;
-          enemies.push(makeEnemy(Math.random() < 0.65 ? 'bat' : 'imp', Math.cos(a) * (tribArenaRadius - 20), Math.sin(a) * (tribArenaRadius - 20), 0.72));
-          tribMinionTimer = Math.max(2.8, 4.5 - pressureTier * 0.35);
+          enemies.push(makeEnemy(Math.random() < 0.62 ? 'bat' : 'imp', Math.cos(a) * (tribArenaRadius - 20), Math.sin(a) * (tribArenaRadius - 20), 0.82));
+          tribMinionTimer = Math.max(2.1, 3.6 - pressureTier * 0.3);
         }
       } else {
         // Gauntlet wave progression check (5th tribulation)
