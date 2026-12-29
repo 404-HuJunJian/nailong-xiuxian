@@ -150,7 +150,87 @@
   .bond-chip.tier-2 { border-color: #c084fc; color: #f3e8ff; background: rgba(168, 85, 247, 0.28); }
   .bond-chip.tier-3 { border-color: #facc15; color: #fef08a; background: rgba(234, 179, 8, 0.30); box-shadow: 0 0 8px rgba(250, 204, 21, 0.35); }
 
-  .hud-skills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 46%; }
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: 36%;
+    pointer-events: none;
+  }
+  .hud-skills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 100%; }
+
+  /* 常驻精简实时属性面板（位于右上技能栏下方，默认展开且主体不拦截战斗点击） */
+  .hud-stats-panel {
+    width: 188px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(11, 18, 32, 0.78), rgba(8, 13, 24, 0.84));
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    pointer-events: none;
+    overflow: hidden;
+    backdrop-filter: blur(3px);
+  }
+  .hud-stats-panel.hidden { display: none; }
+  .hud-stats-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 7px 4px 9px;
+    background: rgba(15, 23, 42, 0.65);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .hud-stats-panel.collapsed .hud-stats-head { border-bottom: none; }
+  .hud-stats-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    letter-spacing: 0.6px;
+  }
+  .hud-stats-toggle {
+    pointer-events: auto;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(30, 41, 59, 0.75);
+    color: #cbd5e1;
+    border-radius: 4px;
+    padding: 0 5px;
+    height: 17px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 15px;
+    cursor: pointer;
+  }
+  .hud-stats-toggle:hover { border-color: #facc15; color: #fef08a; }
+  .hud-stats-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+    padding: 5px 7px 6px;
+    pointer-events: none;
+  }
+  .hud-stats-panel.collapsed .hud-stats-body { display: none; }
+  .hud-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.42);
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .hud-stat-k { color: #94a3b8; font-weight: 600; white-space: nowrap; }
+  .hud-stat-v {
+    color: #f1f5f9;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    transition: color 0.14s ease-out;
+  }
+  .hud-stat-v.buffed { color: #fde047; text-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
+  .hud-stat-v.capped { color: #67e8f9; text-shadow: 0 0 7px rgba(56, 189, 248, 0.45); }
+  .hud-stat-v.debuffed { color: #93c5fd; }
   .hud-roots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
   .root-chip {
     display: inline-flex; align-items: center; gap: 3px;
@@ -910,7 +990,25 @@
         <div class="hud-bonds" id="bondBar"></div>
         <div class="hud-roots" id="rootBar"></div>
       </div>
-      <div class="hud-skills" id="skillBar"></div>
+      <div class="hud-right">
+        <div class="hud-skills" id="skillBar"></div>
+        <div class="hud-stats-panel hidden" id="statsHudPanel">
+          <div class="hud-stats-head">
+            <span class="hud-stats-title">📊 实时属性</span>
+            <button type="button" class="hud-stats-toggle" id="btnToggleStats" title="折叠/展开属性面板">▾</button>
+          </div>
+          <div class="hud-stats-body">
+            <div class="hud-stat-row"><span class="hud-stat-k">伤害倍率</span><span class="hud-stat-v" id="stDmg">100%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">暴击率</span><span class="hud-stat-v" id="stCrit">12%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">冷却缩减</span><span class="hud-stat-v" id="stCdr">0%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">移动速度</span><span class="hud-stat-v" id="stSpd">194</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">气血/回血</span><span class="hud-stat-v" id="stHpRegen">120 · +0.6/s</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">受击减伤</span><span class="hud-stat-v" id="stDr">0%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">拾取/修为</span><span class="hud-stat-v" id="stPickupXp">98 · 100%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">气运值</span><span class="hud-stat-v" id="stLuck">0.0 (38%)</span></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="realm-edge-glow" id="realmEdgeGlow"></div>
@@ -1063,6 +1161,25 @@
   const rbbTitle = document.getElementById('rbbTitle');
   const rbbSub = document.getElementById('rbbSub');
   const lolSkillDock = document.getElementById('lolSkillDock');
+  const statsHudPanel = document.getElementById('statsHudPanel');
+  const btnToggleStats = document.getElementById('btnToggleStats');
+  const stEls = {
+    dmg: document.getElementById('stDmg'),
+    crit: document.getElementById('stCrit'),
+    cdr: document.getElementById('stCdr'),
+    spd: document.getElementById('stSpd'),
+    hpRegen: document.getElementById('stHpRegen'),
+    dr: document.getElementById('stDr'),
+    pickupXp: document.getElementById('stPickupXp'),
+    luck: document.getElementById('stLuck')
+  };
+  if (btnToggleStats && statsHudPanel) {
+    btnToggleStats.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const collapsed = statsHudPanel.classList.toggle('collapsed');
+      btnToggleStats.textContent = collapsed ? '▸' : '▾';
+    });
+  }
   const bossBarWrap = document.getElementById('bossBarWrap');
   const bossName = document.getElementById('bossName');
   const bossFill = document.getElementById('bossFill');
@@ -1971,6 +2088,7 @@
     pendingBreakVfx = null; realmBreakBannerTimer = 0;
     if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
     if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
+    if (statsHudPanel) statsHudPanel.classList.remove('hidden');
     heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; soulGus = []; turrets = []; bombPuppets = [];
     lightnings = []; chainArcs = []; shockwaves = []; particles = []; floatTexts = []; afterimages = []; puppets = [];
     obstacles = []; spiritArrays = []; portals = []; icePatches = []; shrines = [];
@@ -2333,7 +2451,8 @@
     fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; thunderFields = []; echoQueue = []; realmVfxList = [];
     pendingBreakVfx = null; realmBreakBannerTimer = 0;
     if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
-    if (realmEdgeGlow) realmEdgeGlow.classList.remove('active'); lightnings = []; shockwaves = [];
+    if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
+    if (statsHudPanel) statsHudPanel.classList.remove('hidden'); lightnings = []; shockwaves = [];
     heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; soulGus = []; turrets = []; bombPuppets = [];
     puppets.forEach((pp, idx) => { pp.x = (idx - 1) * 35; pp.y = 110; });
 
@@ -3674,6 +3793,79 @@
     renderLolSkillDock();
   }
 
+  function updateStatsHudPanel() {
+    if (!player || !statsHudPanel || !stEls.dmg) return;
+    const setStat = (el, text, cls = '') => {
+      if (!el) return;
+      if (el.textContent !== text) el.textContent = text;
+      const fullCls = cls ? `hud-stat-v ${cls}` : 'hud-stat-v';
+      if (el.className !== fullCls) el.className = fullCls;
+    };
+
+    // 1. Effective Damage Multiplier (matching calcDamage)
+    let effDmg = player.dmgMult;
+    let dmgBuffed = false;
+    if (getBondTier('body') >= 1) effDmg += (player.maxHp / 100) * 0.12;
+    if (player.sect === 'body') {
+      const stacks = Math.min(5, Math.floor((1 - player.hp / Math.max(1, player.maxHp)) * 10));
+      if (stacks > 0) { effDmg += stacks * 0.05; dmgBuffed = true; }
+    }
+    if (player.sigState) {
+      if (player.sigState.pillDmgTimer > 0) { effDmg += 0.35; dmgBuffed = true; }
+      if (player.sigState.pillDemonTimer > 0) { effDmg += 0.30; dmgBuffed = true; }
+    }
+    if (effDmg > 2.2) effDmg = 2.2 + (effDmg - 2.2) * 0.55;
+    setStat(stEls.dmg, `${Math.round(effDmg * 100)}%`, dmgBuffed ? 'buffed' : '');
+
+    // 2. Effective Crit Chance
+    let crit = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0) + (hasSecret('sec_sw_intent') ? 0.08 : 0);
+    const critPrimed = !!player.nextThunderCrit;
+    const critPct = Math.min(100, Math.round(crit * 100));
+    setStat(stEls.crit, critPrimed ? `${critPct}%⚡` : `${critPct}%`, critPrimed ? 'buffed' : (critPct >= 85 ? 'capped' : ''));
+
+    // 3. Effective Cooldown Reduction (matching update cdM)
+    let cdM = player.cdMult;
+    let cdBuffed = false;
+    if (getBondTier('body') >= 3 && player.hp < player.maxHp * 0.5) { cdM *= 0.72; cdBuffed = true; }
+    if (spiritBuffTimer > 0) { cdM *= 0.80; cdBuffed = true; }
+    if (player.inOwnFire) { cdM *= 0.80; cdBuffed = true; }
+    const effCdM = Math.max(0.42, cdM);
+    const cdrPct = Math.round((1 - effCdM) * 100);
+    setStat(stEls.cdr, `${cdrPct}%`, effCdM <= 0.421 ? 'capped' : (cdBuffed ? 'buffed' : ''));
+
+    // 4. Effective Move Speed (matching update spdFactor)
+    const sg = player.sigState || {};
+    const lowHpSpd = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 1.16 : 1;
+    const spdFactor = (player.slowTimer > 0 ? 0.75 : 1) * (onIcePatch ? 1.55 : 1) * (sg.pillDemonTimer > 0 ? 1.45 : 1) * lowHpSpd;
+    const effSpd = Math.round(player.baseSpeed * spdFactor);
+    const spdCls = player.slowTimer > 0 ? 'debuffed' : ((spdFactor > 1.01) ? 'buffed' : (player.baseSpeed >= 390 ? 'capped' : ''));
+    setStat(stEls.spd, `${effSpd}`, spdCls);
+
+    // 5. Max HP / Regen
+    setStat(stEls.hpRegen, `${player.maxHp} · +${player.regen.toFixed(1)}/s`, '');
+
+    // 6. Effective Damage Reduction (matching hurtPlayer, capped at 60%)
+    let dr = Math.min(0.36, player.rootDr || 0);
+    let drBuffed = false;
+    if (player.sect === 'body') {
+      const stacks = Math.min(5, Math.floor((1 - player.hp / Math.max(1, player.maxHp)) * 10));
+      if (stacks > 0) { dr = Math.min(0.60, dr + stacks * 0.04); drBuffed = true; }
+    }
+    if (hasDual('body+fire') && player.inOwnFire) { dr = Math.min(0.60, dr + 0.20); drBuffed = true; }
+    if (hasSecret('sec_bd_armor')) dr = Math.min(0.60, dr + Math.min(0.12, (player.maxHp / 100) * 0.025));
+    if (hasSecret('sec_su_guard') && puppets.length > 0) dr = Math.min(0.60, dr + Math.min(0.12, puppets.length * 0.025));
+    setStat(stEls.dr, `${Math.round(dr * 100)}%`, dr >= 0.599 ? 'capped' : (drBuffed ? 'buffed' : ''));
+
+    // 7. Pickup Range / XP Multiplier
+    setStat(stEls.pickupXp, `${player.pickupRange} · ${Math.round(player.xpMult * 100)}%`, player.pickupRange >= 360 ? 'capped' : '');
+
+    // 8. Luck + High-Tier Root Odds
+    const lk = player.luck || 0;
+    const probs = getRootTierWeights(lk);
+    const hiPct = Math.round((1 - probs[0]) * 100);
+    setStat(stEls.luck, `${lk.toFixed(1)} (高品${hiPct}%)`, lk >= 18 ? 'capped' : (lk > 0 ? 'buffed' : ''));
+  }
+
   function updateHUD() {
     if (!player) return;
     const dRealm = getDetailedRealmName();
@@ -3706,6 +3898,7 @@
     const sigEl = document.getElementById('sigStatusPill');
     if (sigEl) sigEl.textContent = getSigStatusText();
     updateLolSkillDock();
+    updateStatsHudPanel();
   }
 
   function triggerGameOver(cause = '') {
