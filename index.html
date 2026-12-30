@@ -918,7 +918,33 @@
   .card-bond-hint { font-size: 10.8px; padding: 4px 7px; border-radius: 6px; background: rgba(15, 23, 42, 0.55); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); margin-top: auto; }
   .card-bond-hint.unlock { background: rgba(234, 179, 8, 0.18); border-color: rgba(250, 204, 21, 0.65); color: #fef08a; font-weight: 700; }
 
-  .pause-bonds { text-align: left; margin: 10px 0 12px; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+  .pause-bonds { text-align: left; margin: 10px 0 12px; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .dmg-stats-panel {
+    text-align: left;
+    margin: 8px 0 14px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(250, 204, 21, 0.30);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .dmg-stats-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fde047;
+    margin-bottom: 2px;
+  }
+  .dmg-stats-head span.sub { color: #94a3b8; font-weight: 700; font-family: ui-monospace, monospace; }
+  .dmg-row { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+  .dmg-row-top { display: flex; justify-content: space-between; color: #e2e8f0; }
+  .dmg-row-top .dmg-num { font-family: ui-monospace, monospace; color: #fef08a; font-weight: 700; }
+  .dmg-bar-track { height: 6px; border-radius: 999px; background: rgba(51, 65, 85, 0.75); overflow: hidden; }
+  .dmg-bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
   .pause-roots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
   .pr-item { padding: 4px 7px; border-radius: 6px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); font-size: 11px; display: flex; justify-content: space-between; align-items: center; color: #cbd5e1; }
   .pr-item b { color: #fde047; font-family: ui-monospace, monospace; }
@@ -1105,10 +1131,11 @@
 
     <!-- Pause Overlay -->
     <div class="overlay hidden" id="pauseOverlay">
-      <div class="modal-box" style="max-width:520px;">
-        <div class="modal-title">☯ 打坐调息 · 道统羁绊与根骨修为</div>
+      <div class="modal-box" style="max-width:560px;">
+        <div class="modal-title">☯ 打坐调息 · 道统羁绊与伤害统计</div>
         <div class="modal-sub" style="margin-bottom:8px;">主/辅修宗门的法宝与功法升级会累加羁绊点数（3 / 6 / 10 点解锁质变），7 大通用根骨永久强化基础属性：</div>
         <div class="pause-bonds" id="pauseBonds"></div>
+        <div class="dmg-stats-panel" id="pauseDmgStats"></div>
         <button class="primary-btn" id="btnResume">继续修炼</button>
       </div>
     </div>
@@ -1125,6 +1152,7 @@
           <div class="summary-cell"><div class="k">斩妖数量</div><div class="v" id="sumKills">0</div></div>
           <div class="summary-cell"><div class="k">渡劫成功</div><div class="v" id="sumTrib">0 次</div></div>
         </div>
+        <div class="dmg-stats-panel" id="overDmgStats"></div>
         <div class="section-label">切换宗门或难度再战：</div>
         <div class="sect-picker" id="overSectPicker"></div>
         <div class="diff-picker" id="overDiffPicker"></div>
@@ -1213,6 +1241,8 @@
   const cardsGrid = document.getElementById('cardsGrid');
   const pauseOverlay = document.getElementById('pauseOverlay');
   const pauseBonds = document.getElementById('pauseBonds');
+  const pauseDmgStats = document.getElementById('pauseDmgStats');
+  const overDmgStats = document.getElementById('overDmgStats');
   const overOverlay = document.getElementById('overOverlay');
 
   const btnSound = document.getElementById('btnSound');
@@ -1934,19 +1964,19 @@
     return SKILL_SVGS[skillId] || SKILL_SVGS.sword;
   }
 
-  // 6b. 功法流派质变分支 (12 核心技能 × 2 互斥单选分支，技能 Lv.3+ 进入破境/妖王宝箱池)
+  // 6b. 功法流派质变分支 (严格统一规则：6 初始法宝走 Lv.5 超武进阶，12 宗门功法全部走 Lv.3+ 二选一质变分支！)
   const SKILL_BRANCHES = {
-    sword: [
-      { id: 'sword_rain',   skillId: 'sword', sect: 'sword', icon: '🌧️', name: '散射剑雨', desc: '青霜飞剑齐射额外 +2 把呈宽扇形覆盖群怪，单剑伤害调整为 76%。' },
-      { id: 'sword_pierce', skillId: 'sword', sect: 'sword', icon: '☄️', name: '追魂贯日', desc: '飞剑收束为窄角高速齐射，穿透 +3、弹道提速 35%、单剑伤害提升至 118%。' },
+    orbit: [
+      { id: 'orb_wide',  skillId: 'orbit', sect: 'sword', icon: '🌀', name: '天罡剑域', desc: '八卦太极剑阵环绕剑数 +2 把、护体半径 +26%，大范围割草清怪。' },
+      { id: 'orb_turbo', skillId: 'orbit', sect: 'sword', icon: '⚡', name: '太极疾旋', desc: '剑阵旋转速度 +55%、单剑斩击伤害 +28%，近身绞肉极快。' },
     ],
     greatsword: [
       { id: 'gs_boomerang', skillId: 'greatsword', sect: 'sword', icon: '🪃', name: '回旋重剑', desc: '玄重巨剑飞至最远端后折返飞回奶蛙身边再碾一次，单段伤害调整为 72%。' },
       { id: 'gs_triple',    skillId: 'greatsword', sect: 'sword', icon: '🔱', name: '三连剑影', desc: '朝目标扇形连斩 3 道稍小玄重巨剑，单道伤害 56%、剑体范围 82%。' },
     ],
-    thunder: [
-      { id: 'th_echo',  skillId: 'thunder', sect: 'thunder', icon: '⚡', name: '连环追雷', desc: '主雷轰落后 0.35s 在同落点追加二段小天雷（45% 伤害），专克精英与心魔。' },
-      { id: 'th_field', skillId: 'thunder', sect: 'thunder', icon: '🌀', name: '雷池余威', desc: '落雷处留下持续 2.4s 的柔和紫电感电区，周期电击踩入妖兽（28% 主雷伤）。' },
+    chain_bolt: [
+      { id: 'cb_overload', skillId: 'chain_bolt', sect: 'thunder', icon: '🌩️', name: '九霄长链', desc: '奔雷电弧链额外多弹射 +3 次、跳跃索敌范围 +35%，群怪清场拉满。' },
+      { id: 'cb_focus',    skillId: 'chain_bolt', sect: 'thunder', icon: '⚡', name: '聚雷穿心', desc: '减少 1 次弹射，但单段伤害提升至 145%、麻痹时长延至 0.65s。' },
     ],
     thunder_orb: [
       { id: 'orb_split',   skillId: 'thunder_orb', sect: 'thunder', icon: '✨', name: '分裂雷珠', desc: '紫霄雷球消散时向周围 3 名敌人劈出高频电弧（125% 跳伤），收尾补刀。' },
@@ -1960,9 +1990,9 @@
       { id: 'fr_double', skillId: 'fire_ring', sect: 'fire', icon: '💫', name: '双环余波', desc: '释放 0.38s 后自动追加第二道 62% 伤害的小型余波炎环。' },
       { id: 'fr_push',   skillId: 'fire_ring', sect: 'fire', icon: '🔥', name: '炽焰击退', desc: '炎环击退力度 +65%、额外叠加 2 层灼烧并令目标缓速 1.2s。' },
     ],
-    roar: [
-      { id: 'roar_echo',  skillId: 'roar', sect: 'body', icon: '🔊', name: '双段回响', desc: '狮子吼 0.40s 后自动追加第二道 55% 伤害的次级清弹声波。' },
-      { id: 'roar_blood', skillId: 'roar', sect: 'body', icon: '❤️‍🔥', name: '浴血怒吼', desc: '狮子吼每命中 1 名妖兽回复 1.5% 最大气血（单次上限 8%）。' },
+    earth_stomp: [
+      { id: 'stomp_aftershock', skillId: 'earth_stomp', sect: 'body', icon: '🌊', name: '余震裂地', desc: '重踏 0.42s 后触发第二道 60% 伤害的更大范围余震波（范围 +24%）。' },
+      { id: 'stomp_crush',      skillId: 'earth_stomp', sect: 'body', icon: '⛰️', name: '崩山重压', desc: '气血转化伤害倍率 +55%、眩晕时长延长 +0.45s，重击破敌。' },
     ],
     golden_bell: [
       { id: 'bell_thorns', skillId: 'golden_bell', sect: 'body', icon: '✴️', name: '荆棘金钟', desc: '持盾受击时向周围 115px 反弹震荡伤害（20 + 10% 最大气血）。' },
@@ -1976,13 +2006,13 @@
       { id: 'gu_twin',  skillId: 'soul_gu', sect: 'poison', icon: '🪲', name: '子母双蛊', desc: '毒蛊上限 +1 且每次召唤双生毒蛊，单只啃咬伤害调整为 74%。' },
       { id: 'gu_burst', skillId: 'soul_gu', sect: 'poison', icon: '☣️', name: '爆毒蚀骨', desc: '被毒蛊啃咬致死的宿主原地炸开 78px 柔和毒雾（135% 蛊伤并挂毒）。' },
     ],
-    puppet: [
-      { id: 'pup_heavy',  skillId: 'puppet', sect: 'summon', icon: '🪓', name: '狂战重傀', desc: '剑傀斩击伤害 +32% 并附带 56px 横扫溅射，攻击间隔略增 15%。' },
-      { id: 'pup_shadow', skillId: 'puppet', sect: 'summon', icon: '⚡', name: '疾风影傀', desc: '剑傀移速 +32%、攻速 +28%，单次斩击伤害调整为 85%。' },
-    ],
     crossbow_turret: [
       { id: 'tur_heavy', skillId: 'crossbow_turret', sect: 'summon', icon: '🎯', name: '重箭穿甲', desc: '炮台改射穿甲重矢（穿透 +3、伤害 145%），射速略降 25%。' },
       { id: 'tur_burst', skillId: 'crossbow_turret', sect: 'summon', icon: '🏹', name: '连珠散弩', desc: '炮台改为三连扇形散射弩箭（单箭 50% 伤害），射速 +12%。' },
+    ],
+    bomb_puppet: [
+      { id: 'bp_swarm', skillId: 'bomb_puppet', sect: 'summon', icon: '🧨', name: '连环赤傀', desc: '每次额外多派 +2 只小型自爆灵傀，单只爆炸伤害调整为 72%。' },
+      { id: 'bp_mega',  skillId: 'bomb_puppet', sect: 'summon', icon: '🌋', name: '焚天巨核', desc: '爆炸半径 +40%、伤害 +45%，爆炸后在原地留下 3.0s 灼烧火圈。' },
     ],
   };
   const ALL_BRANCH_MAP = {};
@@ -2505,6 +2535,7 @@
         `;
         pauseBonds.appendChild(rootRow);
       }
+      renderDmgStats(pauseDmgStats);
       pauseOverlay.classList.remove('hidden'); btnPause.textContent = '▶ 继续';
     }
     else if (state === 'paused') { state = 'playing'; pauseOverlay.classList.add('hidden'); btnPause.textContent = '⏸ 暂停'; }
@@ -2985,6 +3016,50 @@
     return { val, isCrit };
   }
 
+  const DMG_BUCKET_META = {
+    sword:       { label: '⚔️ 剑招（飞剑 / 玄重巨剑）', color: '#38bdf8' },
+    orbit:       { label: '☯️ 剑招（八卦太极剑阵）', color: '#7dd3fc' },
+    intent_rain: { label: '🌟 剑意爆发 / 暴击分裂剑气', color: '#fde047' },
+    thunder:     { label: '⚡ 雷法（神雷 / 电弧 / 雷球）', color: '#c084fc' },
+    fire:        { label: '🔥 丹火（火阵 / 火莲 / 炎环）', color: '#fb923c' },
+    fire_boom:   { label: '💥 丹火引爆（业火 / 尸爆 / 合道爆）', color: '#f97316' },
+    body:        { label: '🐸 圣体（狮子吼 / 重踏 / 金钟反震）', color: '#facc15' },
+    poison:      { label: '☠️ 毒修（剧毒 / 毒镖 / 毒蛊 / 毒王）', color: '#4ade80' },
+    summon:      { label: '🤖 傀儡（剑傀 / 炮台 / 自爆灵傀）', color: '#60a5fa' },
+  };
+  function recordDmgStat(sourceTag, val) {
+    if (!player || val <= 0) return;
+    if (!player.dmgStats) player.dmgStats = {};
+    let key = sourceTag || 'summon';
+    if (key === 'split_sword') key = 'intent_rain';
+    if (!DMG_BUCKET_META[key]) key = 'summon';
+    player.dmgStats[key] = (player.dmgStats[key] || 0) + val;
+  }
+  function renderDmgStats(container) {
+    if (!container || !player) return;
+    const stats = player.dmgStats || {};
+    const entries = Object.entries(stats).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((acc, [, v]) => acc + v, 0);
+    const dps = elapsed > 1 ? Math.round(total / elapsed) : total;
+    if (entries.length === 0) {
+      container.innerHTML = `<div class="dmg-stats-head"><span>⚔️ 本局伤害构成</span><span class="sub">暂无输出记录</span></div>`;
+      return;
+    }
+    const fmt = (n) => n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`;
+    let html = `<div class="dmg-stats-head"><span>⚔️ 本局伤害构成</span><span class="sub">总伤 ${fmt(total)} · 均秒伤 ${fmt(dps)}/s</span></div>`;
+    entries.slice(0, 7).forEach(([k, v]) => {
+      const meta = DMG_BUCKET_META[k] || { label: k, color: '#94a3b8' };
+      const pct = Math.max(0.1, (v / total) * 100);
+      html += `
+        <div class="dmg-row">
+          <div class="dmg-row-top"><span>${meta.label}</span><span class="dmg-num">${fmt(v)} (${pct.toFixed(1)}%)</span></div>
+          <div class="dmg-bar-track"><div class="dmg-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${meta.color};"></div></div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
   function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceTag = '', flatBonus = 0) {
     if (!e || e.dead) return;
     if (e.phaseInvuln > 0) return;
@@ -3014,6 +3089,7 @@
 
     // Boss 天劫护盾吸收伤害
     if (e.shield > 0) {
+      recordDmgStat(sourceTag, val);
       e.shield -= val;
       e.hitFlash = 0.08;
       addFloatText(e.x + (Math.random() - 0.5) * 16, e.y - e.radius - 8, `盾-${val}`, '#fde047', 13);
@@ -3031,6 +3107,7 @@
       return;
     }
 
+    recordDmgStat(sourceTag, val);
     e.hp -= val; e.hitFlash = 0.1;
     // 破柱阶段锁血至 65%，强迫先破四象雷柱再斩杀
     if (pillarsAlive && e.hp < Math.round(e.maxHp * 0.65)) {
@@ -4091,6 +4168,7 @@
     document.getElementById('sumTime').textContent = formatTime(elapsed);
     document.getElementById('sumKills').textContent = kills;
     document.getElementById('sumTrib').textContent = `${tribulationsPassed} 次`;
+    renderDmgStats(overDmgStats);
     updatePickersUI();
     overOverlay.classList.remove('hidden');
   }
@@ -4405,13 +4483,16 @@
       }
     }
 
-    // 2. Orbiting Taiji Swords (支持【御剑护心】【重剑破甲】秘传)
+    // 2. Orbiting Taiji Swords (支持【天罡剑域】/【太极疾旋】分支 + 【御剑护心】【重剑破甲】秘传)
     const orbLv = player.skills.orbit || 0;
     if (orbLv > 0) {
-      const orbSpdMult = hasSecret('sec_sw_orbit') ? 1.20 : 1;
-      const orbDmgMult = hasSecret('sec_sw_orbit') ? 1.14 : 1;
+      const isOrbWide = hasBranch('orbit', 'orb_wide');
+      const isOrbTurbo = hasBranch('orbit', 'orb_turbo');
+      const orbSpdMult = (hasSecret('sec_sw_orbit') ? 1.20 : 1) * (isOrbTurbo ? 1.55 : 1);
+      const orbDmgMult = (hasSecret('sec_sw_orbit') ? 1.14 : 1) * (isOrbTurbo ? 1.28 : 1);
       player.orbitAngle += (2.6 + orbLv * 0.36) * orbSpdMult * dt;
-      const orbCount = 1 + orbLv, orbRad = 70 + orbLv * 7;
+      const orbCount = 1 + orbLv + (isOrbWide ? 2 : 0);
+      const orbRad = Math.round((70 + orbLv * 7) * (isOrbWide ? 1.26 : 1));
       for (let i = 0; i < orbCount; i++) {
         const a = player.orbitAngle + (i * Math.PI * 2) / orbCount;
         const ox = player.x + Math.cos(a) * orbRad, oy = player.y + Math.sin(a) * orbRad;
@@ -4421,7 +4502,7 @@
             const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
             if (hasSecret('sec_sw_vuln')) e.armorBreakTimer = Math.max(e.armorBreakTimer || 0, 2.5);
             damageEnemy(e, Math.round((16 + orbLv * 7) * orbDmgMult), (e.x - player.x) / d, (e.y - player.y) / d, 14, 'orbit');
-            e.orbitHitCd = 0.30; if (state !== 'playing') return;
+            e.orbitHitCd = isOrbTurbo ? 0.24 : 0.30; if (state !== 'playing') return;
           }
         }
       }
@@ -4746,27 +4827,31 @@
       }
     }
 
-    // 8b. 九霄雷殿 · 奔雷电弧链 (chain_bolt): 怪群间高频弹射连锁闪电 (支持【奔雷连环】【雷步蓄势】秘传)
+    // 8b. 九霄雷殿 · 奔雷电弧链 (chain_bolt): 支持【九霄长链】/【聚雷穿心】分支 + 【奔雷连环】【雷步蓄势】秘传
     const cbLv = player.skills.chain_bolt || 0;
     if (cbLv > 0) {
       player.timers.chain_bolt -= dt;
       if (player.timers.chain_bolt <= 0) {
         const first = findNearestEnemy(420);
         if (first) {
-          const extraB = hasSecret('sec_th_chain') ? 2 : 0;
+          const isOverload = hasBranch('chain_bolt', 'cb_overload');
+          const isFocus = hasBranch('chain_bolt', 'cb_focus');
+          const extraB = (hasSecret('sec_th_chain') ? 2 : 0) + (isOverload ? 3 : 0) - (isFocus ? 1 : 0);
           const decay = hasSecret('sec_th_chain') ? 0.95 : 0.92;
-          const bounces = 3 + cbLv + extraB;
-          const baseDmg = 24 + cbLv * 10;
+          const bounces = Math.max(2, 3 + cbLv + extraB);
+          const baseDmg = Math.round((24 + cbLv * 10) * (isFocus ? 1.45 : 1));
+          const jumpRange = Math.round((195 + cbLv * 14) * (isOverload ? 1.35 : 1));
+          const stunDur = isFocus ? 0.65 : 0.28;
           let cur = first, prevX = player.x, prevY = player.y;
           const hit = new Set();
           for (let b = 0; b < bounces && cur; b++) {
             hit.add(cur);
             chainArcs.push({ x1: prevX, y1: prevY, x2: cur.x, y2: cur.y, life: 0.24, maxLife: 0.24 });
             damageEnemy(cur, Math.round(baseDmg * Math.pow(decay, b)), 0, 0, 0, 'thunder');
-            if (!cur.isBoss) cur.stun = Math.max(cur.stun, 0.28);
+            if (!cur.isBoss) cur.stun = Math.max(cur.stun, stunDur);
             if (state !== 'playing') return;
             prevX = cur.x; prevY = cur.y;
-            let nxt = null, bestD = (195 + cbLv * 14) ** 2;
+            let nxt = null, bestD = jumpRange * jumpRange;
             for (const e of enemies) {
               if (e.dead || hit.has(e)) continue;
               const d2 = (e.x - prevX) ** 2 + (e.y - prevY) ** 2;
@@ -4865,15 +4950,21 @@
       }
     }
 
-    // 8f. 笑蛙圣体 · 震地重踏 (earth_stomp): 支持【踏岳回春】秘传
+    // 8f. 笑蛙圣体 · 震地重踏 (earth_stomp): 支持【余震裂地】/【崩山重压】分支 + 【踏岳回春】秘传
     const esLv = player.skills.earth_stomp || 0;
     if (esLv > 0) {
       player.timers.earth_stomp -= dt;
       if (player.timers.earth_stomp <= 0) {
+        const isAftershock = hasBranch('earth_stomp', 'stomp_aftershock');
+        const isCrush = hasBranch('earth_stomp', 'stomp_crush');
         const stompR = 112 + esLv * 16;
-        const stompDmg = Math.round(20 + esLv * 9 + player.maxHp * (0.14 + esLv * 0.03));
-        const stunDur = 0.72 + esLv * 0.08 + (hasSecret('sec_bd_stomp') ? 0.25 : 0);
+        const hpRatio = (0.14 + esLv * 0.03) * (isCrush ? 1.55 : 1);
+        const stompDmg = Math.round(20 + esLv * 9 + player.maxHp * hpRatio);
+        const stunDur = 0.72 + esLv * 0.08 + (hasSecret('sec_bd_stomp') ? 0.25 : 0) + (isCrush ? 0.45 : 0);
         addShockwave({ x: player.x, y: player.y, r: 12, maxR: stompR, life: 0.36, maxLife: 0.36, color: '#f59e0b' });
+        if (isAftershock) {
+          echoQueue.push({ delay: 0.42, kind: 'stomp_aftershock', maxR: Math.round(stompR * 1.24), dmg: Math.round(stompDmg * 0.60) });
+        }
         screenShake = Math.max(screenShake, 5);
         SFX.boom();
         let poisonHitCnt = 0, stompHits = 0;
@@ -5035,21 +5126,24 @@
       }
     }
 
-    // 8k. 天机傀儡阁 · 自爆灵傀 (bomb_puppet): 支持【赤铜烈核】秘传
+    // 8k. 天机傀儡阁 · 自爆灵傀 (bomb_puppet): 支持【连环赤傀】/【焚天巨核】分支 + 【赤铜烈核】秘传
     const bpLv = player.skills.bomb_puppet || 0;
     if (bpLv > 0) {
       player.timers.bomb_puppet -= dt;
       if (player.timers.bomb_puppet <= 0) {
-        const cnt = 1 + Math.floor(bpLv / 2);
+        const isSwarm = hasBranch('bomb_puppet', 'bp_swarm');
+        const isMega = hasBranch('bomb_puppet', 'bp_mega');
+        const cnt = 1 + Math.floor(bpLv / 2) + (isSwarm ? 2 : 0);
         const isCore = hasSecret('sec_su_bomb');
         for (let i = 0; i < cnt; i++) {
-          if (bombPuppets.length >= 6) bombPuppets.shift();
+          if (bombPuppets.length >= 8) bombPuppets.shift();
           const a = Math.random() * Math.PI * 2;
           bombPuppets.push({
             x: player.x + Math.cos(a) * 26, y: player.y + Math.sin(a) * 26,
             spd: 245 + bpLv * 18,
-            r: Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1)),
-            dmg: 38 + bpLv * 15, stunCore: isCore,
+            r: Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1) * (isMega ? 1.40 : 1)),
+            dmg: Math.round((38 + bpLv * 15) * (isSwarm ? 0.72 : (isMega ? 1.45 : 1))),
+            stunCore: isCore, megaFire: isMega,
             life: 4.5, anim: Math.random() * 6.28, facing: 1
           });
         }
@@ -5301,6 +5395,16 @@
           if (state !== 'playing') return;
         } else if (ec.kind === 'fr_double') {
           fireRings.push({ x: player.x, y: player.y, r: 16, maxR: ec.maxR, dmg: ec.dmg, pushBranch: hasBranch('fire_ring', 'fr_push'), life: 0.40, maxLife: 0.40, hitSet: new Set() });
+        } else if (ec.kind === 'stomp_aftershock') {
+          addShockwave({ x: player.x, y: player.y, r: 16, maxR: ec.maxR, life: 0.36, maxLife: 0.36, color: '#fbbf24' });
+          for (const e of enemies) {
+            if (e.dead) continue;
+            const dist = Math.hypot(e.x - player.x, e.y - player.y);
+            if (dist < ec.maxR + e.radius) {
+              damageEnemy(e, ec.dmg, (e.x - player.x) / (dist || 1), (e.y - player.y) / (dist || 1), 22, 'body');
+              if (state !== 'playing') return;
+            }
+          }
         } else if (ec.kind === 'roar_echo') {
           addShockwave({ x: player.x, y: player.y, r: 14, maxR: ec.maxR, life: 0.36, maxLife: 0.36, color: '#fef08a' });
           for (const eb of enemyBullets) { if (Math.hypot(eb.x - player.x, eb.y - player.y) < ec.maxR) eb.life = 0; }
@@ -5556,6 +5660,9 @@
         addShockwave({ x: bp.x, y: bp.y, r: 8, maxR: bp.r, life: 0.26, maxLife: 0.26, color: '#fb923c', subtle: true });
         spawnBurst(bp.x, bp.y, '#fb923c', 10, 150);
         SFX.boom();
+        if (bp.megaFire) {
+          addFireZone({ x: bp.x, y: bp.y, r: Math.round(bp.r * 0.72), life: 3.0, maxLife: 3.0, tick: 0, dmg: Math.round(bp.dmg * 0.26), evolved: false });
+        }
         for (const e of enemies) {
           if (e.dead) continue;
           const dist = Math.hypot(e.x - bp.x, e.y - bp.y);
@@ -5999,23 +6106,60 @@
   function drawPuppet(pp, sx, sy) {
     ctx.save(); ctx.translate(sx, sy);
     const bob = Math.sin(pp.animPhase) * 3;
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath(); ctx.ellipse(0, 14, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+    const isGold = !!pp.evolved;
+    const OL = '#141022';
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 15, isGold ? 13 : 11, 4.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(0, -bob);
-    ctx.scale(pp.facing, 1);
-    const OL = '#1a1426';
-    // Body (Bronze or Evolved Gold!)
-    ctx.fillStyle = pp.evolved ? '#f59e0b' : '#0284c7';
-    ctx.strokeStyle = OL; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.roundRect(-8, -9, 16, 18, 4); ctx.fill(); ctx.stroke();
-    // Helmet & glowing visor
-    ctx.fillStyle = pp.evolved ? '#fde047' : '#38bdf8';
-    ctx.beginPath(); ctx.arc(0, -11, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-3, -12, 7, 2.5);
-    // Mini spirit blade
-    ctx.fillStyle = pp.evolved ? '#fef08a' : '#67e8f9';
-    ctx.beginPath(); ctx.moveTo(9, -6); ctx.lineTo(20, -1); ctx.lineTo(9, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.scale(pp.facing * (isGold ? 1.14 : 1), isGold ? 1.14 : 1);
+
+    // Fluttering spirit cape/ribbon behind construct
+    ctx.fillStyle = isGold ? 'rgba(244, 63, 94, 0.72)' : 'rgba(56, 189, 248, 0.62)';
+    const wave = Math.sin(pp.animPhase * 1.4) * 3;
+    ctx.beginPath(); ctx.moveTo(-6, -6); ctx.quadraticCurveTo(-15, -1 + wave, -17, 9 + wave); ctx.lineTo(-9, 8); ctx.closePath(); ctx.fill();
+
+    // Armored Torso with gradient plating
+    const bodyGrad = ctx.createLinearGradient(-8, -9, 8, 10);
+    bodyGrad.addColorStop(0, isGold ? '#fef08a' : '#38bdf8');
+    bodyGrad.addColorStop(0.55, isGold ? '#d97706' : '#0369a1');
+    bodyGrad.addColorStop(1, isGold ? '#78350f' : '#0c4a6e');
+    ctx.fillStyle = bodyGrad; ctx.strokeStyle = OL; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-8, -8); ctx.lineTo(8, -8); ctx.lineTo(10, 4); ctx.lineTo(5, 11); ctx.lineTo(-5, 11); ctx.lineTo(-10, 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Layered shoulder pauldrons
+    ctx.fillStyle = isGold ? '#facc15' : '#7dd3fc';
+    ctx.beginPath(); ctx.arc(-9, -6, 4.8, Math.PI * 0.6, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(9, -6, 4.8, -Math.PI * 1.1, Math.PI * 0.4); ctx.fill(); ctx.stroke();
+
+    // Glowing rune chest core
+    ctx.fillStyle = isGold ? '#f43f5e' : '#fde047';
+    ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(3.5, 0); ctx.lineTo(0, 4.5); ctx.lineTo(-3.5, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 1.4, 0, Math.PI * 2); ctx.fill();
+
+    // Ornate Winged Helm + luminous visor
+    ctx.fillStyle = isGold ? '#fde047' : '#0ea5e9';
+    ctx.beginPath(); ctx.arc(0, -12, 7.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Helm crest / horn
+    ctx.fillStyle = isGold ? '#f43f5e' : '#fde047';
+    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(3, -16); ctx.lineTo(-3, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Visor slit
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-4.5, -14, 10, 4);
+    ctx.fillStyle = isGold ? '#fef08a' : '#67e8f9'; ctx.fillRect(-2.5, -13, 7, 2);
+
+    // Sculpted Spirit Sword (swings on attack cooldown!)
+    const swing = pp.atkCd > 0.28 ? -0.65 : Math.sin(pp.animPhase * 0.8) * 0.12;
+    ctx.save(); ctx.translate(9, -1); ctx.rotate(swing);
+    ctx.fillStyle = isGold ? 'rgba(253,224,71,0.28)' : 'rgba(103,232,249,0.24)';
+    ctx.beginPath(); ctx.ellipse(9, 0, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isGold ? '#fef08a' : '#67e8f9'; ctx.strokeStyle = isGold ? '#92400e' : '#0c4a6e'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(2, -3); ctx.lineTo(19, 0); ctx.lineTo(2, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(16, 0); ctx.stroke();
+    ctx.fillStyle = '#facc15'; ctx.fillRect(0, -5, 2.8, 10);
+    ctx.restore();
     ctx.restore();
   }
 
@@ -6363,106 +6507,217 @@
       }
     }
 
-    // 1. PLAYER FRIENDLY GROUND LAYER: Venom Zones (轻透低噪薄雾 + 密度自适应降透明，绝不遮挡敌弹/资源/敌人)
+    // 1. PLAYER FRIENDLY GROUND LAYER: Venom Zones (精绘万毒噬魂阵：流转毒雾漩涡 + 蛊阵符环 + 气泡，轻透不遮挡)
     const venDensityScale = playerVenomZones.length > 4 ? Math.max(0.45, 4 / playerVenomZones.length) : 1;
     for (const v of playerVenomZones) {
       const sx = toSX(v.x), sy = toSY(v.y);
-      if (sx < -v.r - 12 || sx > viewW + v.r + 12 || sy < -v.r - 12 || sy > viewH + v.r + 12) continue;
+      if (sx < -v.r - 16 || sx > viewW + v.r + 16 || sy < -v.r - 16 || sy > viewH + v.r + 16) continue;
       const fade = Math.min(1, v.life / 0.6) * venDensityScale;
       ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
-      const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, v.r);
-      grad.addColorStop(0, v.evolved ? 'rgba(45, 212, 191, 0.16)' : 'rgba(52, 211, 153, 0.13)');
-      grad.addColorStop(0.7, 'rgba(16, 185, 129, 0.07)');
+      // Layered jade-violet miasma pool
+      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, v.r);
+      grad.addColorStop(0, v.evolved ? 'rgba(139, 92, 246, 0.22)' : 'rgba(52, 211, 153, 0.18)');
+      grad.addColorStop(0.55, v.evolved ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.09)');
       grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(0, 0, v.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = v.evolved ? 'rgba(94, 234, 212, 0.36)' : 'rgba(52, 211, 153, 0.30)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([7, 6]);
+
+      // Rotating Gu-Poison Rune Geometry (hexagram / vortex arcs)
+      ctx.save(); ctx.rotate(-elapsed * (v.evolved ? 0.9 : 0.55));
+      ctx.strokeStyle = v.evolved ? 'rgba(192, 132, 252, 0.42)' : 'rgba(74, 222, 128, 0.36)';
+      ctx.lineWidth = 1.3;
+      for (let k = 0; k < 3; k++) {
+        const a0 = (k * Math.PI * 2) / 3;
+        ctx.beginPath(); ctx.arc(0, 0, v.r * 0.64, a0, a0 + 1.25); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.32)'; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        if (k === 0) ctx.moveTo(Math.cos(a) * v.r * 0.82, Math.sin(a) * v.r * 0.82);
+        else ctx.lineTo(Math.cos(a) * v.r * 0.82, Math.sin(a) * v.r * 0.82);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.restore();
+
+      // Outer dashed miasma border
+      ctx.strokeStyle = v.evolved ? 'rgba(94, 234, 212, 0.45)' : 'rgba(52, 211, 153, 0.38)';
+      ctx.lineWidth = 1.6; ctx.setLineDash([8, 5]);
       ctx.beginPath(); ctx.arc(0, 0, v.r - 1.5, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
-      if (v.evolved) {
-        ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(167, 243, 208, 0.28)';
-        ctx.fillText('蛊', 0, 0);
+
+      // Translucent rising poison bubbles
+      const bubs = v.evolved ? 6 : 4;
+      for (let b = 0; b < bubs; b++) {
+        const ph = (elapsed * 0.9 + b * 0.37) % 1;
+        const ba = b * 1.7 + v.x * 0.03;
+        const br = v.r * (0.25 + (b % 3) * 0.22);
+        const bx = Math.cos(ba) * br, by = Math.sin(ba) * br - ph * 8;
+        const rad = 2.2 + Math.sin(ph * Math.PI) * 3.2;
+        ctx.strokeStyle = `rgba(167, 243, 208, ${(0.55 * (1 - ph)).toFixed(2)})`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(bx, by, rad, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 2. PLAYER FRIENDLY GROUND LAYER: Dan Fire Zones (柔和暖金薄焰 + 密度自适应降透明，彻底去除白热糊屏)
+    // 2. PLAYER FRIENDLY GROUND LAYER: Dan Fire Zones (精绘丹火八卦莲阵 + 流动火舌，柔和通透不糊屏)
     const fireDensityScale = fireZones.length > 4 ? Math.max(0.45, 4 / fireZones.length) : 1;
     for (const f of fireZones) {
       const sx = toSX(f.x), sy = toSY(f.y);
-      if (sx < -f.r - 12 || sx > viewW + f.r + 12 || sy < -f.r - 12 || sy > viewH + f.r + 12) continue;
+      if (sx < -f.r - 18 || sx > viewW + f.r + 18 || sy < -f.r - 18 || sy > viewH + f.r + 18) continue;
       const fade = Math.min(1, f.life / 0.5) * fireDensityScale;
       ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
-      const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, f.r);
-      grad.addColorStop(0, f.evolved ? 'rgba(251, 146, 60, 0.18)' : 'rgba(245, 158, 11, 0.15)');
-      grad.addColorStop(0.62, 'rgba(245, 158, 11, 0.08)');
+      // Layered radial ember pool
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, f.r);
+      grad.addColorStop(0, f.evolved ? 'rgba(244, 63, 94, 0.24)' : 'rgba(249, 115, 22, 0.20)');
+      grad.addColorStop(0.52, f.evolved ? 'rgba(251, 146, 60, 0.14)' : 'rgba(245, 158, 11, 0.11)');
       grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(0, 0, f.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = f.evolved ? 'rgba(251, 191, 36, 0.42)' : 'rgba(245, 158, 11, 0.34)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(0, 0, f.r - 1.5, 0, Math.PI * 2); ctx.stroke();
-      // Subtle translucent rim embers (4 small flickers instead of opaque yellow triangles)
-      const flames = 4;
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.36)';
-      for (let k = 0; k < flames; k++) {
-        const a = (k / flames) * Math.PI * 2 + elapsed * 1.2;
-        const fr = f.r * 0.72;
-        const fx = Math.cos(a) * fr, fy = Math.sin(a) * fr;
-        const fh = 6 + Math.sin(elapsed * 10 + k * 2) * 2;
+
+      // Rotating inner Xianxia Lotus / Bagua Fire Rune Geometry
+      ctx.save(); ctx.rotate(elapsed * (f.evolved ? 0.85 : 0.55));
+      ctx.strokeStyle = f.evolved ? 'rgba(253, 224, 71, 0.44)' : 'rgba(251, 146, 60, 0.36)';
+      ctx.lineWidth = 1.3;
+      const petals = f.evolved ? 8 : 6;
+      for (let k = 0; k < petals; k++) {
+        ctx.rotate((Math.PI * 2) / petals);
         ctx.beginPath();
-        ctx.moveTo(fx - 2.6, fy + 1.5);
-        ctx.quadraticCurveTo(fx, fy - fh, fx + 2.6, fy + 1.5);
+        ctx.moveTo(0, -f.r * 0.22);
+        ctx.quadraticCurveTo(f.r * 0.24, -f.r * 0.58, 0, -f.r * 0.86);
+        ctx.quadraticCurveTo(-f.r * 0.24, -f.r * 0.58, 0, -f.r * 0.22);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Double-layered crisp rim
+      ctx.strokeStyle = f.evolved ? 'rgba(251, 113, 133, 0.48)' : 'rgba(251, 146, 60, 0.40)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, f.r - 1.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
+      ctx.lineWidth = 1.0; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, f.r * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sculpted dual-layer dancing flame tongues around perimeter
+      const flames = f.evolved ? 8 : 6;
+      for (let k = 0; k < flames; k++) {
+        const a = (k / flames) * Math.PI * 2 + elapsed * 1.1;
+        const fr = f.r * 0.82;
+        const fx = Math.cos(a) * fr, fy = Math.sin(a) * fr;
+        const sway = Math.sin(elapsed * 9 + k * 1.7) * 2.4;
+        const fh = (f.evolved ? 13 : 10) + Math.sin(elapsed * 12 + k * 2.3) * 3.5;
+        ctx.fillStyle = f.evolved ? 'rgba(244, 63, 94, 0.46)' : 'rgba(249, 115, 22, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 4.2, fy + 2);
+        ctx.quadraticCurveTo(fx - 2 + sway * 0.4, fy - fh * 0.55, fx + sway, fy - fh);
+        ctx.quadraticCurveTo(fx + 3 + sway * 0.4, fy - fh * 0.5, fx + 4.2, fy + 2);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.58)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 2, fy + 1);
+        ctx.quadraticCurveTo(fx + sway * 0.5, fy - fh * 0.62, fx + 2, fy + 1);
         ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
 
-    // 2a. FRIENDLY GROUND LAYER: Thunder Fields (分支【雷池余威】柔和紫电感电区，低透明不糊屏)
+    // 2a. FRIENDLY GROUND LAYER: Thunder Fields (精绘雷池余威：紫电法阵 + 内部跃动电弧)
     for (const tf of thunderFields) {
       const sx = toSX(tf.x), sy = toSY(tf.y);
-      if (sx < -tf.r - 12 || sx > viewW + tf.r + 12 || sy < -tf.r - 12 || sy > viewH + tf.r + 12) continue;
+      if (sx < -tf.r - 16 || sx > viewW + tf.r + 16 || sy < -tf.r - 16 || sy > viewH + tf.r + 16) continue;
       const fade = Math.min(1, tf.life / 0.5);
       ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
       const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, tf.r);
-      grad.addColorStop(0, 'rgba(192, 132, 252, 0.16)');
-      grad.addColorStop(0.65, 'rgba(139, 92, 246, 0.08)');
+      grad.addColorStop(0, 'rgba(216, 180, 254, 0.22)');
+      grad.addColorStop(0.6, 'rgba(139, 92, 246, 0.11)');
       grad.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(0, 0, tf.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.38)';
-      ctx.lineWidth = 1.4; ctx.setLineDash([6, 5]);
+      // Rotating hexagonal rune ring
+      ctx.save(); ctx.rotate(-elapsed * 1.4);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        if (k === 0) ctx.moveTo(Math.cos(a) * tf.r * 0.86, Math.sin(a) * tf.r * 0.86);
+        else ctx.lineTo(Math.cos(a) * tf.r * 0.86, Math.sin(a) * tf.r * 0.86);
+      }
+      ctx.closePath(); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = 'rgba(233, 213, 255, 0.42)';
+      ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.arc(0, 0, tf.r - 1.5, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
+      // 3 crackling internal micro-arcs
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.62)'; ctx.lineWidth = 1.4;
+      for (let k = 0; k < 3; k++) {
+        const a1 = elapsed * 3.5 + k * 2.1, a2 = a1 + 1.5;
+        const r1 = tf.r * 0.35, r2 = tf.r * 0.78;
+        const x1 = Math.cos(a1) * r1, y1 = Math.sin(a1) * r1;
+        const x2 = Math.cos(a2) * r2, y2 = Math.sin(a2) * r2;
+        const mx = (x1 + x2) * 0.5 + Math.sin(elapsed * 32 + k * 7) * 8;
+        const my = (y1 + y2) * 0.5 + Math.cos(elapsed * 29 + k * 5) * 8;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // 2b. FRIENDLY GROUND ARTS: 离火流炎环 (fireRings) & 爆炎火莲落点提示 (fireLotuses)
+    // 2b. FRIENDLY GROUND ARTS: 离火流炎环 (精绘烈焰波纹环) & 爆炎火莲 (双层立体绽放红莲)
     for (const fr of fireRings) {
       const sx = toSX(fr.x), sy = toSY(fr.y);
-      const a = Math.max(0, (fr.life / fr.maxLife) * 0.48);
-      ctx.save(); ctx.globalAlpha = a;
-      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(sx, sy, fr.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(sx, sy, fr.r, 0, Math.PI * 2); ctx.stroke();
+      const ratio = Math.max(0, fr.life / fr.maxLife);
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = ratio * 0.78;
+      // Outer crimson-orange heat wave
+      ctx.strokeStyle = 'rgba(234, 88, 12, 0.65)'; ctx.lineWidth = 10 * ratio + 3;
+      ctx.beginPath(); ctx.arc(0, 0, fr.r, 0, Math.PI * 2); ctx.stroke();
+      // Mid bright orange-gold flame band
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4.5 * ratio + 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, fr.r, 0, Math.PI * 2); ctx.stroke();
+      // Crisp white-gold inner core edge
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, fr.r - 2), 0, Math.PI * 2); ctx.stroke();
+      // 10 swirling flame crests riding the ring
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2 + elapsed * 3.8;
+        const cx = Math.cos(a) * fr.r, cy = Math.sin(a) * fr.r;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + Math.PI * 0.35);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(5, 0, 0, 7); ctx.quadraticCurveTo(-3, 0, 0, -6); ctx.fill();
+        ctx.restore();
+      }
       ctx.restore();
     }
     for (const fl of fireLotuses) {
       const tx = toSX(fl.tx), ty = toSY(fl.ty);
+      const charge = fl.fuse ? Math.min(1, 1 - (fl.fuse / 0.55)) : 0.4;
       ctx.save();
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.42)'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 5]);
+      // Target ground rune halo
+      const lg = ctx.createRadialGradient(tx, ty, 4, tx, ty, fl.r);
+      lg.addColorStop(0, `rgba(249, 115, 22, ${(0.08 + charge * 0.16).toFixed(3)})`);
+      lg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(tx, ty, fl.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.52)'; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.arc(tx, ty, fl.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      // Sculpted 2-layer 8-petal Fire Lotus
       const sx = toSX(fl.x), sy = toSY(fl.y);
-      ctx.translate(sx, sy); ctx.rotate(fl.spin);
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.78)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.4;
-      for (let k = 0; k < 5; k++) {
-        ctx.rotate((Math.PI * 2) / 5);
-        ctx.beginPath(); ctx.ellipse(0, -7, 4, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const swell = 1 + charge * 0.35 + Math.sin(elapsed * 20) * 0.06;
+      ctx.translate(sx, sy); ctx.scale(swell, swell); ctx.rotate(fl.spin);
+      // Outer crimson petals (8)
+      for (let k = 0; k < 8; k++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.88)'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(5.5, -8, 0, -16); ctx.quadraticCurveTo(-5.5, -8, 0, -2); ctx.fill(); ctx.stroke();
       }
+      // Inner golden petals (6, counter-rotated)
+      ctx.rotate(-fl.spin * 0.6);
+      for (let k = 0; k < 6; k++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.92)'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.moveTo(0, -1); ctx.quadraticCurveTo(3.6, -5, 0, -10.5); ctx.quadraticCurveTo(-3.6, -5, 0, -1); ctx.fill(); ctx.stroke();
+      }
+      // Glowing white-gold lotus core
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
@@ -6517,13 +6772,32 @@
       ctx.restore();
     }
 
-    // Friendly Shockwaves (rendered below enemies/player; enemy shockwaves render in high-priority danger layer)
+    // Friendly Shockwaves (精绘多层音波/灵气冲击波：外光带 + 主锐边 + 次级回响环 + 辐射气纹)
     for (const s of shockwaves) {
       if (s.isEnemy) continue;
-      const maxAlpha = s.subtle ? 0.36 : 0.82;
-      ctx.save(); ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * maxAlpha);
-      ctx.strokeStyle = s.color || '#fde047'; ctx.lineWidth = s.subtle ? 2 : 3.5;
-      ctx.beginPath(); ctx.arc(toSX(s.x), toSY(s.y), s.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const sx = toSX(s.x), sy = toSY(s.y);
+      const ratio = Math.max(0, s.life / s.maxLife);
+      const maxAlpha = s.subtle ? 0.42 : 0.88;
+      const col = s.color || '#fde047';
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = ratio * maxAlpha;
+      // Wide translucent glow band
+      ctx.strokeStyle = col; ctx.lineWidth = (s.subtle ? 5 : 10) * ratio + 2;
+      ctx.globalAlpha = ratio * maxAlpha * 0.28;
+      ctx.beginPath(); ctx.arc(0, 0, s.r, 0, Math.PI * 2); ctx.stroke();
+      // Crisp primary wavefront
+      ctx.globalAlpha = ratio * maxAlpha;
+      ctx.strokeStyle = col; ctx.lineWidth = (s.subtle ? 2.2 : 3.6) * ratio + 1;
+      ctx.beginPath(); ctx.arc(0, 0, s.r, 0, Math.PI * 2); ctx.stroke();
+      // Secondary inner echo ripple + white-hot crest for major waves (狮子吼/震地/超武)
+      if (!s.subtle && s.r > 22) {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(4, s.r - 2.5), 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = ratio * maxAlpha * 0.48;
+        ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.setLineDash([12, 9]);
+        ctx.beginPath(); ctx.arc(0, 0, s.r * 0.78, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
     }
 
     // Gems (高对比度经验灵珠：柔和光晕 + 深色描边 + 明亮晶核，绘制在毒火地面之上)
@@ -6628,148 +6902,370 @@
       }
     }
 
-    // 机关连弩台 (crossbow_turret)
+    // 机关连弩台 (精绘八角机关石台 + 旋转青铜齿轮 + 灵木双弓臂 + 蓄能灵弦)
     for (const tu of turrets) {
       const tx = toSX(tu.x), ty = toSY(tu.y);
       ctx.save(); ctx.translate(tx, ty);
-      ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(0, 11, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      // Ground shadow & faint aura
+      ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.ellipse(0, 12, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // Rotating bronze gear ring underneath
+      ctx.save(); ctx.rotate(elapsed * 2.2);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.6; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+      // Octagonal spirit pedestal
       ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        if (k === 0) ctx.moveTo(Math.cos(a) * 12.5, Math.sin(a) * 12.5);
+        else ctx.lineTo(Math.cos(a) * 12.5, Math.sin(a) * 12.5);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Aiming crossbow turret body
       ctx.rotate(tu.angle);
-      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4;
-      ctx.fillRect(-3, -4, 17, 8); ctx.strokeRect(-3, -4, 17, 8);
-      ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(7, -10); ctx.quadraticCurveTo(13, 0, 7, 10); ctx.stroke();
+      // Twin curved spirit-wood bow arms
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(9, -13); ctx.quadraticCurveTo(15, 0, 9, 13); ctx.stroke();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(9, -12); ctx.quadraticCurveTo(14, 0, 9, 12); ctx.stroke();
+      // Luminous drawn cyan bowstring
+      ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(9, -12); ctx.lineTo(-4, 0); ctx.lineTo(9, 12); ctx.stroke();
+      // Rail & loaded golden spirit bolt
+      ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+      ctx.fillRect(-7, -3.5, 22, 7); ctx.strokeRect(-7, -3.5, 22, 7);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(11, -3.2); ctx.lineTo(11, 3.2); ctx.closePath(); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = 'rgba(15,23,42,0.8)'; ctx.fillRect(tx - 14, ty - 20, 28, 3.5);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx - 14, ty - 20, 28 * Math.max(0, tu.life / tu.maxLife), 3.5);
+      // Duration bar
+      ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(tx - 15, ty - 22, 30, 3.8);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx - 15, ty - 22, 30 * Math.max(0, tu.life / tu.maxLife), 3.8);
     }
 
-    // 自爆灵傀 (bomb_puppet)
+    // 自爆灵傀 (精绘赤铜烈核自爆傀：熔岩符文裂纹 + 怒目护目镜 + 迸射火花引信)
     for (const bp of bombPuppets) {
-      const bx = toSX(bp.x), by = toSY(bp.y) - Math.abs(Math.sin(bp.anim)) * 4;
-      ctx.save(); ctx.translate(bx, by); ctx.scale(bp.facing, 1);
-      ctx.fillStyle = '#b45309'; ctx.strokeStyle = '#1a1426'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(3, -2, 2.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(0, -12, 3.5 + Math.sin(elapsed * 26) * 1.2, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
-    // 噬魂毒蛊 (soul_gu)
-    for (const gu of soulGus) {
-      const gx = toSX(gu.x), gy = toSY(gu.y) - Math.sin(gu.anim) * 3;
-      ctx.save(); ctx.translate(gx, gy);
-      ctx.fillStyle = '#34d399'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(0, 0, 8, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const bx = toSX(bp.x), by = toSY(bp.y) - Math.abs(Math.sin(bp.anim)) * 4.5;
+      ctx.save(); ctx.translate(bx, by);
+      ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.beginPath(); ctx.ellipse(0, 12, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.scale(bp.facing, 1);
+      // Pulsing danger glow
+      const pulse = 0.5 + 0.5 * Math.sin(elapsed * 24);
+      ctx.fillStyle = `rgba(244, 63, 94, ${(0.18 + pulse * 0.22).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+      // Stubby mechanical running legs
+      const legS = Math.sin(bp.anim * 2) * 3;
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-4, 8); ctx.lineTo(-5 - legS, 13); ctx.moveTo(4, 8); ctx.lineTo(5 + legS, 13); ctx.stroke();
+      // Spherical crimson-bronze armored shell
+      const bg = ctx.createRadialGradient(-3, -3, 2, 0, 0, 11);
+      bg.addColorStop(0, '#fb923c'); bg.addColorStop(0.65, '#9a3412'); bg.addColorStop(1, '#431407');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#1a1426'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Glowing magma rune cracks
+      ctx.strokeStyle = pulse > 0.5 ? '#fef08a' : '#f43f5e'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-7, 2); ctx.lineTo(-2, 4); ctx.lineTo(3, 1); ctx.lineTo(7, 4); ctx.stroke();
+      // Angry glowing visor eyes
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-2, -5.5, 10, 4.5);
+      ctx.fillStyle = '#fde047'; ctx.fillRect(0, -4.5, 3, 2.5); ctx.fillRect(4.5, -4.5, 3, 2.5);
+      // Curved fuse + sputtering spark star
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(4, -17, 9, -15); ctx.stroke();
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.arc(-2.5, -2, 1.7, 0, Math.PI * 2); ctx.arc(2.5, -2, 1.7, 0, Math.PI * 2); ctx.fill();
+      const sr = 3.8 + pulse * 2.4;
+      ctx.beginPath(); ctx.arc(9, -15, sr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(9, -15, sr * 0.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // 五毒幽谷本命【毒王小蟾】
+    // 噬魂毒蛊 (精绘碧玉毒甲蛊虫：半透明振翅 + 紫毒触角 + 荧光毒囊)
+    for (const gu of soulGus) {
+      const gx = toSX(gu.x), gy = toSY(gu.y) - Math.sin(gu.anim) * 3.5;
+      const wingFlap = Math.sin(elapsed * 42 + gu.x) * 4;
+      ctx.save(); ctx.translate(gx, gy);
+      // Toxic glow halo
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.24)'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+      // Fluttering translucent jade wings
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.58)'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(-7, -3 + wingFlap * 0.3, 6.5, 3, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(7, -3 + wingFlap * 0.3, 6.5, 3, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Segmented emerald-violet carapace
+      const cg = ctx.createLinearGradient(0, -7, 0, 7);
+      cg.addColorStop(0, '#6ee7b7'); cg.addColorStop(0.6, '#059669'); cg.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = cg; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Mandibles & antennae
+      ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-2, -8); ctx.lineTo(-5, -12); ctx.moveTo(2, -8); ctx.lineTo(5, -12); ctx.stroke();
+      // Glowing yellow eyes
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(-2.5, -3, 1.8, 0, Math.PI * 2); ctx.arc(2.5, -3, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 五毒幽谷本命【毒王小蟾】(精绘金冠碧玉毒蟾：鼓动毒囊 + 背部紫毒斑 + 金冠灵珠)
     if (player.sigState && player.sigState.venomToad) {
       const vt = player.sigState.venomToad;
-      const vx = toSX(vt.x), vy = toSY(vt.y) - Math.abs(Math.sin(vt.anim)) * 7;
+      const hop = Math.abs(Math.sin(vt.anim));
+      const vx = toSX(vt.x), vy = toSY(vt.y) - hop * 8;
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(vx, toSY(vt.y) + 8, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(vx, vy, 13, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(vx + vt.facing * 4, vy - 4, 2.5, 0, Math.PI * 2); ctx.arc(vx - vt.facing * 2, vy - 4, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.36)'; ctx.beginPath(); ctx.ellipse(vx, toSY(vt.y) + 9, 14 - hop * 2, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(vx, vy); ctx.scale(vt.facing, 1);
+      // Soft emerald poison aura
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+      // Hind legs
+      ctx.fillStyle = '#15803d'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(-9, 6, 5.5, 4, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Plump emerald toad body
+      const tg = ctx.createRadialGradient(-3, -4, 2, 0, 0, 15);
+      tg.addColorStop(0, '#86efac'); tg.addColorStop(0.55, '#16a34a'); tg.addColorStop(1, '#14532d');
+      ctx.fillStyle = tg;
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 10.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Glowing venomous throat sac
+      const sac = 4.5 + Math.sin(elapsed * 12) * 1.3;
+      ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(9, 4, sac, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Dorsal violet poison spots
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath(); ctx.arc(-4, -2, 2.4, 0, Math.PI * 2); ctx.arc(-8, 1, 1.8, 0, Math.PI * 2); ctx.arc(1, 2, 1.7, 0, Math.PI * 2); ctx.fill();
+      // Golden crown jewel on forehead
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(2, -13); ctx.lineTo(5, -8); ctx.lineTo(-1, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Big golden-red toad eyes
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(6, -6, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(7, -6, 1.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // Player Hero (+ 本命绝活光环：血怒 / 雷躯充能 / 浴火金身)
+    // Player Hero (+ 精绘本命绝活光环：雷躯充能电弧 / 浴火金身焰环 / 血怒气焰 / 立体古金钟护体罡)
     const blink = player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0;
     const heroSX = toSX(player.x), heroSY = toSY(player.y);
     if (player.sect === 'thunder' && player.sigState.thunderOverload > 0) {
-      ctx.save(); ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(heroSX, heroSY, 28 + Math.sin(elapsed * 16) * 3, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(heroSX, heroSY);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(elapsed * 16) * 2.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6;
+      for (let k = 0; k < 4; k++) {
+        const a = elapsed * 5 + (k * Math.PI) / 2;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
+        ctx.lineTo(Math.cos(a + 0.25) * 32, Math.sin(a + 0.25) * 32);
+        ctx.lineTo(Math.cos(a + 0.5) * 24, Math.sin(a + 0.5) * 24); ctx.stroke();
+      }
+      ctx.restore();
     }
     if (player.inOwnFire) {
-      ctx.save(); ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(heroSX, heroSY, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(heroSX, heroSY); ctx.rotate(elapsed * 2.6);
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)'; ctx.lineWidth = 2.6; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
     }
     if (player.sect === 'body' && player.hp < player.maxHp * 0.85) {
-      const rageAlpha = Math.min(0.8, (1 - player.hp / player.maxHp) * 1.4);
-      ctx.save(); ctx.strokeStyle = `rgba(249,115,22,${rageAlpha})`; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.arc(heroSX, heroSY, 25 + Math.sin(elapsed * 10) * 2.5, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    if (player.bellShield > 0) {
-      const bellAlpha = 0.22 + 0.14 * Math.sin(elapsed * 6);
-      ctx.save();
-      ctx.fillStyle = `rgba(250, 204, 21, ${bellAlpha * 0.45})`;
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(heroSX, heroSY, 30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const rageAlpha = Math.min(0.85, (1 - player.hp / player.maxHp) * 1.45);
+      ctx.save(); ctx.translate(heroSX, heroSY);
+      const rg = ctx.createRadialGradient(0, 0, 12, 0, 0, 34);
+      rg.addColorStop(0, 'rgba(249, 115, 22, 0)');
+      rg.addColorStop(0.7, `rgba(249, 115, 22, ${(rageAlpha * 0.32).toFixed(2)})`);
+      rg.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(251, 146, 60, ${rageAlpha.toFixed(2)})`; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(0, 0, 26 + Math.sin(elapsed * 12) * 2.5, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
     drawSpriteNailong(heroSX, heroSY, player.facing, player.animTime, player.isMoving, player.laughTimer > 0, player.hurtAnim > 0, player.slowTimer > 0, blink ? 0.5 : 1);
-
-    // Orbiting Swords
-    const orbLv = player.skills.orbit || 0;
-    if (orbLv > 0) {
-      const orbCount = 1 + orbLv, orbRad = 70 + orbLv * 7;
-      for (let i = 0; i < orbCount; i++) {
-        const a = player.orbitAngle + (i * Math.PI * 2) / orbCount;
-        const ox = toSX(player.x + Math.cos(a) * orbRad), oy = toSY(player.y + Math.sin(a) * orbRad);
-        ctx.save(); ctx.translate(ox, oy); ctx.rotate(a + Math.PI / 2);
-        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(4.5, 4); ctx.lineTo(0, 10); ctx.lineTo(-4.5, 4); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
-      }
+    // Sculpted Translucent Golden Ancient Bell Dome (金钟护体罡) drawn gently OVER hero so bell contour shines!
+    if (player.bellShield > 0) {
+      const pulse = 0.86 + Math.sin(elapsed * 7) * 0.14;
+      ctx.save(); ctx.translate(heroSX, heroSY);
+      const bg = ctx.createRadialGradient(0, -8, 6, 0, 0, 34);
+      bg.addColorStop(0, `rgba(254, 240, 138, ${(0.22 * pulse).toFixed(3)})`);
+      bg.addColorStop(0.7, `rgba(245, 158, 11, ${(0.12 * pulse).toFixed(3)})`);
+      bg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      // Sculpted bronze-gold bell silhouette
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.82 * pulse).toFixed(2)})`; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-26, 20);
+      ctx.quadraticCurveTo(-24, -22, 0, -28);
+      ctx.quadraticCurveTo(24, -22, 26, 20);
+      ctx.quadraticCurveTo(0, 27, -26, 20);
+      ctx.closePath(); ctx.stroke();
+      // Bell top crown loop & carved rune band
+      ctx.beginPath(); ctx.arc(0, -30, 4.5, Math.PI, 0); ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 249, 195, 0.52)'; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(-21, 7); ctx.quadraticCurveTo(0, 13, 21, 7); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
-    // 玄重巨剑斩 (heavySwords) & 紫霄雷球 (thunderOrbs)
+    // Orbiting Swords (精绘八卦太极剑阵：淡光环阵纹 + 剑气尾迹 + 精雕青莲灵剑)
+    const orbLv = player.skills.orbit || 0;
+    if (orbLv > 0) {
+      const isOrbWide = hasBranch('orbit', 'orb_wide');
+      const orbCount = 1 + orbLv + (isOrbWide ? 2 : 0);
+      const orbRad = Math.round((70 + orbLv * 7) * (isOrbWide ? 1.26 : 1));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)'; ctx.lineWidth = 1.4; ctx.setLineDash([10, 8]);
+      ctx.beginPath(); ctx.arc(heroSX, heroSY, orbRad, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i < orbCount; i++) {
+        const a = player.orbitAngle + (i * Math.PI * 2) / orbCount;
+        // Sweeping sword-qi ribbon trail behind each sword
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.36)'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(heroSX, heroSY, orbRad, a - 0.55, a); ctx.stroke();
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(heroSX, heroSY, orbRad, a - 0.32, a); ctx.stroke();
+        // Sculpted Xianxia spirit sword
+        const ox = toSX(player.x + Math.cos(a) * orbRad), oy = toSY(player.y + Math.sin(a) * orbRad);
+        ctx.save(); ctx.translate(ox, oy); ctx.rotate(a + Math.PI / 2);
+        // Outer glow halo
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.beginPath(); ctx.ellipse(0, -3, 6.5, 16, 0, 0, Math.PI * 2); ctx.fill();
+        // Double-edged blade
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(4.2, -2); ctx.lineTo(2.8, 6); ctx.lineTo(-2.8, 6); ctx.lineTo(-4.2, -2); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Bright blade ridge
+        ctx.strokeStyle = '#f0f9ff'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, 5); ctx.stroke();
+        // Gold lotus crossguard & pommel
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-6.5, 5.5); ctx.lineTo(0, 3.5); ctx.lineTo(6.5, 5.5); ctx.lineTo(4.5, 8); ctx.lineTo(-4.5, 8); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-1.5, 8, 3, 5);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 14, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 玄重巨剑斩 (heavySwords：月牙剑气浪 + 符文重剑身 + 尾迹流光) & 紫霄雷球 (thunderOrbs：多轨电环 + 内部跃动电丝)
     for (const hs of heavySwords) {
       const sx = toSX(hs.x), sy = toSY(hs.y);
       const a = Math.min(1, hs.life / 0.25);
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate(hs.ang); ctx.globalAlpha = a * 0.88;
-      // Subtle cyan-gold aura around greatsword
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.beginPath(); ctx.ellipse(0, 0, hs.r * 1.18, hs.r * 0.58, 0, 0, Math.PI * 2); ctx.fill();
-      // Broad heavy blade
-      const L = hs.r * 1.25, W = hs.r * 0.36;
-      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L * 0.45, -W); ctx.lineTo(-L * 0.65, -W * 0.85); ctx.lineTo(-L * 0.65, W * 0.85); ctx.lineTo(L * 0.45, W); ctx.closePath();
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(hs.ang); ctx.globalAlpha = a * 0.94;
+      const L = hs.r * 1.32, W = hs.r * 0.38;
+      // Sweeping motion wake behind greatsword
+      const wg = ctx.createLinearGradient(-L * 1.6, 0, L * 0.4, 0);
+      wg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      wg.addColorStop(0.65, 'rgba(56, 189, 248, 0.22)');
+      wg.addColorStop(1, 'rgba(253, 224, 71, 0.32)');
+      ctx.fillStyle = wg;
+      ctx.beginPath(); ctx.moveTo(L * 0.5, -W * 1.45); ctx.lineTo(-L * 1.65, -W * 0.5); ctx.lineTo(-L * 1.65, W * 0.5); ctx.lineTo(L * 0.5, W * 1.45); ctx.closePath(); ctx.fill();
+      // Leading crescent sword-qi shockwave in front of tip
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(L * 0.35, 0, L * 0.82, -0.78, 0.78); ctx.stroke();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.58)'; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.arc(L * 0.28, 0, L * 0.82, -0.68, 0.68); ctx.stroke();
+      // Sculpted heavy bronze-gold blade with bevel
+      const bg = ctx.createLinearGradient(0, -W, 0, W);
+      bg.addColorStop(0, '#fef08a'); bg.addColorStop(0.45, '#f59e0b'); bg.addColorStop(0.55, '#d97706'); bg.addColorStop(1, '#fef08a');
+      ctx.fillStyle = bg; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L * 0.52, -W); ctx.lineTo(-L * 0.64, -W * 0.86); ctx.lineTo(-L * 0.64, W * 0.86); ctx.lineTo(L * 0.52, W); ctx.closePath();
       ctx.fill(); ctx.stroke();
-      // Crossguard & hilt
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(-L * 0.72, -W * 1.4, 7, W * 2.8);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(-L * 1.05, -3.5, L * 0.35, 7);
+      // Glowing cyan rune spine down the center of the blade
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(L * 0.72, 0); ctx.lineTo(-L * 0.52, 0); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      for (let r = -0.35; r <= 0.35; r += 0.23) {
+        ctx.beginPath(); ctx.moveTo(L * r + 4, 0); ctx.lineTo(L * r, -3.5); ctx.lineTo(L * r - 4, 0); ctx.lineTo(L * r, 3.5); ctx.closePath(); ctx.fill();
+      }
+      // Winged Azure Crossguard & wrapped hilt
+      ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-L * 0.56, -W * 1.55); ctx.lineTo(-L * 0.76, -W * 1.15); ctx.lineTo(-L * 0.76, W * 1.15); ctx.lineTo(-L * 0.56, W * 1.55); ctx.lineTo(-L * 0.48, 0); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+      ctx.fillRect(-L * 1.08, -4, L * 0.34, 8); ctx.strokeRect(-L * 1.08, -4, L * 0.34, 8);
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(-L * 1.12, 0, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     for (const ob of thunderOrbs) {
       const sx = toSX(ob.x), sy = toSY(ob.y);
       const fade = Math.min(1, ob.life / 0.4);
       ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = fade;
+      // Outer plasma field
       const g = ctx.createRadialGradient(0, 0, 4, 0, 0, ob.r);
-      g.addColorStop(0, 'rgba(216, 180, 254, 0.42)');
-      g.addColorStop(0.55, 'rgba(139, 92, 246, 0.14)');
+      g.addColorStop(0, 'rgba(233, 213, 255, 0.48)');
+      g.addColorStop(0.45, 'rgba(168, 85, 247, 0.22)');
       g.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, ob.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.42)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
+      // Outer dashed electric field perimeter
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.48)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.arc(0, 0, ob.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#f3e8ff'; ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 12 + Math.sin(elapsed * 20) * 1.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // 3 skewed orbiting plasma rings
+      for (let r = 0; r < 3; r++) {
+        ctx.save(); ctx.rotate(elapsed * (2.6 + r * 0.9) * (r % 2 === 0 ? 1 : -1) + r);
+        ctx.scale(1, 0.42);
+        ctx.strokeStyle = r === 0 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(216, 180, 254, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, 19 + r * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // 5 crackling jagged lightning filaments snapping outward
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 5; k++) {
+        const a = elapsed * 4.5 + (k * Math.PI * 2) / 5;
+        const rMid = ob.r * 0.48, rEnd = ob.r * (0.72 + Math.sin(elapsed * 24 + k * 3) * 0.18);
+        const mx = Math.cos(a + 0.22) * rMid, my = Math.sin(a + 0.22) * rMid;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(mx, my); ctx.lineTo(Math.cos(a) * rEnd, Math.sin(a) * rEnd); ctx.stroke();
+      }
+      // Pulsing white-hot plasma core
+      const coreR = 11 + Math.sin(elapsed * 22) * 1.8;
+      ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(0, 0, coreR + 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, coreR * 0.68, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // Flying Swords, Poison Darts & Turret Bolts
+    // Flying Swords (精绘仙剑 + 流光尾迹), Poison Darts (剧毒苦无 + 翠绿毒尾) & Turret Bolts (穿甲灵弩矢)
     for (const p of projectiles) {
       const sx = toSX(p.x), sy = toSY(p.y);
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(p.ang);
       if (p.isDart) {
-        ctx.fillStyle = '#4ade80'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-5, -3.5); ctx.lineTo(-8, 0); ctx.lineTo(-5, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Trailing toxic mist streak
+        const dg = ctx.createLinearGradient(-26, 0, 10, 0);
+        dg.addColorStop(0, 'rgba(34, 197, 94, 0)'); dg.addColorStop(1, 'rgba(74, 222, 128, 0.52)');
+        ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(8, -2.5); ctx.lineTo(-26, 0); ctx.lineTo(8, 2.5); ctx.closePath(); ctx.fill();
+        // Sculpted venomous kunai needle
+        ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#052e16'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(1, -4.2); ctx.lineTo(-7, 0); ctx.lineTo(1, 4.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#dcfce7'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-4, 0); ctx.stroke();
+        ctx.strokeStyle = '#86efac'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(-9.5, 0, 2.3, 0, Math.PI * 2); ctx.stroke();
       } else if (p.isBolt) {
-        ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -3); ctx.lineTo(-6, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Trailing golden arrow wake
+        const bg = ctx.createLinearGradient(-24, 0, 10, 0);
+        bg.addColorStop(0, 'rgba(251, 191, 36, 0)'); bg.addColorStop(1, 'rgba(253, 224, 71, 0.55)');
+        ctx.fillStyle = bg; ctx.fillRect(-24, -1.6, 30, 3.2);
+        // Armor-piercing spirit crossbow bolt + fletching
+        ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(5, -4); ctx.lineTo(7, 0); ctx.lineTo(5, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-10, 0); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-12, -4.5); ctx.lineTo(-9, 0); ctx.lineTo(-12, 4.5); ctx.closePath(); ctx.fill();
       } else {
-        ctx.fillStyle = p.gold ? '#fde047' : '#67e8f9';
-        ctx.strokeStyle = p.gold ? '#b45309' : '#0e7490'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(p.gold ? 18 : 14, 0); ctx.lineTo(-6, p.gold ? -5.5 : -4.5); ctx.lineTo(-10, 0); ctx.lineTo(-6, p.gold ? 5.5 : 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        const isGold = !!p.gold;
+        const len = isGold ? 22 : 16, hw = isGold ? 5.2 : 4.0;
+        // Luminous sword-qi motion trail
+        const tg = ctx.createLinearGradient(-len * 1.9, 0, len * 0.5, 0);
+        tg.addColorStop(0, isGold ? 'rgba(250, 204, 21, 0)' : 'rgba(56, 189, 248, 0)');
+        tg.addColorStop(0.65, isGold ? 'rgba(251, 146, 60, 0.28)' : 'rgba(56, 189, 248, 0.26)');
+        tg.addColorStop(1, isGold ? 'rgba(254, 240, 138, 0.62)' : 'rgba(224, 242, 254, 0.58)');
+        ctx.fillStyle = tg;
+        ctx.beginPath(); ctx.moveTo(len * 0.4, -hw * 1.2); ctx.lineTo(-len * 1.9, 0); ctx.lineTo(len * 0.4, hw * 1.2); ctx.closePath(); ctx.fill();
+        // Sculpted immortal flying sword blade
+        ctx.fillStyle = isGold ? '#fde047' : '#67e8f9';
+        ctx.strokeStyle = isGold ? '#92400e' : '#0c4a6e'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(len, 0); ctx.lineTo(len * 0.35, -hw); ctx.lineTo(-len * 0.42, -hw * 0.72); ctx.lineTo(-len * 0.42, hw * 0.72); ctx.lineTo(len * 0.35, hw); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Bright blade center ridge
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = isGold ? 1.7 : 1.3;
+        ctx.beginPath(); ctx.moveTo(len * 0.85, 0); ctx.lineTo(-len * 0.35, 0); ctx.stroke();
+        // Crossguard & hilt
+        ctx.fillStyle = isGold ? '#f43f5e' : '#facc15';
+        ctx.fillRect(-len * 0.52, -hw * 1.35, 3.2, hw * 2.7);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-len * 0.82, -1.6, len * 0.32, 3.2);
       }
       ctx.restore();
     }
@@ -6880,48 +7376,134 @@
       ctx.restore();
     }
 
-    // E5. 全种类敌方弹幕 (enemyBullets): 深色外反差环 + 醒目鲜红边线 #ff2e3b + 高反差内核，一眼区别友方弹道！
+    // E5. 全种类敌方弹幕 (精绘定向妖法弹/冰晶棱锥/烈焰火球 + 高反差鲜红危框 #ff2e3b，一眼区别友方弹道！)
     for (const b of enemyBullets) {
       const sx = toSX(b.x), sy = toSY(b.y);
-      if (sx < -24 || sx > viewW + 24 || sy < -24 || sy > viewH + 24) continue;
+      if (sx < -28 || sx > viewW + 28 || sy < -28 || sy > viewH + 28) continue;
       const br = b.r + 0.8;
-      // Dark outer contrast halo
-      ctx.fillStyle = 'rgba(15, 4, 8, 0.86)';
-      ctx.beginPath(); ctx.arc(sx, sy, br + 3.0, 0, Math.PI * 2); ctx.fill();
-      // Vivid red danger outer ring
-      ctx.fillStyle = '#ff2e3b';
-      ctx.beginPath(); ctx.arc(sx, sy, br + 1.4, 0, Math.PI * 2); ctx.fill();
-      // Type-tinted inner body (frost / elite / boss / imp)
-      ctx.fillStyle = b.color || '#ff6b7a';
-      ctx.beginPath(); ctx.arc(sx, sy, Math.max(2.5, br - 1.3), 0, Math.PI * 2); ctx.fill();
-      // Bright white-hot pinpoint core for maximum readability
-      ctx.fillStyle = '#fff5f5';
-      ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.8, br * 0.42), 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Lightnings (敌方天劫雷电加鲜红粗外边 + 白热内芯，与友方紫雷一眼区分) & Chain Arcs
-    for (const l of lightnings) {
-      const sx = toSX(l.x), sy = toSY(l.y);
-      const jx = (Math.random() - 0.5) * 16;
-      ctx.save(); ctx.globalAlpha = l.life / l.maxLife;
-      ctx.beginPath(); ctx.moveTo(sx + jx, 0); ctx.lineTo(sx - 12, sy * 0.42); ctx.lineTo(sx + 12, sy * 0.72); ctx.lineTo(sx, sy);
-      if (l.isEnemy) {
-        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 7.5; ctx.stroke();
-        ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 2.4; ctx.stroke();
+      const ang = Math.atan2(b.vy, b.vx);
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
+      // Directional red danger comet tail
+      const tailG = ctx.createLinearGradient(-br * 3.2, 0, br, 0);
+      tailG.addColorStop(0, 'rgba(255, 46, 59, 0)');
+      tailG.addColorStop(1, 'rgba(255, 46, 59, 0.52)');
+      ctx.fillStyle = tailG;
+      ctx.beginPath(); ctx.moveTo(0, -br * 0.85); ctx.lineTo(-br * 3.2, 0); ctx.lineTo(0, br * 0.85); ctx.closePath(); ctx.fill();
+      if (b.frost) {
+        // Sculpted Frost Ice-Shard with vivid red danger outline
+        ctx.fillStyle = 'rgba(15, 4, 8, 0.88)';
+        ctx.beginPath(); ctx.moveTo(br + 4.5, 0); ctx.lineTo(-br * 0.7, -br - 2); ctx.lineTo(-br - 3, 0); ctx.lineTo(-br * 0.7, br + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff2e3b';
+        ctx.beginPath(); ctx.moveTo(br + 3, 0); ctx.lineTo(-br * 0.6, -br - 0.8); ctx.lineTo(-br - 1.5, 0); ctx.lineTo(-br * 0.6, br + 0.8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#67e8f9';
+        ctx.beginPath(); ctx.moveTo(br + 0.6, 0); ctx.lineTo(-br * 0.45, -br * 0.65); ctx.lineTo(-br * 0.8, 0); ctx.lineTo(-br * 0.45, br * 0.65); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(1, 0, Math.max(1.6, br * 0.34), 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.strokeStyle = l.color || '#d8b4fe'; ctx.lineWidth = 4.5; ctx.stroke();
+        // Sculpted Demon Energy Orb with dark backing + vivid red outer rim + glowing inner core
+        ctx.fillStyle = 'rgba(15, 4, 8, 0.86)';
+        ctx.beginPath(); ctx.arc(0, 0, br + 3.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff2e3b';
+        ctx.beginPath(); ctx.arc(0, 0, br + 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = b.color || '#ff6b7a';
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(2.5, br - 1.2), 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff5f5';
+        ctx.beginPath(); ctx.arc(br * 0.2, 0, Math.max(1.8, br * 0.45), 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
+
+    // Lightnings (精绘多段分叉分形落雷 + 三层电浆辉光 + 落地炸裂焦环) & Chain Arcs (多段折线电弧)
+    for (const l of lightnings) {
+      const sx = toSX(l.x), sy = toSY(l.y);
+      const ratio = Math.max(0, l.life / l.maxLife);
+      const seed = Math.floor(l.x * 13 + l.y * 7) + Math.floor(elapsed * 30);
+      const segs = 7;
+      const pts = [{ x: sx + (((seed % 11) - 5) * 4), y: 0 }];
+      for (let k = 1; k < segs; k++) {
+        const t = k / segs;
+        const jit = Math.sin(seed * 1.7 + k * 4.3) * 22;
+        pts.push({ x: sx + jit * (1 - t * 0.45), y: sy * t });
+      }
+      pts.push({ x: sx, y: sy });
+
+      ctx.save(); ctx.globalAlpha = ratio; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const traceMain = () => {
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+      };
+      // Pass 1: Wide outer plasma corona
+      traceMain();
+      ctx.strokeStyle = l.isEnemy ? 'rgba(255, 46, 59, 0.42)' : 'rgba(192, 132, 252, 0.38)';
+      ctx.lineWidth = l.isEnemy ? 16 : 13; ctx.stroke();
+      // Pass 2: Vivid mid bolt
+      traceMain();
+      ctx.strokeStyle = l.isEnemy ? '#ff2e3b' : (l.color || '#c084fc');
+      ctx.lineWidth = l.isEnemy ? 7.2 : 5.2; ctx.stroke();
+      // Pass 3: White-hot core
+      traceMain();
+      ctx.strokeStyle = l.isEnemy ? '#fff1f2' : '#fef9c3';
+      ctx.lineWidth = 2.2; ctx.stroke();
+
+      // 2 Forked side branches off mid-segments
+      ctx.strokeStyle = l.isEnemy ? '#ff6b7a' : '#e9d5ff'; ctx.lineWidth = 2.0;
+      for (const bIdx of [2, 4]) {
+        const bp = pts[bIdx];
+        const dir = bIdx === 2 ? -1 : 1;
+        ctx.beginPath(); ctx.moveTo(bp.x, bp.y);
+        ctx.lineTo(bp.x + dir * 20, bp.y + 24);
+        ctx.lineTo(bp.x + dir * 32, bp.y + 46);
+        ctx.stroke();
+      }
+      // Ground impact flash + elliptical shock ring
+      ctx.fillStyle = l.isEnemy ? 'rgba(255, 241, 242, 0.72)' : 'rgba(254, 249, 195, 0.75)';
+      ctx.beginPath(); ctx.ellipse(sx, sy, 22 * ratio + 6, 9 * ratio + 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = l.isEnemy ? '#ff2e3b' : '#fde047'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(sx, sy, 36 * (1.2 - ratio * 0.6), 14 * (1.2 - ratio * 0.6), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     for (const c of chainArcs) {
-      ctx.save(); ctx.strokeStyle = '#e879f9'; ctx.globalAlpha = c.life / c.maxLife; ctx.lineWidth = 3;
+      const ratio = Math.max(0, c.life / c.maxLife);
       const x1 = toSX(c.x1), y1 = toSY(c.y1), x2 = toSX(c.x2), y2 = toSY(c.y2);
-      const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 18, my = (y1 + y2) / 2 + (Math.random() - 0.5) * 18;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const segs = 5;
+      const traceArc = () => {
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        for (let k = 1; k < segs; k++) {
+          const t = k / segs;
+          const off = Math.sin(elapsed * 55 + k * 7 + x1 * 0.1) * 13;
+          ctx.lineTo(x1 + dx * t + nx * off, y1 + dy * t + ny * off);
+        }
+        ctx.lineTo(x2, y2);
+      };
+      ctx.save(); ctx.globalAlpha = ratio; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      traceArc(); ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)'; ctx.lineWidth = 7.5; ctx.stroke();
+      traceArc(); ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 3.2; ctx.stroke();
+      traceArc(); ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.4; ctx.stroke();
+      // Endpoint electric star sparks
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(x2, y2, 4.2 * ratio, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
-    // Particles & Float Texts
-    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(toSX(p.x), toSY(p.y), p.r, 0, Math.PI * 2); ctx.fill(); }
+    // Particles (定向流光火花 + 棱晶碎片 + 柔和灵尘) & Float Texts
+    for (const p of particles) {
+      const ratio = Math.max(0, p.life / p.maxLife);
+      const sx = toSX(p.x), sy = toSY(p.y);
+      const spd = Math.hypot(p.vx, p.vy);
+      ctx.globalAlpha = ratio;
+      if (spd > 52) {
+        const ang = Math.atan2(p.vy, p.vx);
+        const streak = Math.min(18, spd * 0.065 + p.r * 2);
+        ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1.2, p.r * 0.72 * ratio + 0.6); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - Math.cos(ang) * streak, sy - Math.sin(ang) * streak); ctx.stroke();
+      } else {
+        const rad = Math.max(1, p.r * (0.55 + ratio * 0.55));
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.moveTo(sx, sy - rad); ctx.lineTo(sx + rad * 0.85, sy); ctx.lineTo(sx, sy + rad); ctx.lineTo(sx - rad * 0.85, sy); ctx.closePath(); ctx.fill();
+      }
+    }
     ctx.globalAlpha = 1;
     for (const f of floatTexts) {
       ctx.globalAlpha = Math.max(0, f.life / f.maxLife); ctx.font = `800 ${f.size}px ui-monospace, sans-serif`; ctx.textAlign = 'center';
