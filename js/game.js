@@ -7,6 +7,13 @@ const ctx = canvas.getContext('2d');
 const stageWrap = document.getElementById('stageWrap');
 
 const realmBadge = document.getElementById('realmBadge');
+const verBadge = document.getElementById('verBadge');
+const startVerBadge = document.getElementById('startVerBadge');
+if (typeof GAME_VERSION === 'string') {
+  if (verBadge) verBadge.textContent = GAME_VERSION;
+  if (startVerBadge) startVerBadge.textContent = GAME_VERSION;
+  document.title = `奶蛙修仙传 ${GAME_VERSION} · 双道孔合道`;
+}
 const diffBadge = document.getElementById('diffBadge');
 const sceneBadge = document.getElementById('sceneBadge');
 const startSectPicker = document.getElementById('startSectPicker');
@@ -394,7 +401,7 @@ function initGame() {
   const d = getDiff(), sect = getSect();
   elapsed = 0; kills = 0; tribulationsPassed = 0;
   gemCombo = 0; gemComboTimer = 0; screenShake = 0;
-  nextWorldBossTime = 70; worldBossCount = 0; nextWaveRingTime = 40;
+  nextWorldBossTime = 85; worldBossCount = 0; nextWaveRingTime = 44;
   spawnBudget = 1.5; pickupTimer = 48; healDropCd = 15; magnetDropCd = 30;
   swordRainTimer = 6.5; fireTrailTimer = 0;
   currentLevelUpChoices = []; levelUpOpenedAt = 0; ascensionOpenedAt = 0;
@@ -409,10 +416,10 @@ function initGame() {
     x: 0, y: 0, vx: 0, vy: 0, facing: 1, lastMoveX: 1, lastMoveY: 0, radius: 18,
     sect: sect.id, subSect: null, subSectPrompted: false, dualSynergy: null, inOwnFire: false,
     ascended: false, endlessMode: false, endlessStartElapsed: 0, endlessTribCount: 0, nextEndlessTribLv: 57,
-    rerolls: 3, lastHitBy: '', hurtFlash: 0,
-    hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.1 : 0.55,
-    xp: 0, xpNeed: 20, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气前期',
-    baseSpeed: 194, pickupRange: 98, xpMult: 1, dmgMult: 1, critChance: 0.12, cdMult: 1,
+    rerolls: 3, lastHitBy: '', hurtFlash: 0, hpBarTrail: 1,
+    hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.0 : 0.50,
+    xp: 0, xpNeed: 22, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气前期',
+    baseSpeed: 196, pickupRange: 108, xpMult: 1, dmgMult: 1, critChance: 0.10, cdMult: 1,
     dashCdMult: 1, projSpdBonus: 0, rootDr: 0, luck: 0,
     bellShield: 0, bellMaxShield: 0,
     nextThunderCrit: false, secCritCd: 0, secPupCd: 0, secThHealCd: 0,
@@ -718,7 +725,7 @@ function togglePause() {
       rootRow.innerHTML = `
         <div class="pb-head"><span>✨ 当前根骨修为</span><span style="color:#7dd3fc">气运 ${(player.luck || 0).toFixed(1)} · 凡${probs[0]}/精${probs[1]}/极${probs[2]}/圣${probs[3]}</span></div>
         <div class="pause-roots-grid">
-          <div class="pr-item"><span>⏳ 灵韵 (冷却)</span><b>${Math.round((1 - Math.max(0.42, player.cdMult)) * 100)}% (${player.roots.lingyun || 0}次)</b></div>
+          <div class="pr-item"><span>⏳ 灵韵 (冷却)</span><b>${Math.round((1 - Math.max(0.50, player.cdMult)) * 100)}% (${player.roots.lingyun || 0}次)</b></div>
           <div class="pr-item"><span>💨 疾风 (移速)</span><b>${(player.baseSpeed / 20).toFixed(1)}米/秒 (${player.roots.jifeng || 0}次)</b></div>
           <div class="pr-item"><span>💥 杀伐 (伤/暴)</span><b>${Math.round(player.dmgMult * 100)}% / ${Math.round(player.critChance * 100)}%</b></div>
           <div class="pr-item"><span>🪷 长生 (血/回)</span><b>${player.maxHp} / +${player.regen.toFixed(1)}/s</b></div>
@@ -881,17 +888,22 @@ function prepareTribulation(tier) {
   tribIntroOverlay.classList.remove('hidden');
 }
 
+// 按六重天劫对应玩家实机秒伤精确标定的心魔与雷柱基础血量表 (tNum = 1..6，7+ 进入无尽神罚递增)
+const TRIB_BOSS_HP_TABLE = [0, 2200, 6500, 31000, 54000, 84000, 128000];
+const TRIB_PILLAR_HP_TABLE = [0, 600, 1300, 3200, 5800, 8800, 13500];
+
 function getTribBuildScale() {
   const evolvedCnt = Object.keys(player.evolved || {}).length;
-  return 1 + Math.max(0, getTotalSkillLevels() - 6) * 0.055 + evolvedCnt * 0.20 + (player.dualSynergy ? 0.20 : 0);
+  return 0.85 + Math.max(0, getTotalSkillLevels() - 5) * 0.020 + evolvedCnt * 0.11 + (player.dualSynergy ? 0.11 : 0);
 }
 
 function spawnTribBossEntity(tier, tNum, opts = {}) {
   const d = getDiff();
   const buildScale = getTribBuildScale();
-  const cappedExp = Math.min(5, Math.max(0, tNum - 1));
-  const endlessExtra = 1 + Math.max(0, tNum - 6) * 0.32;
-  const bossHp = Math.round(1350 * Math.pow(1.50, cappedExp) * endlessExtra * d.tribMult * buildScale * (opts.hpScale || 1));
+  const baseStageHp = tNum <= 6
+    ? TRIB_BOSS_HP_TABLE[Math.max(1, tNum)]
+    : Math.round(TRIB_BOSS_HP_TABLE[6] * Math.pow(1.36, Math.min(6, tNum - 6)) * (1 + Math.max(0, tNum - 12) * 0.35));
+  const bossHp = Math.round(baseStageHp * d.tribMult * buildScale * (opts.hpScale || 1));
   const boss = {
     x: opts.x ?? 0, y: opts.y ?? -155, kind: 'trib_boss', name: opts.name || tier.bossTitle,
     isBoss: true, isTribBoss: true, isClone: !!opts.isClone,
@@ -899,8 +911,8 @@ function spawnTribBossEntity(tier, tNum, opts = {}) {
     radius: opts.isClone ? 32 : 38, hp: bossHp, maxHp: bossHp,
     shield: 0, maxShield: 0, shieldTimer: 0, shieldTriggered: false,
     cloneSplitDone: false, phaseInvuln: 0, vulnTimer: 0,
-    speed: (102 + tNum * 8) * (opts.isClone ? 1.08 : 1),
-    dmg: Math.round(24 * (1 + tNum * 0.15) * d.tribMult * (opts.isClone ? 0.68 : 1)),
+    speed: (104 + Math.min(8, tNum) * 8) * (opts.isClone ? 1.08 : 1),
+    dmg: Math.round(25 * (1 + Math.min(6, tNum) * 0.16 + Math.max(0, tNum - 6) * 0.12) * d.tribMult * (opts.isClone ? 0.68 : 1)),
     xpVal: 0, color: opts.isClone ? '#818cf8' : '#c026d3',
     hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
     shootCd: opts.isClone ? 2.0 : Math.max(1.05, 1.65 - Math.max(0, tNum - 2) * 0.12), patternIdx: opts.isClone ? 1 : 0,
@@ -926,9 +938,10 @@ function lockImmobileAnchor(e) {
 function spawnTribPillars(tNum) {
   const d = getDiff();
   const buildScale = getTribBuildScale();
-  const cappedExp = Math.min(4, Math.max(0, tNum - 2));
-  const endlessExtra = 1 + Math.max(0, tNum - 6) * 0.28;
-  const pHp = Math.round(620 * Math.pow(1.36, cappedExp) * endlessExtra * d.tribMult * buildScale);
+  const baseStagePillar = tNum <= 6
+    ? TRIB_PILLAR_HP_TABLE[Math.max(1, tNum)]
+    : Math.round(TRIB_PILLAR_HP_TABLE[6] * Math.pow(1.32, Math.min(6, tNum - 6)) * (1 + Math.max(0, tNum - 12) * 0.30));
+  const pHp = Math.round(baseStagePillar * d.tribMult * buildScale);
   const coords = [[-195, -150], [195, -150], [-195, 150], [195, 150]];
   coords.forEach(([px, py], idx) => {
     enemies.push({
@@ -1052,9 +1065,9 @@ function completeTribulation() {
   tribulationsPassed++;
   player.realmIdx = Math.min(REALM_TIERS.length, player.realmIdx + 1);
   player.realm = tier ? tier.nextRealm : '太初仙尊';
-  player.maxHp += 52;
+  player.maxHp += 38;
   player.hp = player.maxHp;
-  player.dmgMult += 0.22;
+  player.dmgMult += 0.14;
   player.slowTimer = 0;
   player.laughTimer = 2.4;
 
@@ -1239,16 +1252,16 @@ function addFloatText(x, y, text, color = '#fff', size = 13) {
 function hurtPlayer(amount, cause = '', isTribLightning = false) {
   if (player.invuln > 0) return;
   const d = getDiff();
-  // Apply damage reduction from 护道根骨 (max 36%), 雷法 10层, 圣体本命血怒, 浴火金身, 铜皮铁骨, 玄铁护主 (total capped at 60%)
-  let red = Math.min(0.36, player.rootDr || 0);
-  if (isTribLightning && getBondTier('thunder') >= 3) red = Math.min(0.60, red + 0.30);
+  // Apply damage reduction from 护道根骨 (max 30%), 雷法 10层, 圣体本命血怒, 浴火金身, 铜皮铁骨, 玄铁护主 (total capped at 52%)
+  let red = Math.min(0.30, player.rootDr || 0);
+  if (isTribLightning && getBondTier('thunder') >= 3) red = Math.min(0.52, red + 0.30);
   if (player.sect === 'body') {
     const missingStacks = Math.min(5, Math.floor((1 - player.hp / Math.max(1, player.maxHp)) * 10));
-    red = Math.min(0.60, red + missingStacks * 0.04);
+    red = Math.min(0.52, red + missingStacks * 0.04);
   }
-  if (hasDual('body+fire') && player.inOwnFire) red = Math.min(0.60, red + 0.20);
-  if (hasSecret('sec_bd_armor')) red = Math.min(0.60, red + Math.min(0.12, (player.maxHp / 100) * 0.025));
-  if (hasSecret('sec_su_guard') && puppets.length > 0) red = Math.min(0.60, red + Math.min(0.12, puppets.length * 0.025));
+  if (hasDual('body+fire') && player.inOwnFire) red = Math.min(0.52, red + 0.20);
+  if (hasSecret('sec_bd_armor')) red = Math.min(0.52, red + Math.min(0.12, (player.maxHp / 100) * 0.025));
+  if (hasSecret('sec_su_guard') && puppets.length > 0) red = Math.min(0.52, red + Math.min(0.12, puppets.length * 0.025));
   const finalDmg = Math.max(1, Math.round(amount * (1 - red)));
 
   // 金钟护体罡：优先吸收受击伤害，破盾反震周围并清空弹幕！
@@ -1346,8 +1359,8 @@ function calcDamage(base, sourceTag = '', targetEnemy = null) {
     if (player.sigState.pillDmgTimer > 0) bonusMult += 0.35;
     if (player.sigState.pillDemonTimer > 0) bonusMult += 0.30;
   }
-  // Soft diminishing returns above 3.4x so late-game root/realm scaling stays rewarding without infinite runaway
-  if (bonusMult > 3.4) bonusMult = 3.4 + (bonusMult - 3.4) * 0.80;
+  // Soft diminishing returns above 2.5x so late-game root/realm scaling stays rewarding without evaporating Bosses
+  if (bonusMult > 2.5) bonusMult = 2.5 + (bonusMult - 2.5) * 0.45;
   let critC = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0);
   if ((sourceTag === 'sword' || sourceTag === 'orbit') && hasSecret('sec_sw_intent')) critC += 0.08;
   // 修复【淬毒剑锋】(poison+sword)：剑招攻击已中毒目标时暴击率额外 +20%（在暴击判定前生效！）
@@ -1357,7 +1370,7 @@ function calcDamage(base, sourceTag = '', targetEnemy = null) {
   if (sourceTag === 'thunder' && (getBondTier('thunder') >= 3 || player.nextThunderCrit)) critC = 1.0;
   const allowCrit = sourceTag !== 'poison' || getBondTier('poison') >= 3;
   const isCrit = allowCrit && Math.random() < Math.min(1, critC);
-  const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 2.0 : 1) * (0.94 + Math.random() * 0.12)));
+  const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 1.75 : 1) * (0.94 + Math.random() * 0.12)));
   return { val, isCrit };
 }
 
@@ -1427,9 +1440,9 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
   }
   // Boss 破盾虚弱易伤 +40%
   if (e.vulnTimer > 0) val = Math.round(val * 1.40);
-  // 高阶天劫心魔单次伤害上限，避免被极端词条单发秒杀跳过机制
+  // 高阶天劫心魔单次伤害上限 (4.5% maxHp)，杜绝暴击超武几发秒杀跳过机制
   if (e.isTribBoss && !e.isClone) {
-    val = Math.min(val, Math.max(110, Math.round(e.maxHp * 0.10)));
+    val = Math.min(val, Math.max(120, Math.round(e.maxHp * 0.045)));
   }
 
   // 通用联动心法【斩妖蓄势诀】：消耗蓄势触发 +45% 伤害 + 金色灵气冲击波！
@@ -1495,13 +1508,13 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
     SFX.tribStart();
   }
 
-  // Trigger Half-HP Shield Phase in 化神/渡劫/飞升! (phase-gated, cannot be skipped)
+  // Trigger Half-HP Shield Phase in 化神/渡劫/飞升! (phase-gated, 11s DPS check)
   if (e.isTribBoss && !e.isClone && (tribMode === 'shrink' || tribMode === 'gauntlet' || tribMode === 'ascension') && !e.shieldTriggered && e.hp <= e.maxHp * 0.52) {
     e.shieldTriggered = true;
     e.hp = Math.max(e.hp, Math.round(e.maxHp * 0.50));
-    e.maxShield = Math.round(e.maxHp * 0.26);
+    e.maxShield = Math.round(e.maxHp * 0.20);
     e.shield = e.maxShield;
-    e.shieldTimer = 10.0;
+    e.shieldTimer = 11.0;
     screenShake = 10;
     SFX.tribStart();
     addShockwave({ x: e.x, y: e.y, r: 20, maxR: 160, life: 0.45, maxLife: 0.45, color: '#e879f9' });
@@ -1698,7 +1711,7 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
     if (scene === 'world' && e.xpVal > 0) {
       const dropChance = (e.isBoss || e.kind === 'elite' || elapsed < 60 || player.lv < 6)
         ? 1.0
-        : Math.max(0.70, 1.0 - Math.max(0, elapsed - 60) * 0.0012 - tribulationsPassed * 0.03);
+        : Math.max(0.66, 1.0 - Math.max(0, elapsed - 60) * 0.0004 - tribulationsPassed * 0.022);
       if (Math.random() < dropChance) {
         const tier = e.xpVal >= 22 ? 3 : (e.xpVal >= 9 ? 2 : 1);
         if (gems.length >= 120) {
@@ -1819,38 +1832,39 @@ function strikePlayerThunder(tx, ty, dmg, blastR, skipDual = false, opts = {}) {
 
 function makeEnemy(kind, x, y, scaleOverride = 1) {
   const d = getDiff();
-  // Smooth concave late-game curve: aligns mob HP with Lv.5 skill caps & synergy scaling instead of exponential sponge inflation
-  const baseTimeHp = 1.05 + Math.min(elapsed, 180) / 56;
-  const lateTimeHp = elapsed > 180 ? Math.pow((elapsed - 180) / 80, 0.76) * 1.05 : 0;
-  const realmScale = 1 + tribulationsPassed * 0.14;
+  // S-curve + Realm-synchronized Monster HP & Damage (12-min 6-Realm calibrated model):
+  // Smooth in 炼气->筑基 (0~180s) before Super-Weapons, then scales with Super-Weapon / Sub-Sect / Dual Synergy milestones!
+  const earlyHp = 1.18 + Math.min(elapsed, 180) / 48;
+  const midLateHp = elapsed > 180 ? (Math.pow((elapsed - 180) / 52, 1.18) * 2.15) : 0;
+  const realmHpScale = Math.pow(1.24, Math.min(6, tribulationsPassed)) * (1 + Math.max(0, tribulationsPassed - 6) * 0.26);
   const endlessSec = (player && player.endlessMode) ? Math.max(0, elapsed - (player.endlessStartElapsed || 0)) : 0;
-  const endlessHpMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 90, 0.85) * 0.28) : 1;
-  const endlessDmgMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 100, 0.80) * 0.24) : 1;
-  const earlyGrace = elapsed < 35 ? (0.64 + (elapsed / 35) * 0.36) : 1.0;
-  const hpDiff = (baseTimeHp + lateTimeHp) * realmScale * endlessHpMult * scaleOverride;
-  const baseTimeDmg = 1.0 + Math.min(elapsed, 180) / 62;
-  const lateTimeDmg = elapsed > 180 ? Math.pow((elapsed - 180) / 100, 0.70) * 0.82 : 0;
-  const dmgDiff = (baseTimeDmg + lateTimeDmg + tribulationsPassed * 0.22) * endlessDmgMult * earlyGrace * scaleOverride;
-  const spdBonus = Math.min(34, tribulationsPassed * 6 + Math.max(0, elapsed - 90) * 0.08);
+  const endlessHpMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 75, 1.15) * 0.45) : 1;
+  const endlessDmgMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 90, 0.95) * 0.35) : 1;
+  const earlyGrace = elapsed < 32 ? (0.74 + (elapsed / 32) * 0.26) : 1.0;
+  const hpDiff = (earlyHp + midLateHp) * realmHpScale * endlessHpMult * scaleOverride;
+  const timeDmg = 1.05 + Math.min(elapsed, 220) / 115 + (elapsed > 220 ? Math.pow((elapsed - 220) / 150, 0.82) * 0.95 : 0);
+  const dmgDiff = timeDmg * (1 + tribulationsPassed * 0.16) * endlessDmgMult * earlyGrace * scaleOverride;
+  const spdBonus = Math.min(38, tribulationsPassed * 6 + Math.max(0, elapsed - 85) * 0.085);
   const table = {
-    slime:  { radius: 14, hp: 30 * hpDiff,  speed: 74,  dmg: 12 * dmgDiff, xpVal: 4,  color: '#8b5cf6' },
-    bat:    { radius: 12, hp: 20 * hpDiff,  speed: 124, dmg: 10 * dmgDiff, xpVal: 5,  color: '#f43f5e' },
-    imp:    { radius: 15, hp: 35 * hpDiff,  speed: 78,  dmg: 14 * dmgDiff, xpVal: 7,  color: '#fb923c' },
-    golem:  { radius: 23, hp: 82 * hpDiff,  speed: 54,  dmg: 19 * dmgDiff, xpVal: 13, color: '#64748b' },
-    spider: { radius: 14, hp: 33 * hpDiff,  speed: 102, dmg: 13 * dmgDiff, xpVal: 8,  color: '#22c55e' },
-    lancer: { radius: 16, hp: 45 * hpDiff,  speed: 82,  dmg: 17 * dmgDiff, xpVal: 10, color: '#38bdf8' },
-    necrom: { radius: 16, hp: 48 * hpDiff,  speed: 58,  dmg: 12 * dmgDiff, xpVal: 11, color: '#a855f7' },
-    bomber: { radius: 15, hp: 30 * hpDiff,  speed: 118, dmg: 24 * dmgDiff, xpVal: 8,  color: '#ef4444' },
-    frost:  { radius: 15, hp: 42 * hpDiff,  speed: 84,  dmg: 13 * dmgDiff, xpVal: 9,  color: '#67e8f9' },
-    elite:  { radius: 26, hp: 185 * hpDiff, speed: 82,  dmg: 22 * dmgDiff, xpVal: 26, color: '#eab308' },
+    slime:  { radius: 14, hp: 36 * hpDiff,  speed: 75,  dmg: 13 * dmgDiff, xpVal: 4,  color: '#8b5cf6' },
+    bat:    { radius: 12, hp: 24 * hpDiff,  speed: 126, dmg: 11 * dmgDiff, xpVal: 5,  color: '#f43f5e' },
+    imp:    { radius: 15, hp: 44 * hpDiff,  speed: 80,  dmg: 15 * dmgDiff, xpVal: 7,  color: '#fb923c' },
+    golem:  { radius: 23, hp: 110 * hpDiff, speed: 55,  dmg: 21 * dmgDiff, xpVal: 14, color: '#64748b' },
+    spider: { radius: 14, hp: 40 * hpDiff,  speed: 104, dmg: 14 * dmgDiff, xpVal: 8,  color: '#22c55e' },
+    lancer: { radius: 16, hp: 54 * hpDiff,  speed: 84,  dmg: 18 * dmgDiff, xpVal: 10, color: '#38bdf8' },
+    necrom: { radius: 16, hp: 62 * hpDiff,  speed: 60,  dmg: 14 * dmgDiff, xpVal: 12, color: '#a855f7' },
+    bomber: { radius: 15, hp: 36 * hpDiff,  speed: 120, dmg: 25 * dmgDiff, xpVal: 8,  color: '#ef4444' },
+    frost:  { radius: 15, hp: 50 * hpDiff,  speed: 86,  dmg: 15 * dmgDiff, xpVal: 9,  color: '#67e8f9' },
+    elite:  { radius: 26, hp: 260 * hpDiff, speed: 84,  dmg: 25 * dmgDiff, xpVal: 30, color: '#eab308' },
   };
   const sp = table[kind] || table.slime;
+  const densNorm = 1 / Math.sqrt(d.density || 1);
   return {
     x, y, kind, isBoss: false, isTribBoss: false, radius: sp.radius,
-    hp: Math.max(8, Math.round(sp.hp * d.hpMult)), maxHp: Math.max(8, Math.round(sp.hp * d.hpMult)),
+    hp: Math.max(12, Math.round(sp.hp * d.hpMult)), maxHp: Math.max(12, Math.round(sp.hp * d.hpMult)),
     shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-    speed: sp.speed + spdBonus + Math.random() * 10, dmg: Math.max(4, Math.round(sp.dmg * d.dmgMult)),
-    xpVal: Math.max(4, Math.round(sp.xpVal * (1 + elapsed / 135 + tribulationsPassed * 0.18))), color: sp.color, hitFlash: 0, stun: 0,
+    speed: sp.speed + spdBonus + Math.random() * 10, dmg: Math.max(5, Math.round(sp.dmg * d.dmgMult)),
+    xpVal: Math.max(4, Math.round(sp.xpVal * (1 + Math.min(0.45, elapsed / 800) + tribulationsPassed * 0.06) * densNorm)), color: sp.color, hitFlash: 0, stun: 0,
     burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
     shootCd: 1.5 + Math.random() * 1.3,
     chargeState: 0, chargeTimer: 2.2 + Math.random() * 1.4, chargeDirX: 0, chargeDirY: 0,
@@ -1919,18 +1933,20 @@ function spawnWorldEnemy(isBoss = false) {
     worldBossCount++;
     const names = ['幽冥蟾王', '赤血妖皇', '玄阴蛛后', '裂空剑魔', '焚天炎尊'];
     const bName = names[(worldBossCount - 1) % names.length];
-    const wbBuildScale = 1 + Math.max(0, getTotalSkillLevels() - 6) * 0.07;
-    const wbCountScale = Math.pow(1.28, Math.min(9, worldBossCount - 1)) * (1 + Math.max(0, worldBossCount - 10) * 0.16);
-    const wbRealmScale = 1 + tribulationsPassed * 0.18;
-    const hp = Math.round(950 * wbCountScale * wbRealmScale * wbBuildScale * d.hpMult);
-    const firstWorldDmgMult = (worldBossCount === 1 && d.id !== 'hell') ? 0.85 : 1.0;
-    const wbDmgScale = 1 + Math.min(6, worldBossCount) * 0.16 + Math.max(0, worldBossCount - 6) * 0.08;
+    const WB_HP_TABLE = [0, 2800, 10500, 29000, 58000, 96000, 138000];
+    const baseWbHp = worldBossCount <= 6
+      ? WB_HP_TABLE[worldBossCount]
+      : Math.round(138000 * Math.pow(1.34, Math.min(6, worldBossCount - 6)) * (1 + Math.max(0, worldBossCount - 12) * 0.28));
+    const wbBuildScale = 0.86 + Math.max(0, getTotalSkillLevels() - 6) * 0.018 + Object.keys(player.evolved || {}).length * 0.10;
+    const hp = Math.round(baseWbHp * wbBuildScale * d.hpMult);
+    const firstWorldDmgMult = (worldBossCount === 1 && d.id !== 'hell') ? 0.88 : 1.0;
+    const wbDmgScale = 1 + Math.min(6, worldBossCount) * 0.18 + Math.max(0, worldBossCount - 6) * 0.10;
     enemies.push({
       x, y, kind: 'world_boss', name: bName, isBoss: true, isTribBoss: false,
       isFirstWorldBoss: worldBossCount === 1,
       radius: 34, hp, maxHp: hp, shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-      speed: 90 + Math.min(45, worldBossCount * 5 + tribulationsPassed * 4),
-      dmg: Math.round(25 * wbDmgScale * d.dmgMult * firstWorldDmgMult), xpVal: 55 + worldBossCount * 15,
+      speed: 92 + Math.min(48, worldBossCount * 5 + tribulationsPassed * 4),
+      dmg: Math.round(26 * wbDmgScale * d.dmgMult * firstWorldDmgMult), xpVal: 65 + worldBossCount * 22,
       color: '#e11d48', hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
       shootCd: (worldBossCount === 1 && d.id !== 'hell') ? 2.4 : 1.8, orbitHitCd: 0, facing: 1, animPhase: 0, dead: false
     });
@@ -2607,14 +2623,14 @@ function updateStatsHudPanel() {
     if (player.sigState.pillDmgTimer > 0) { effDmg += 0.35; dmgBuffed = true; }
     if (player.sigState.pillDemonTimer > 0) { effDmg += 0.30; dmgBuffed = true; }
   }
-  if (effDmg > 3.4) effDmg = 3.4 + (effDmg - 3.4) * 0.80;
+  if (effDmg > 2.5) effDmg = 2.5 + (effDmg - 2.5) * 0.45;
   setStat(stEls.dmg, `${Math.round(effDmg * 100)}%`, dmgBuffed ? 'buffed' : '');
 
   // 2. Effective Crit Chance
   let crit = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0) + (hasSecret('sec_sw_intent') ? 0.08 : 0);
   const critPrimed = !!player.nextThunderCrit;
   const critPct = Math.min(100, Math.round(crit * 100));
-  setStat(stEls.crit, critPrimed ? `${critPct}%⚡` : `${critPct}%`, critPrimed ? 'buffed' : (critPct >= 85 ? 'capped' : ''));
+  setStat(stEls.crit, critPrimed ? `${critPct}%⚡` : `${critPct}%`, critPrimed ? 'buffed' : (critPct >= 80 ? 'capped' : ''));
 
   // 3. Effective Cooldown Reduction (matching update cdM)
   let cdM = player.cdMult;
@@ -2622,35 +2638,35 @@ function updateStatsHudPanel() {
   if (getBondTier('body') >= 3 && player.hp < player.maxHp * 0.5) { cdM *= 0.72; cdBuffed = true; }
   if (spiritBuffTimer > 0) { cdM *= 0.80; cdBuffed = true; }
   if (player.inOwnFire) { cdM *= 0.80; cdBuffed = true; }
-  const effCdM = Math.max(0.42, cdM);
+  const effCdM = Math.max(0.50, cdM);
   const cdrPct = Math.round((1 - effCdM) * 100);
-  setStat(stEls.cdr, `${cdrPct}%`, effCdM <= 0.421 ? 'capped' : (cdBuffed ? 'buffed' : ''));
+  setStat(stEls.cdr, `${cdrPct}%`, effCdM <= 0.501 ? 'capped' : (cdBuffed ? 'buffed' : ''));
 
   // 4. Effective Move Speed (matching update spdFactor)
   const sg = player.sigState || {};
   const lowHpSpd = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 1.16 : 1;
   const spdFactor = (player.slowTimer > 0 ? 0.75 : 1) * (onIcePatch ? 1.55 : 1) * (sg.pillDemonTimer > 0 ? 1.45 : 1) * lowHpSpd;
   const effSpd = Math.round(player.baseSpeed * spdFactor);
-  const spdCls = player.slowTimer > 0 ? 'debuffed' : ((spdFactor > 1.01) ? 'buffed' : (player.baseSpeed >= 390 ? 'capped' : ''));
+  const spdCls = player.slowTimer > 0 ? 'debuffed' : ((spdFactor > 1.01) ? 'buffed' : (player.baseSpeed >= 370 ? 'capped' : ''));
   setStat(stEls.spd, `${(effSpd / 20).toFixed(1)}米/秒`, spdCls);
 
   // 5. Max HP / Regen
   setStat(stEls.hpRegen, `${player.maxHp} · +${player.regen.toFixed(1)}/s`, '');
 
-  // 6. Effective Damage Reduction (matching hurtPlayer, capped at 60%)
-  let dr = Math.min(0.36, player.rootDr || 0);
+  // 6. Effective Damage Reduction (matching hurtPlayer, capped at 52%)
+  let dr = Math.min(0.30, player.rootDr || 0);
   let drBuffed = false;
   if (player.sect === 'body') {
     const stacks = Math.min(5, Math.floor((1 - player.hp / Math.max(1, player.maxHp)) * 10));
-    if (stacks > 0) { dr = Math.min(0.60, dr + stacks * 0.04); drBuffed = true; }
+    if (stacks > 0) { dr = Math.min(0.52, dr + stacks * 0.04); drBuffed = true; }
   }
-  if (hasDual('body+fire') && player.inOwnFire) { dr = Math.min(0.60, dr + 0.20); drBuffed = true; }
-  if (hasSecret('sec_bd_armor')) dr = Math.min(0.60, dr + Math.min(0.12, (player.maxHp / 100) * 0.025));
-  if (hasSecret('sec_su_guard') && puppets.length > 0) dr = Math.min(0.60, dr + Math.min(0.12, puppets.length * 0.025));
-  setStat(stEls.dr, `${Math.round(dr * 100)}%`, dr >= 0.599 ? 'capped' : (drBuffed ? 'buffed' : ''));
+  if (hasDual('body+fire') && player.inOwnFire) { dr = Math.min(0.52, dr + 0.20); drBuffed = true; }
+  if (hasSecret('sec_bd_armor')) dr = Math.min(0.52, dr + Math.min(0.12, (player.maxHp / 100) * 0.025));
+  if (hasSecret('sec_su_guard') && puppets.length > 0) dr = Math.min(0.52, dr + Math.min(0.12, puppets.length * 0.025));
+  setStat(stEls.dr, `${Math.round(dr * 100)}%`, dr >= 0.519 ? 'capped' : (drBuffed ? 'buffed' : ''));
 
   // 7. Pickup Range / XP Multiplier
-  setStat(stEls.pickupXp, `${(player.pickupRange / 20).toFixed(1)}米 · ${Math.round(player.xpMult * 100)}%`, player.pickupRange >= 360 ? 'capped' : '');
+  setStat(stEls.pickupXp, `${(player.pickupRange / 20).toFixed(1)}米 · ${Math.round(player.xpMult * 100)}%`, player.pickupRange >= 340 ? 'capped' : '');
 
   // 8. Luck + High-Tier Root Odds
   const lk = player.luck || 0;
@@ -2801,6 +2817,9 @@ function update(dt) {
   if (player.hurtAnim > 0) player.hurtAnim = Math.max(0, player.hurtAnim - dt);
   if (player.hurtFlash > 0) player.hurtFlash = Math.max(0, player.hurtFlash - dt);
   if (player.laughTimer > 0) player.laughTimer = Math.max(0, player.laughTimer - dt);
+  const curHpRatio = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
+  if (player.hpBarTrail === undefined || curHpRatio > player.hpBarTrail) player.hpBarTrail = curHpRatio;
+  else if (player.hpBarTrail > curHpRatio) player.hpBarTrail = Math.max(curHpRatio, player.hpBarTrail - dt * 0.85);
 
   const sg = player.sigState;
   if (sg.grazeCd > 0) sg.grazeCd = Math.max(0, sg.grazeCd - dt);
@@ -3037,7 +3056,7 @@ function update(dt) {
   if (getBondTier('body') >= 3 && player.hp < player.maxHp * 0.5) cdM *= 0.72;
   if (spiritBuffTimer > 0) cdM *= 0.80;
   if (player.inOwnFire) cdM *= 0.80;
-  cdM = Math.max(0.42, cdM);
+  cdM = Math.max(0.50, cdM);
 
   // 1. Flying Swords / 诛仙剑阵 (支持【散射剑雨】/【追魂贯日】分支 + 【御剑护心】秘传)
   const swLv = player.skills.sword || 0;
@@ -3057,7 +3076,7 @@ function update(dt) {
         const secMult = hasSecret('sec_sw_orbit') ? 1.14 : 1;
         const brMult = isRain ? 0.76 : (isPierce ? 1.18 : 1);
         const resBoost = hasSecret('sec_sw_link_res') && (player.skills.orbit || 0) > 0;
-        const swDmg = Math.round((ev ? 98 : 24 + swLv * 11) * brMult * secMult * (resBoost ? 1.35 : 1));
+        const swDmg = Math.round((ev ? 72 : 17 + swLv * 7) * brMult * secMult * (resBoost ? 1.35 : 1));
         for (let i = 0; i < count; i++) {
           const ang = baseAng + (i - (count - 1) / 2) * spread;
           projectiles.push({
@@ -3067,7 +3086,7 @@ function update(dt) {
           });
         }
         const swordIntentMult = player.sect === 'sword' ? (1 / (1 + player.sigState.swordIntent * 0.01)) : 1;
-        SFX.sword(); setSkillCooldown('sword', Math.max(0.18, (ev ? 0.45 : (0.76 - swLv * 0.05)) * cdM * swordIntentMult));
+        SFX.sword(); setSkillCooldown('sword', Math.max(0.20, (ev ? 0.48 : (0.74 - swLv * 0.04)) * cdM * swordIntentMult));
       } else player.timers.sword = 0.14;
     }
   }
@@ -3089,7 +3108,7 @@ function update(dt) {
         player.orbFireTick = 0;
         for (let k = 0; k < 4; k++) {
           const fa = player.orbitAngle + (k * Math.PI) / 2;
-          projectiles.push({ x: player.x + Math.cos(fa) * orbRad, y: player.y + Math.sin(fa) * orbRad, vx: Math.cos(fa) * 460, vy: Math.sin(fa) * 460, ang: fa, dmg: Math.round((22 + orbLv * 9) * orbDmgMult), pierce: 2, hitSet: new Set(), life: 0.72, gold: false, isCrescentSlash: true, lv: orbLv, tag: 'orbit' });
+          projectiles.push({ x: player.x + Math.cos(fa) * orbRad, y: player.y + Math.sin(fa) * orbRad, vx: Math.cos(fa) * 460, vy: Math.sin(fa) * 460, ang: fa, dmg: Math.round((16 + orbLv * 7) * orbDmgMult), pierce: 2, hitSet: new Set(), life: 0.72, gold: false, isCrescentSlash: true, lv: orbLv, tag: 'orbit' });
         }
       }
     }
@@ -3104,7 +3123,7 @@ function update(dt) {
           if (e.dead || e.orbitHitCd > 0) continue;
           if (Math.hypot(e.x - ox, e.y - oy) < e.radius + 14) {
             if (hasSecret('sec_sw_vuln')) e.armorBreakTimer = Math.max(e.armorBreakTimer || 0, 2.5);
-            damageEnemy(e, Math.round((20 + orbLv * 8) * orbDmgMult), 0, 0, 0, 'orbit');
+            damageEnemy(e, Math.round((14 + orbLv * 6) * orbDmgMult), 0, 0, 0, 'orbit');
             e.orbitHitCd = 0.22; if (state !== 'playing') return;
           }
         }
@@ -3118,7 +3137,7 @@ function update(dt) {
         if (Math.hypot(e.x - ox, e.y - oy) < e.radius + 14) {
           const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
           if (hasSecret('sec_sw_vuln')) e.armorBreakTimer = Math.max(e.armorBreakTimer || 0, 2.5);
-          damageEnemy(e, Math.round((22 + orbLv * 10) * orbDmgMult), (e.x - player.x) / d, (e.y - player.y) / d, 14, 'orbit');
+          damageEnemy(e, Math.round((16 + orbLv * 7) * orbDmgMult), (e.x - player.x) / d, (e.y - player.y) / d, 14, 'orbit');
           e.orbitHitCd = isOrbTurbo ? 0.24 : 0.30; if (state !== 'playing') return;
           // 本宗联动【太极引重锋】：八卦剑阵每命中8次免费斩1道玄重巨剑斩！
           if (hasSecret('sec_sw_link_gs') && heavySwords.length < 6) {
@@ -3147,9 +3166,9 @@ function update(dt) {
       const cands = enemies.filter((e) => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 440);
       if (cands.length > 0) {
         const ev = !!player.evolved.thunder;
-        const strikes = ev ? 6 : (1 + Math.floor((thLv + 1) / 2));
+        const strikes = ev ? 5 : (1 + Math.floor((thLv + 1) / 2));
         const dashBoostR = player.nextThunderCrit ? 1.15 : 1;
-        const baseThDmg = ev ? 158 : (46 + thLv * 18);
+        const baseThDmg = ev ? 124 : (32 + thLv * 13);
         const baseThR = Math.round((ev ? 86 : (64 + thLv * 6)) * dashBoostR);
         const isThEcho = hasBranch('thunder', 'th_echo');
         const isThField = hasBranch('thunder', 'th_field');
@@ -3167,7 +3186,7 @@ function update(dt) {
         player.nextThunderCrit = false;
         const thunderOverMult = (player.sect === 'thunder' && player.sigState.thunderOverload > 0) ? 0.65 : 1;
         SFX.thunder(); screenShake = Math.max(screenShake, 4);
-        setSkillCooldown('thunder', Math.max(0.45, (ev ? 1.35 : (2.2 - thLv * 0.14)) * cdM * thunderOverMult));
+        setSkillCooldown('thunder', Math.max(0.50, (ev ? 1.32 : (2.06 - thLv * 0.12)) * cdM * thunderOverMult));
       } else player.timers.thunder = 0.2;
     }
   }
@@ -3180,7 +3199,7 @@ function update(dt) {
       const ev = !!player.evolved.roar;
       const bodyT2 = getBondTier('body') >= 2;
       const maxR = Math.round((ev ? 210 : (122 + roarLv * 24)) * (bodyT2 ? 1.35 : 1));
-      const roarDmg = ev ? Math.round(135 + player.maxHp * 0.14) : Math.round(34 + roarLv * 15 + player.maxHp * 0.08);
+      const roarDmg = ev ? Math.round(118 + player.maxHp * 0.12) : Math.round(22 + roarLv * 13 + player.maxHp * 0.06);
       addShockwave({ x: player.x, y: player.y, r: 16, maxR, life: ev ? 0.56 : 0.44, maxLife: ev ? 0.56 : 0.44, color: ev ? '#f43f5e' : '#fde047', style: ev ? 'super_roar' : 'roar', lv: roarLv });
       if (ev) addShockwave({ x: player.x, y: player.y, r: 6, maxR: maxR * 0.74, life: 0.42, maxLife: 0.42, color: '#fef08a', style: 'roar', lv: 5 });
       player.laughTimer = Math.max(player.laughTimer, 0.9);
@@ -3245,7 +3264,7 @@ function update(dt) {
         player.hp = Math.min(player.maxHp, player.hp + heal);
         addFloatText(player.x, player.y - 36, `+${heal}`, '#4ade80', 13);
       }
-      setSkillCooldown('roar', Math.max(1.05, (ev ? 2.1 : (3.0 - roarLv * 0.2)) * cdM));
+      setSkillCooldown('roar', Math.max(0.95, (ev ? 1.95 : (2.68 - roarLv * 0.15)) * cdM));
     }
   }
 
@@ -3270,7 +3289,7 @@ function update(dt) {
           sx: player.x, sy: player.y - 6,
           tx: fx, ty: fy, x: player.x, y: player.y - 6,
           flyT: 0, flyDur: 0.20 + i * 0.04,
-          r: fzR, life, dmg: ev ? 74 : (18 + fireLv * 8),
+          r: fzR, life, dmg: ev ? 56 : (11 + fireLv * 5),
           evolved: ev, spin: Math.random() * 6.28
         });
       }
@@ -3294,8 +3313,8 @@ function update(dt) {
         const ty = (i === 0 && t) ? t.y : player.y + Math.sin(ang) * (80 + Math.random() * 140);
         const life = ev ? 5.2 : (4.2 + venLv * 0.32);
         const vzR = Math.round((ev ? 86 : (54 + venLv * 6)) * venomRScale);
-        const vzDps = Math.round((ev ? 86 : (20 + venLv * 9)) * poisonMult);
-        const dropDmg = Math.round((ev ? 52 : (16 + venLv * 6)) * poisonMult);
+        const vzDps = Math.round((ev ? 78 : (16 + venLv * 8)) * poisonMult);
+        const dropDmg = Math.round((ev ? 46 : (12 + venLv * 5)) * poisonMult);
         if (zoneCasts.length >= 14) zoneCasts.shift();
         zoneCasts.push({
           kind: 'venom',
@@ -3338,7 +3357,7 @@ function update(dt) {
           pp.hits++;
           const stance = (player.sect === 'summon' && player.sigState.puppetStanceTimer > 0) ? player.sigState.puppetStance : '';
           const brPupMult = isHeavyPup ? 1.32 : (isShadowPup ? 0.85 : 1);
-          const pDmg = Math.round((pp.evolved ? 92 : (22 + pLv * 9)) * (stance === 'blade' ? 1.25 : 1) * brPupMult);
+          const pDmg = Math.round((pp.evolved ? 74 : (17 + pLv * 6.5)) * (stance === 'blade' ? 1.25 : 1) * brPupMult);
           damageEnemy(target, pDmg, dx / dist, dy / dist, 10, 'summon');
           if (state !== 'playing') return;
           // 宗门秘传【机巧共鸣】：傀儡攻击缩减主人全部技能 CD 0.10s（0.35s 冷却）
@@ -3454,7 +3473,7 @@ function update(dt) {
       const isBoomerang = hasBranch('greatsword', 'gs_boomerang');
       const isTriple = hasBranch('greatsword', 'gs_triple');
       const baseR = 28 + gsLv * 4;
-      const baseDmg = 42 + gsLv * 18;
+      const baseDmg = 34 + gsLv * 15;
       const baseLife = 1.55 + gsLv * 0.12;
       if (isTriple) {
         // 形态质变【天降镇岳剑】：从天降下 3 把巨剑垂直插地，砸出金色十字裂地冲击波并矗立镇压！
@@ -3506,7 +3525,7 @@ function update(dt) {
         const extraB = (hasSecret('sec_th_chain') ? 2 : 0) + (isOverload ? 3 : 0) - (isFocus ? 1 : 0);
         const decay = hasSecret('sec_th_chain') ? 0.95 : 0.92;
         const bounces = Math.max(2, 3 + cbLv + extraB);
-        const baseDmg = Math.round((34 + cbLv * 13) * (isFocus ? 1.45 : 1));
+        const baseDmg = Math.round((26 + cbLv * 11) * (isFocus ? 1.45 : 1));
         const jumpRange = Math.round((195 + cbLv * 14) * (isOverload ? 1.35 : 1));
         const stunDur = isFocus ? 0.65 : 0.28;
         let cur = first, prevX = player.x, prevY = player.y;
@@ -3586,7 +3605,7 @@ function update(dt) {
         thunderOrbs.push({
           x: player.x + Math.cos(a) * 20, y: player.y + Math.sin(a) * 20,
           vx: Math.cos(a) * orbSpd, vy: Math.sin(a) * orbSpd,
-          r: 50 + orbThLv * 6, dmg: 24 + orbThLv * 10,
+          r: 50 + orbThLv * 6, dmg: 18 + orbThLv * 8,
           gravity: isGrav, split: isSplit, lv: orbThLv,
           tick: 0.1, life: 3.6 + orbThLv * 0.3, maxLife: 3.6 + orbThLv * 0.3
         });
@@ -3615,7 +3634,7 @@ function update(dt) {
         const isVortexFl = hasBranch('fire_lotus', 'fl_vortex');
         const cnt = isTripleFl ? 3 : (flLv >= 4 ? 2 : 1);
         const baseR = 76 + flLv * 8;
-        const baseDmg = 52 + flLv * 22;
+        const baseDmg = 46 + flLv * 20;
         for (let i = 0; i < cnt; i++) {
           const tgt = (i === 0) ? best : cands[Math.floor(Math.random() * cands.length)];
           if (fireLotuses.length >= 8) fireLotuses.shift();
@@ -3639,7 +3658,7 @@ function update(dt) {
     player.timers.fire_ring -= dt;
     if (player.timers.fire_ring <= 0) {
       const maxR = 130 + frLv * 18;
-      const dmg = 32 + frLv * 13;
+      const dmg = 28 + frLv * 12;
       if (hasBranch('fire_ring', 'fr_push')) {
         // 形态质变【烈焰旋风环】：在奶蛙周身环绕飞转 3 道小型火焰龙卷风 3.2s！
         player.fireCycloneTimer = 3.2;
@@ -3673,8 +3692,8 @@ function update(dt) {
       const isAftershock = hasBranch('earth_stomp', 'stomp_aftershock');
       const isCrush = hasBranch('earth_stomp', 'stomp_crush');
       const stompR = 112 + esLv * 16;
-      const hpRatio = (0.18 + esLv * 0.04) * (isCrush ? 1.55 : 1);
-      const stompDmg = Math.round(30 + esLv * 13 + player.maxHp * hpRatio);
+      const hpRatio = (0.16 + esLv * 0.035) * (isCrush ? 1.55 : 1);
+      const stompDmg = Math.round(26 + esLv * 12 + player.maxHp * hpRatio);
       const stunDur = 0.72 + esLv * 0.08 + (hasSecret('sec_bd_stomp') ? 0.25 : 0) + (isCrush ? 0.45 : 0);
       addShockwave({ x: player.x, y: player.y, r: 12, maxR: stompR, life: isCrush ? 0.50 : 0.40, maxLife: isCrush ? 0.50 : 0.40, color: '#f59e0b', style: isCrush ? 'stomp_crush' : 'stomp', lv: esLv });
       if (isCrush) {
@@ -3741,7 +3760,7 @@ function update(dt) {
   const bellLv = player.skills.golden_bell || 0;
   if (bellLv > 0) {
     const bellMult = hasSecret('sec_bd_bell') ? 1.22 : 1;
-    player.bellMaxShield = Math.round((32 + bellLv * 13 + player.maxHp * (0.13 + bellLv * 0.03)) * bellMult);
+    player.bellMaxShield = Math.round((28 + bellLv * 12 + player.maxHp * (0.12 + bellLv * 0.03)) * bellMult);
     if (player.bellShield > 0) {
       // 形态质变【雷音反震钟】：持盾期间每 1.2s 自动向外震出一圈金色钟鸣音波！
       if (hasBranch('golden_bell', 'bell_thorns')) {
@@ -3816,8 +3835,8 @@ function update(dt) {
         const baseA = Math.atan2(target.y - player.y, target.x - player.x);
         const spread = isNeedle ? 0.05 : (isFan ? 0.42 : 0.14);
         const spd = Math.round((470 + (player.projSpdBonus || 0) * 0.7) * (isNeedle ? 1.25 : (isFan ? 0.82 : 1)));
-        const dartDmg = Math.round((20 + pdLv * 9) * (isNeedle ? 1.15 : (isFan ? 1.35 : 1)));
-        const dartDps = Math.round((18 + pdLv * 7) * (isNeedle ? 1.20 : 1.15));
+        const dartDmg = Math.round((16 + pdLv * 7) * (isNeedle ? 1.15 : (isFan ? 1.35 : 1)));
+        const dartDps = Math.round((15 + pdLv * 6) * (isNeedle ? 1.20 : 1.15));
         const dartPierce = isFan ? 8 : (1 + Math.floor(pdLv / 2) + (isNeedle ? 3 : 0));
         for (let i = 0; i < cnt; i++) {
           const a = baseA + (i - (cnt - 1) / 2) * spread;
@@ -3852,8 +3871,8 @@ function update(dt) {
             target: null, biteCd: 0.2, bites: 0, anim: Math.random() * 6.28,
             branch: isTwin ? 'gu_twin' : (isBurstGu ? 'gu_burst' : ''), lv: sgLv,
             life: 14 + sgLv * 2,
-            dps: Math.round((24 + sgLv * 10) * (isTwin ? 0.85 : 1)),
-            dmg: Math.round((26 + sgLv * 11) * (isTwin ? 0.78 : 1))
+            dps: Math.round((19 + sgLv * 8) * (isTwin ? 0.85 : 1)),
+            dmg: Math.round((20 + sgLv * 9) * (isTwin ? 0.78 : 1))
           });
         }
         setSkillCooldown('soul_gu', Math.max(1.2, (2.6 - sgLv * 0.2) * cdM));
@@ -3875,7 +3894,7 @@ function update(dt) {
         x: player.x + Math.cos(a) * 44, y: player.y + Math.sin(a) * 44,
         life: lifeDur, maxLife: lifeDur, lv: ctLv, recoil: 0,
         shootCd: 0.25, fireRate: Math.max(0.24, (0.72 - ctLv * 0.08) * rateMult),
-        dmg: 25 + ctLv * 10, pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0
+        dmg: 19 + ctLv * 8, pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0
       });
       SFX.hit();
       setSkillCooldown('crossbow_turret', Math.max(3.5, (6.8 - ctLv * 0.55) * cdM));
@@ -3898,7 +3917,7 @@ function update(dt) {
           x: player.x + Math.cos(a) * 26, y: player.y + Math.sin(a) * 26,
           spd: 245 + bpLv * 18,
           r: Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1) * (isMega ? 1.40 : 1)),
-          dmg: Math.round((54 + bpLv * 21) * (isSwarm ? 0.75 : (isMega ? 1.45 : 1))),
+          dmg: Math.round((44 + bpLv * 18) * (isSwarm ? 0.75 : (isMega ? 1.45 : 1))),
           stunCore: isCore, megaFire: isMega, swarm: isSwarm, lv: bpLv,
           life: 4.5, anim: Math.random() * 6.28, facing: 1
         });
@@ -3911,12 +3930,12 @@ function update(dt) {
   const d = getDiff();
   if (scene === 'world') {
     const isEndless = !!(player && player.endlessMode);
-    if (elapsed >= nextWorldBossTime) { spawnWorldEnemy(true); nextWorldBossTime += isEndless ? 45 : 60; }
+    if (elapsed >= nextWorldBossTime) { spawnWorldEnemy(true); nextWorldBossTime += isEndless ? 50 : 72; }
     if (elapsed >= nextWaveRingTime) { spawnEncircleWave(); nextWaveRingTime += isEndless ? 32 : 42; }
 
-    const endlessRateMult = isEndless ? (1 + Math.min(0.65, Math.max(0, elapsed - (player.endlessStartElapsed || 0)) / 240)) : 1;
-    const baseRate = 1.6 + (11.5 - 1.6) * (1 - Math.exp(-elapsed / 160));
-    const targetRate = baseRate * d.density * (1 + tribulationsPassed * 0.08) * endlessRateMult;
+    const endlessRateMult = isEndless ? (1 + Math.min(0.75, Math.max(0, elapsed - (player.endlessStartElapsed || 0)) / 210)) : 1;
+    const baseRate = 1.65 + (11.8 - 1.65) * (1 - Math.exp(-elapsed / 185));
+    const targetRate = baseRate * d.density * (1 + tribulationsPassed * 0.07) * endlessRateMult;
     const softCap = 28 + (d.maxEnemies - 28) * (1 - Math.exp(-elapsed / 150));
     const crowdRatio = enemies.length / Math.max(1, softCap);
     const damp = crowdRatio >= 1 ? 0 : Math.max(0.15, 1 - Math.pow(crowdRatio, 2.2) * 0.85);
@@ -4695,7 +4714,7 @@ function update(dt) {
           const burnThresh = hasSecret('sec_fi_burn') ? 3 : 4;
           if ((fireT2 || f.evolved) && e.burnStacks >= burnThresh && !e.dead) {
             e.burnStacks = 0;
-            const pctFlat = Math.min(e.isBoss ? Math.round(e.maxHp * 0.045) : Math.round(e.maxHp * 0.18), e.isBoss ? 1200 : 650);
+            const pctFlat = Math.min(e.isBoss ? Math.round(e.maxHp * 0.025) : Math.round(e.maxHp * 0.14), e.isBoss ? 4200 : 2400);
             addShockwave({ x: e.x, y: e.y, r: 8, maxR: 50, life: 0.22, maxLife: 0.22, color: '#f97316', subtle: true });
             addFloatText(e.x, e.y - e.radius - 16, '业火引爆!', '#fb923c', 12);
             damageEnemy(e, 26, 0, 0, 0, 'fire', pctFlat); if (state !== 'playing') return;
@@ -4782,7 +4801,7 @@ function update(dt) {
       if (e.poisonTick <= 0) {
         e.poisonTick = hasSecret('sec_po_tick') ? 0.40 : 0.50;
         const baseDot = Math.round((e.poisonDps || 12) * 0.5);
-        const pctDotFlat = poisonT3 ? Math.min(e.isBoss ? 480 : 280, Math.round(e.maxHp * (e.isBoss ? 0.0055 : 0.0075))) : 0;
+        const pctDotFlat = poisonT3 ? Math.min(e.isBoss ? 1600 : 750, Math.round(e.maxHp * (e.isBoss ? 0.005 : 0.008))) : 0;
         damageEnemy(e, baseDot, 0, 0, 0, 'poison', pctDotFlat);
         if (state !== 'playing') return;
         if (e.dead) { enemies.splice(i, 1); continue; }
@@ -5007,7 +5026,7 @@ function update(dt) {
       player.xp += g.xp * player.xpMult; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
       if (player.xp >= player.xpNeed) {
         player.xp -= player.xpNeed; player.lv++;
-        player.xpNeed = Math.round(16 + player.lv * 10 + Math.pow(player.lv, 1.48) * 1.65);
+        player.xpNeed = Math.round(14 + player.lv * 14 + Math.pow(player.lv, 2.02) * 1.72);
         updateHUD();
         const nextTier = REALM_TIERS[player.realmIdx];
         if (scene === 'world' && nextTier && player.lv >= nextTier.triggerLv && !tribReadyTier) {

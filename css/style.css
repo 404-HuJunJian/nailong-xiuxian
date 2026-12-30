@@ -1,5 +1,5 @@
 /* ============================================================================
- * 奶蛙修仙传 v4 · 双道孔合道 - 全局界面与构筑卡片样式表
+ * 奶蛙修仙传 v4.2.0 · 双道孔合道 - 全局界面与构筑卡片样式表
  * ============================================================================ */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,6 +32,25 @@ html, body {
 
 .title-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .title-badge { font-weight: 800; font-size: 14px; color: #fef08a; }
+.ver-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.50);
+  color: #fde047;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+}
+.ver-pill.start-ver-pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  margin-left: 4px;
+}
 
 .realm-pill {
   padding: 2px 10px;

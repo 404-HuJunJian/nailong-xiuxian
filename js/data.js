@@ -3,6 +3,7 @@
 // 距离单位统一约定：1 米 = 20 像素 (PIXEL_PER_METER = 20)
 // ============================================================================
 
+const GAME_VERSION = 'v4.2.0';
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);
@@ -92,22 +93,22 @@ function hasDualTriggerSkills(dualKey) {
   return syn.req.every((group) => group.some((id) => (player.skills[id] || 0) >= 1));
 }
 
-// 4. Three Difficulty Tiers
+// 4. Three Difficulty Tiers (标准档 1.0x 基准对齐 12 分钟六劫成长模型，三档梯度分明)
 const DIFFICULTIES = {
   casual: {
     id: 'casual', name: '炼气休闲', desc: '怪潮缓和 · 初始血量+20% · 渡劫友好',
-    density: 0.75, hpMult: 0.72, dmgMult: 0.70, maxEnemies: 110,
-    tribMult: 0.72, lightningDelayAdd: 0.20, playerHpMult: 1.20, invulnTime: 1.0
+    density: 0.78, hpMult: 0.74, dmgMult: 0.70, maxEnemies: 115,
+    tribMult: 0.74, lightningDelayAdd: 0.20, playerHpMult: 1.20, invulnTime: 0.85
   },
   normal: {
-    id: 'normal', name: '筑基修仙', desc: '标准肉鸽节奏 · 后期渡劫Boss极具挑战',
-    density: 1.0, hpMult: 0.90, dmgMult: 0.88, maxEnemies: 135,
-    tribMult: 0.90, lightningDelayAdd: 0.08, playerHpMult: 1.0, invulnTime: 0.85
+    id: 'normal', name: '筑基修仙', desc: '标准肉鸽挑战 · 走位博弈与构筑检验并重',
+    density: 1.00, hpMult: 1.00, dmgMult: 1.00, maxEnemies: 140,
+    tribMult: 1.00, lightningDelayAdd: 0.06, playerHpMult: 1.00, invulnTime: 0.62
   },
   hell: {
-    id: 'hell', name: '九霄渡劫', desc: '高密妖潮 · 强力妖兽 · 极限九死一生天劫',
-    density: 1.15, hpMult: 1.05, dmgMult: 1.05, maxEnemies: 155,
-    tribMult: 1.08, lightningDelayAdd: 0.0, playerHpMult: 1.0, invulnTime: 0.70
+    id: 'hell', name: '九霄渡劫', desc: '高密凶兽 · 紧凑无敌帧 · 九死一生极限天劫',
+    density: 1.20, hpMult: 1.28, dmgMult: 1.26, maxEnemies: 165,
+    tribMult: 1.26, lightningDelayAdd: 0.0, playerHpMult: 0.95, invulnTime: 0.46
   }
 };
 
@@ -167,12 +168,12 @@ const ROOTS = {
       <path d="M20.5 15.5h7l-3.5 5.2-3.5-5.2zM20 33.5h8l-4-5.5-4 5.5z" fill="#38bdf8"/>
     </svg>`,
     stats: (t) => [
-      ['法宝&功法冷却', `-${Math.round(4 * t.mult)}%`],
+      ['法宝&功法冷却', `-${Math.round(3.5 * t.mult)}%`],
       ['弹道速度', `+${+(14 * t.mult / 20).toFixed(1)}米/秒`],
     ],
     apply: (t) => {
-      const cdPct = Math.round(4 * t.mult) / 100;
-      player.cdMult = Math.max(0.42, player.cdMult * (1 - cdPct));
+      const cdPct = Math.round(3.5 * t.mult) / 100;
+      player.cdMult = Math.max(0.50, player.cdMult * (1 - cdPct));
       player.projSpdBonus = Math.min(220, (player.projSpdBonus || 0) + Math.round(14 * t.mult));
     }
   },
@@ -184,14 +185,14 @@ const ROOTS = {
       <path d="M21 29c4-6 10-11 17-14" stroke="#ccfbf1" stroke-width="2" stroke-linecap="round"/>
     </svg>`,
     stats: (t) => [
-      ['移动速度', `+${Math.round(5 * t.mult)}%`],
-      ['冲刺冷却', `-${Math.round(5 * t.mult)}%`],
+      ['移动速度', `+${Math.round(4.5 * t.mult)}%`],
+      ['冲刺冷却', `-${Math.round(4.5 * t.mult)}%`],
     ],
     apply: (t) => {
-      const mvPct = Math.round(5 * t.mult) / 100;
-      const dashPct = Math.round(5 * t.mult) / 100;
-      player.baseSpeed = Math.min(390, Math.round(player.baseSpeed * (1 + mvPct)));
-      player.dashCdMult = Math.max(0.45, (player.dashCdMult || 1) * (1 - dashPct));
+      const mvPct = Math.round(4.5 * t.mult) / 100;
+      const dashPct = Math.round(4.5 * t.mult) / 100;
+      player.baseSpeed = Math.min(370, Math.round(player.baseSpeed * (1 + mvPct)));
+      player.dashCdMult = Math.max(0.50, (player.dashCdMult || 1) * (1 - dashPct));
     }
   },
   shafa: {
@@ -203,12 +204,12 @@ const ROOTS = {
       <path d="M11 31l6 6M37 31l-6 6" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
     </svg>`,
     stats: (t) => [
-      ['全技能伤害', `+${Math.round(11 * t.mult)}%`],
-      ['暴击率', `+${+(3.5 * t.mult).toFixed(1)}%`],
+      ['全技能伤害', `+${Math.round(8 * t.mult)}%`],
+      ['暴击率', `+${+(2.5 * t.mult).toFixed(1)}%`],
     ],
     apply: (t) => {
-      player.dmgMult += Math.round(11 * t.mult) / 100;
-      player.critChance = Math.min(0.85, player.critChance + (3.5 * t.mult) / 100);
+      player.dmgMult += Math.round(8 * t.mult) / 100;
+      player.critChance = Math.min(0.80, player.critChance + (2.5 * t.mult) / 100);
     }
   },
   changsheng: {
@@ -219,15 +220,15 @@ const ROOTS = {
       <path d="M19 10c1.5-3 4.5-4.5 5-4.5s3.5 1.5 5 4.5" stroke="#86efac" stroke-width="2" stroke-linecap="round"/>
     </svg>`,
     stats: (t) => [
-      ['最大气血', `+${Math.round(24 * t.mult)}`],
-      ['每秒回血', `+${+(0.45 * t.mult).toFixed(2)}`],
-      ['立即回复', '+25%血'],
+      ['最大气血', `+${Math.round(18 * t.mult)}`],
+      ['每秒回血', `+${+(0.35 * t.mult).toFixed(2)}`],
+      ['立即回复', '+18%血'],
     ],
     apply: (t) => {
-      const hpAdd = Math.round(24 * t.mult);
+      const hpAdd = Math.round(18 * t.mult);
       player.maxHp += hpAdd;
-      player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.25));
-      player.regen += +(0.45 * t.mult).toFixed(2);
+      player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.18));
+      player.regen += +(0.35 * t.mult).toFixed(2);
     }
   },
   juling: {
@@ -242,13 +243,13 @@ const ROOTS = {
       <circle cx="36" cy="36" r="2.6" fill="#d8b4fe"/>
     </svg>`,
     stats: (t) => [
-      ['灵珠拾取范围', `+${Math.round(15 * t.mult)}%`],
-      ['修为获取', `+${Math.round(8 * t.mult)}%`],
+      ['灵珠拾取范围', `+${Math.round(14 * t.mult)}%`],
+      ['修为获取', `+${Math.round(6 * t.mult)}%`],
     ],
     apply: (t) => {
-      const rngPct = Math.round(15 * t.mult) / 100;
-      player.pickupRange = Math.min(360, Math.round(player.pickupRange * (1 + rngPct)));
-      player.xpMult += Math.round(8 * t.mult) / 100;
+      const rngPct = Math.round(14 * t.mult) / 100;
+      player.pickupRange = Math.min(340, Math.round(player.pickupRange * (1 + rngPct)));
+      player.xpMult = Math.min(1.75, player.xpMult + Math.round(6 * t.mult) / 100);
     }
   },
   hudao: {
@@ -259,10 +260,10 @@ const ROOTS = {
       <circle cx="24" cy="22" r="3.4" fill="#fde047"/>
     </svg>`,
     stats: (t) => [
-      ['受击减伤', `+${+(3 * t.mult).toFixed(1)}%`],
+      ['受击减伤', `+${+(2.5 * t.mult).toFixed(1)}%`],
     ],
     apply: (t) => {
-      player.rootDr = Math.min(0.36, (player.rootDr || 0) + (3 * t.mult) / 100);
+      player.rootDr = Math.min(0.30, (player.rootDr || 0) + (2.5 * t.mult) / 100);
     }
   },
   qiyun: {
@@ -291,91 +292,91 @@ const SKILLS = {
   // ⚔️ 青莲剑宗
   sword: {
     id: 'sword', name: '青霜御剑术', icon: '🗡️', kind: '法宝', sect: 'sword', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '诛仙剑阵', evolveDesc: '赤金诛仙巨剑 6 把扇形齐射（单剑伤 98），穿透 +4，暴击分裂追踪剑气！',
-    desc: (lv) => lv === 0 ? '自动锁定近敌发射青霜飞剑（伤 35 · 穿透 1）。' : `单剑伤害 ${24 + lv * 11}→${35 + lv * 11}，冷却 -0.05s，齐射与穿透同步增强（Lv.${lv + 1}）。`
+    evolveName: '诛仙剑阵', evolveDesc: '赤金诛仙巨剑 6 把扇形齐射（单剑伤 72），穿透 +4，暴击分裂追踪剑气！',
+    desc: (lv) => lv === 0 ? '自动锁定近敌发射青霜飞剑（伤 24 · 穿透 1）。' : `单剑伤害 ${17 + lv * 7}→${24 + lv * 7}，冷却 -0.04s，齐射与穿透同步增强（Lv.${lv + 1}）。`
   },
   orbit: {
     id: 'orbit', name: '八卦太极剑阵', icon: '☯️', kind: '功法', sect: 'sword', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '召唤 2 把灵剑在周身 3.8米 环绕高速割草并击退妖兽（单剑伤 32）。' : `环绕剑数 ${1 + lv}→${2 + lv} 把，单剑伤害 ${22 + lv * 10}→${32 + lv * 10}，环绕半径 +0.35米（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '召唤 2 把灵剑在周身 3.8米 环绕高速割草并击退妖兽（单剑伤 23）。' : `环绕剑数 ${1 + lv}→${2 + lv} 把，单剑伤害 ${16 + lv * 7}→${23 + lv * 7}，环绕半径 +0.35米（Lv.${lv + 1}）。`
   },
   greatsword: {
     id: 'greatsword', name: '玄重巨剑斩', icon: '⚔️', kind: '功法', sect: 'sword', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '朝近敌推出玄重巨剑，沿途碾压穿透并强力击退（伤 60）。' : `碾压伤害 ${42 + lv * 18}→${60 + lv * 18}，剑宽 +0.4米，冷却 -0.18s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '朝近敌推出玄重巨剑，沿途碾压穿透并强力击退（伤 49）。' : `碾压伤害 ${34 + lv * 15}→${49 + lv * 15}，剑宽 +0.4米，冷却 -0.22s（Lv.${lv + 1}）。`
   },
 
   // ⚡ 九霄雷殿
   thunder: {
     id: 'thunder', name: '九霄神雷引', icon: '⚡', kind: '法宝', sect: 'thunder', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '九天应元雷劫', evolveDesc: '紫金神罚天雷 6 道齐轰（单雷伤 158），范围 4.3米 雷暴 + 3 段连锁闪电链！',
-    desc: (lv) => lv === 0 ? '引动紫金天雷轰击附近妖兽，3.5米 范围雷伤 64 并短暂麻痹。' : `单雷伤害 ${46 + lv * 18}→${64 + lv * 18}，雷暴范围 +0.3米，冷却 -0.14s（Lv.${lv + 1}）。`
+    evolveName: '九天应元雷劫', evolveDesc: '紫金神罚天雷 5 道齐轰（单雷伤 124），范围 4.3米 雷暴 + 3 段连锁闪电链！',
+    desc: (lv) => lv === 0 ? '引动紫金天雷轰击附近妖兽，3.5米 范围雷伤 45 并短暂麻痹。' : `单雷伤害 ${32 + lv * 13}→${45 + lv * 13}，雷暴范围 +0.3米，冷却 -0.12s（Lv.${lv + 1}）。`
   },
   chain_bolt: {
     id: 'chain_bolt', name: '奔雷电弧链', icon: '🌩️', kind: '功法', sect: 'thunder', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '释放弹射 4 次的紫电连锁弧光，跳跃麻痹怪群（初伤 47）。' : `弹射次数 ${3 + lv}→${4 + lv} 次，单段伤害 ${34 + lv * 13}→${47 + lv * 13}，弹射距离 +0.7米（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '释放弹射 4 次的紫电连锁弧光，跳跃麻痹怪群（初伤 37）。' : `弹射次数 ${3 + lv}→${4 + lv} 次，单段伤害 ${26 + lv * 11}→${37 + lv * 11}，弹射距离 +0.7米（Lv.${lv + 1}）。`
   },
   thunder_orb: {
     id: 'thunder_orb', name: '紫霄雷球', icon: '🔮', kind: '功法', sect: 'thunder', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '朝敌群推进 2.8米 球形闪电，周期电击并麻痹周围妖兽（跳伤 34）。' : `电击伤害 ${24 + lv * 10}→${34 + lv * 10}，电域半径 +0.3米，Lv.4+ 双球齐发（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '朝敌群推进 2.8米 球形闪电，周期电击并麻痹周围妖兽（跳伤 26）。' : `电击伤害 ${18 + lv * 8}→${26 + lv * 8}，电域半径 +0.3米，Lv.4+ 双球齐发（Lv.${lv + 1}）。`
   },
 
   // 🔥 丹鼎宗
   fire: {
     id: 'fire', name: '三昧丹火阵', icon: '🔥', kind: '法宝', sect: 'fire', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '红莲业火海', evolveDesc: '抛洒 3 片超大十二品红莲火海（半径 3.8米 · 跳伤 74），高频触发百分比业火爆！',
-    desc: (lv) => lv === 0 ? '朝妖兽抛洒三昧真火形成 2.7米 灼烧火阵，持续融化妖兽（跳伤 26）。' : `灼烧跳伤 ${18 + lv * 8}→${26 + lv * 8}，火阵半径 +0.3米，持续 +0.4s（Lv.${lv + 1}）。`
+    evolveName: '红莲业火海', evolveDesc: '抛洒 3 片超大十二品红莲火海（半径 3.8米 · 跳伤 56），高频触发百分比业火爆！',
+    desc: (lv) => lv === 0 ? '朝妖兽抛洒三昧真火形成 2.7米 灼烧火阵，持续融化妖兽（跳伤 16）。' : `灼烧跳伤 ${11 + lv * 5}→${16 + lv * 5}，火阵半径 +0.3米，持续 +0.35s（Lv.${lv + 1}）。`
   },
   fire_lotus: {
     id: 'fire_lotus', name: '爆炎火莲', icon: '🏵️', kind: '功法', sect: 'fire', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '朝怪群抛投爆炎火莲，蓄力后 4.2米 范围炸裂（伤 74）并叠 2 层灼烧。' : `爆炸伤害 ${52 + lv * 22}→${74 + lv * 22}，爆炸范围 +0.4米，冷却 -0.24s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '朝怪群抛投爆炎火莲，蓄力后 4.2米 范围炸裂（伤 66）并叠 2 层灼烧。' : `爆炸伤害 ${46 + lv * 20}→${66 + lv * 20}，爆炸范围 +0.4米，冷却 -0.24s（Lv.${lv + 1}）。`
   },
   fire_ring: {
     id: 'fire_ring', name: '离火流炎环', icon: '⭕', kind: '功法', sect: 'fire', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '以自身为中心扩散 7.4米 烈焰环，击退妖兽并挂灼烧（伤 45）。' : `炎环伤害 ${32 + lv * 13}→${45 + lv * 13}，扩散范围 +0.9米，冷却 -0.22s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '以自身为中心扩散 7.4米 烈焰环，击退妖兽并挂灼烧（伤 40）。' : `炎环伤害 ${28 + lv * 12}→${40 + lv * 12}，扩散范围 +0.9米，冷却 -0.22s（Lv.${lv + 1}）。`
   },
 
   // 🐸 笑蛙圣体
   roar: {
     id: 'roar', name: '奶蛙狮子吼', icon: '📢', kind: '法宝', sect: 'body', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '太古蛙鸣·震碎虚空', evolveDesc: '太古蛙尊法相咆哮释放 10.5米 裂空音爆（伤 135+14%最大气血），震碎全部敌弹并回血 6%！',
-    desc: (lv) => lv === 0 ? '释放 7.3米 金色声波气浪，震退妖兽（伤 49+8%气血）并清除近身弹幕。' : `声波伤害 ${34 + lv * 15}→${49 + lv * 15}（+8%气血），声波范围 +1.2米，冷却 -0.20s（Lv.${lv + 1}）。`
+    evolveName: '太古蛙鸣·震碎虚空', evolveDesc: '太古蛙尊法相咆哮释放 10.5米 裂空音爆（伤 118+12%最大气血），震碎全部敌弹并回血 6%！',
+    desc: (lv) => lv === 0 ? '释放 7.3米 金色声波气浪，震退妖兽（伤 35+6%气血）并清除近身弹幕。' : `声波伤害 ${22 + lv * 13}→${35 + lv * 13}（+6%气血），声波范围 +1.2米，冷却 -0.15s（Lv.${lv + 1}）。`
   },
   earth_stomp: {
     id: 'earth_stomp', name: '震地重踏', icon: '🦶', kind: '功法', sect: 'body', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '纵身重踏震裂 6.4米 大地，造成 43 + 22% 最大气血伤害并眩晕 0.8s。' : `基础伤 ${30 + lv * 13}→${43 + lv * 13}，气血加成 ${18 + lv * 4}%→${22 + lv * 4}%，震裂范围 +0.8米（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '纵身重踏震裂 6.4米 大地，造成 38 + 20% 最大气血伤害并眩晕 0.8s。' : `基础伤 ${26 + lv * 12}→${38 + lv * 12}，气血加成 ${Math.round(16 + lv * 3.5)}%→${Math.round(19.5 + lv * 3.5)}%，震裂范围 +0.8米（Lv.${lv + 1}）。`
   },
   golden_bell: {
     id: 'golden_bell', name: '金钟护体罡', icon: '🔔', kind: '功法', sect: 'body', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '生成 45 + 16% 最大气血的金钟护盾吸收敌弹，破盾镇落金钟反震清弹！' : `基础盾 ${32 + lv * 13}→${45 + lv * 13}，血量盾比 ${13 + lv * 3}%→${16 + lv * 3}%，冷却 -1.1s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '生成 40 + 15% 最大气血的金钟护盾吸收敌弹，破盾镇落金钟反震清弹！' : `基础盾 ${28 + lv * 12}→${40 + lv * 12}，血量盾比 ${12 + lv * 3}%→${15 + lv * 3}%，冷却 -1.1s（Lv.${lv + 1}）。`
   },
 
   // ☠️ 五毒幽谷
   venom: {
     id: 'venom', name: '万毒噬魂阵', icon: '☠️', kind: '法宝', sect: 'poison', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '幽冥万蛊天幕', evolveDesc: '3 片 4.3米 幽冥游蛊大阵覆盖全场，落地爆毒 52 + 每秒 86 高额毒伤并传染！',
-    desc: (lv) => lv === 0 ? '投掷毒葫芦爆开 3.0米 毒雾（落地伤 22 · 秒毒 29），持续挂毒削弱敌人。' : `剧毒秒伤 ${20 + lv * 9}→${29 + lv * 9}，毒阵半径 +0.3米，持续 +0.35s（Lv.${lv + 1}）。`
+    evolveName: '幽冥万蛊天幕', evolveDesc: '3 片 4.3米 幽冥游蛊大阵覆盖全场，落地爆毒 46 + 每秒 78 高额毒伤并传染！',
+    desc: (lv) => lv === 0 ? '投掷毒葫芦爆开 3.0米 毒雾（落地伤 17 · 秒毒 24），持续挂毒削弱敌人。' : `剧毒秒伤 ${16 + lv * 8}→${24 + lv * 8}，毒阵半径 +0.3米，持续 +0.32s（Lv.${lv + 1}）。`
   },
   poison_dart: {
     id: 'poison_dart', name: '蚀骨毒镖', icon: '🎯', kind: '功法', sect: 'poison', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '扇形齐射 3 枚穿透翠绿毒针（单伤 29 · 秒毒 25），命中减速。' : `毒针数量 ${2 + lv}→${3 + lv} 枚，单针伤 ${20 + lv * 9}→${29 + lv * 9}，秒毒 +7（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '扇形齐射 3 枚穿透翠绿毒针（单伤 23 · 秒毒 21），命中减速。' : `毒针数量 ${2 + lv}→${3 + lv} 枚，单针伤 ${16 + lv * 7}→${23 + lv * 7}，秒毒 +6（Lv.${lv + 1}）。`
   },
   soul_gu: {
     id: 'soul_gu', name: '噬魂毒蛊', icon: '🪲', kind: '功法', sect: 'poison', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '释放追踪残血怪的噬魂毒蛊持续啃咬挂毒（咬伤 37 · 秒毒 34）。' : `啃咬伤害 ${26 + lv * 11}→${37 + lv * 11}，剧毒秒伤 ${24 + lv * 10}→${34 + lv * 10}，持续 +2s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '释放追踪残血怪的噬魂毒蛊持续啃咬挂毒（咬伤 29 · 秒毒 27）。' : `啃咬伤害 ${20 + lv * 9}→${29 + lv * 9}，剧毒秒伤 ${19 + lv * 8}→${27 + lv * 8}，持续 +2s（Lv.${lv + 1}）。`
   },
 
   // 🤖 天机傀儡阁
   puppet: {
     id: 'puppet', name: '青铜剑傀', icon: '🤖', kind: '法宝', sect: 'summon', isStarter: true, maxLv: 5, rarity: 'spirit',
-    evolveName: '十二金人战阵', evolveDesc: '额外 +3 尊金甲巨神兵持方天戟横扫（单戟伤 92 · 2.8米半月溅射），并护主挡弹！',
-    desc: (lv) => lv === 0 ? '召唤 2 只自主索敌冲锋的青铜剑傀助战（单次斩击 31 伤）。' : `剑傀数量 ${1 + lv}→${2 + lv} 只，单次斩击伤害 ${22 + lv * 9}→${31 + lv * 9}（Lv.${lv + 1}）。`
+    evolveName: '十二金人战阵', evolveDesc: '额外 +3 尊金甲巨神兵持方天戟横扫（单戟伤 74 · 2.8米半月溅射），并护主挡弹！',
+    desc: (lv) => lv === 0 ? '召唤 2 只自主索敌冲锋的青铜剑傀助战（单次斩击 24 伤）。' : `剑傀数量 ${1 + lv}→${2 + lv} 只，单次斩击伤害 ${Math.round(17 + lv * 6.5)}→${Math.round(23.5 + lv * 6.5)}（Lv.${lv + 1}）。`
   },
   crossbow_turret: {
     id: 'crossbow_turret', name: '机关连弩台', icon: '🏹', kind: '功法', sect: 'summon', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '原地部署持续 15s 的机关连弩炮台，高频点射 18米 内妖兽（单箭 35）。' : `单箭伤害 ${25 + lv * 10}→${35 + lv * 10}，射速间隔 -0.08s，持续 +2s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '原地部署持续 15s 的机关连弩炮台，高频点射 18米 内妖兽（单箭 27）。' : `单箭伤害 ${19 + lv * 8}→${27 + lv * 8}，射速间隔 -0.08s，持续 +2s（Lv.${lv + 1}）。`
   },
   bomb_puppet: {
     id: 'bomb_puppet', name: '自爆灵傀', icon: '💣', kind: '功法', sect: 'summon', maxLv: 5, rarity: 'spirit',
-    desc: (lv) => lv === 0 ? '派出冲向怪群引爆的赤铜灵傀，3.6米 范围炸裂重伤 75 并击退。' : `爆炸伤害 ${54 + lv * 21}→${75 + lv * 21}，爆炸半径 +0.35米，冷却 -0.28s（Lv.${lv + 1}）。`
+    desc: (lv) => lv === 0 ? '派出冲向怪群引爆的赤铜灵傀，3.6米 范围炸裂重伤 62 并击退。' : `爆炸伤害 ${44 + lv * 18}→${62 + lv * 18}，爆炸半径 +0.35米，冷却 -0.28s（Lv.${lv + 1}）。`
   }
 };
 // 6a. 24 Custom High-Clarity Vector SVG Icons (18 宗门法宝/功法 + 6 仙器超武 + 冲刺图标)

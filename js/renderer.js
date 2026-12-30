@@ -1669,18 +1669,6 @@ function render() {
     ctx.beginPath(); ctx.arc(heroSX, heroSY, 24, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]); ctx.restore();
   }
-  // Compact Under-Hero Micro HP Bar (shows whenever HP < 75% so eyes stay on center arena!)
-  const hpPct = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
-  if (hpPct < 0.75) {
-    const bw = 40, bh = 5, bx = heroSX - bw / 2, by = heroSY + 23;
-    ctx.save();
-    ctx.fillStyle = 'rgba(7, 11, 20, 0.88)';
-    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-    const lowCrit = hpPct <= 0.30;
-    ctx.fillStyle = lowCrit ? (Math.floor(elapsed * 10) % 2 === 0 ? '#ff2e3b' : '#fda4af') : (hpPct < 0.50 ? '#fb923c' : '#4ade80');
-    ctx.fillRect(bx, by, bw * hpPct, bh);
-    ctx.restore();
-  }
   // Sculpted Translucent Golden Ancient Bell Dome (金钟护体罡三形态：基础古铜钟 / 雷音反震梵杵钟 / 万钧镇魂赤金盘龙巨钟)
   if (player.bellShield > 0) {
     const pulse = 0.86 + Math.sin(elapsed * 7) * 0.14;
@@ -2491,6 +2479,86 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
+
+  // Always-On Under-Nailong HP (+ Shield) Bar (PC & 移动端全程常驻显示在奶龙脚下前景层，不被金钟/技能/弹幕遮挡！)
+  if (player && state !== 'start') {
+    const hpPct = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
+    const trailPct = Math.max(hpPct, Math.min(1, player.hpBarTrail ?? hpPct));
+    const shieldPct = player.bellShield > 0
+      ? Math.max(0, Math.min(1, player.bellShield / Math.max(1, player.bellMaxShield || player.maxHp * 0.3)))
+      : 0;
+    const isDesktop = viewW >= 720;
+    const bw = isDesktop ? 54 : 46;
+    const bh = isDesktop ? 6.5 : 5.5;
+    const bx = heroSX - bw * 0.5;
+    const by = heroSY + 27;
+    const lowCrit = hpPct <= 0.30;
+    const rCap = bh * 0.5;
+
+    ctx.save();
+    // Dark obsidian capsule backing + crisp contrast border
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.90)';
+    ctx.strokeStyle = lowCrit
+      ? (Math.floor(elapsed * 10) % 2 === 0 ? '#ff2e3b' : 'rgba(253, 164, 175, 0.92)')
+      : (shieldPct > 0 ? 'rgba(253, 224, 71, 0.88)' : 'rgba(148, 163, 184, 0.55)');
+    ctx.lineWidth = lowCrit || shieldPct > 0 ? 1.6 : 1.2;
+    ctx.beginPath();
+    ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, bh + 3, rCap + 1.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Clip inner track to capsule
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, rCap);
+    ctx.clip();
+
+    // Delayed white-amber hit-loss trail
+    if (trailPct > hpPct + 0.005) {
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+      ctx.fillRect(bx, by, bw * trailPct, bh);
+    }
+
+    // Current HP fill gradient (Emerald -> Amber -> Pulsing Crimson)
+    if (hpPct > 0) {
+      const hg = ctx.createLinearGradient(bx, by, bx + bw, by);
+      if (lowCrit) {
+        const hot = Math.floor(elapsed * 10) % 2 === 0;
+        hg.addColorStop(0, hot ? '#ef4444' : '#fb7185');
+        hg.addColorStop(1, hot ? '#ff2e3b' : '#fda4af');
+      } else if (hpPct < 0.55) {
+        hg.addColorStop(0, '#f59e0b');
+        hg.addColorStop(1, '#fde047');
+      } else {
+        hg.addColorStop(0, '#16a34a');
+        hg.addColorStop(1, '#4ade80');
+      }
+      ctx.fillStyle = hg;
+      ctx.fillRect(bx, by, Math.max(2, bw * hpPct), bh);
+
+      // Subtle top gloss strip for crisp readability
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(bx, by, bw * hpPct, bh * 0.36);
+    }
+
+    // 25% / 50% / 75% subtle tick marks
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.55)';
+    for (let q = 1; q <= 3; q++) {
+      ctx.fillRect(bx + (bw * q) / 4 - 0.5, by, 1, bh * 0.65);
+    }
+    ctx.restore();
+
+    // Golden Bell Shield sub-bar right beneath HP track when active
+    if (shieldPct > 0) {
+      const sy2 = by + bh + 2.5;
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+      ctx.fillRect(bx, sy2 - 0.5, bw, 3.2);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx, sy2, Math.max(2, bw * shieldPct), 2.2);
+    }
+    ctx.restore();
+  }
+
   for (const f of floatTexts) {
     ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
     ctx.font = `900 ${f.size}px ui-monospace, sans-serif`; ctx.textAlign = 'center';
