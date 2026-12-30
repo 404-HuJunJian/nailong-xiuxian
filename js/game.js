@@ -108,6 +108,10 @@ const btnResume = document.getElementById('btnResume');
 const btnRetry = document.getElementById('btnRetry');
 const btnDash = document.getElementById('btnDash');
 const btnTriggerTrib = document.getElementById('btnTriggerTrib');
+const wrathHudBar = document.getElementById('wrathHudBar');
+const wrathHudTitle = document.getElementById('wrathHudTitle');
+const wrathHudMeta = document.getElementById('wrathHudMeta');
+const wrathHudFill = document.getElementById('wrathHudFill');
 
 
 let selectedSect = GameStorage.getSelectedSect(SECTS, 'sword');
@@ -240,6 +244,11 @@ let spawnBudget = 0, currentLevelUpChoices = [], levelUpOpenedAt = 0, ascensionO
 let worldSnapshot = null, pendingTribTier = null, tribReadyTier = null;
 let tribArenaRadius = 320, tribLightningTimer = 0, tribMinionTimer = 0, tribOutTick = 0;
 let tribElapsed = 0, tribMode = '', tribNodes = [], tribWaveStage = 0;
+// 逆天压境 · 天道逼劫状态（拒绝压级不渡劫：宽限12s后降天罚追雷+四周劫雾遮怪，溢出+3级或劫云满72s强制拘拿入劫！）
+const WRATH_GRACE_SEC = 12;
+const WRATH_MAX_SEC = 72;
+const WRATH_MAX_OVER_LV = 3;
+let tribWrathTimer = 0, tribWrathRatio = 0, tribWrathBoltTimer = 2.0, tribWrathFlash = 0, tribWrathWarnStage = 0;
 let swordRainTimer = 6, fireTrailTimer = 0;
 
 let player = null;
@@ -257,8 +266,49 @@ let pickupTimer = 48, healDropCd = 12, magnetDropCd = 24;
 const keys = {};
 let pointerDrag = { active: false, startX: 0, startY: 0, curX: 0, curY: 0 };
 
+const MOVE_KEY_SET = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+window.addEventListener('blur', () => {
+  for (const k of Object.keys(keys)) keys[k] = false;
+  pointerDrag.active = false;
+});
+
+function grantPostChoiceGrace(invulnSec = 1.35) {
+  pointerDrag.active = false;
+  lastTs = null; // 重置帧时间锚点，消除关闭选卡弹窗瞬间的 dt 跳帧卡顿！
+  if (!player) return;
+  player.invuln = Math.max(player.invuln || 0, invulnSec);
+  // 清空贴脸 4.5 米内的敌方子弹并轻推重叠小怪，绝不让选卡瞬间暴毙
+  for (const eb of enemyBullets) {
+    if (eb.life > 0 && Math.hypot(eb.x - player.x, eb.y - player.y) < 90) eb.life = 0;
+  }
+  for (const e of enemies) {
+    if (e.dead || isImmobileEnemy(e)) continue;
+    const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy) || 1;
+    if (dist < player.radius + e.radius + 26) {
+      const push = e.isBoss ? 18 : 34;
+      e.x += (dx / dist) * push;
+      e.y += (dy / dist) * push;
+    }
+  }
+}
+
+function resetHeavenlyWrath() {
+  tribWrathTimer = 0;
+  tribWrathRatio = 0;
+  tribWrathBoltTimer = 1.8;
+  tribWrathFlash = 0;
+  tribWrathWarnStage = 0;
+  if (wrathHudBar) wrathHudBar.classList.remove('show', 'danger');
+  if (stageWrap) stageWrap.classList.remove('trib-pending');
+}
+
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  // 弹窗开启期间始终同步方向键/WASD按下状态，彻底消除选完卡瞬间按住方向键不动（吞键卡手）的问题！
+  if (MOVE_KEY_SET.has(k)) {
+    keys[k] = true;
+    if (k.startsWith('arrow') && state !== 'start') e.preventDefault();
+  }
   if (state === 'ascension_choice') {
     if (e.repeat) return;
     if (performance.now() - ascensionOpenedAt < 180) return;
@@ -408,6 +458,7 @@ function initGame() {
   scene = 'world'; worldSnapshot = null; pendingTribTier = null; tribReadyTier = null;
   tribElapsed = 0; tribMode = ''; tribNodes = []; tribWaveStage = 0;
   btnTriggerTrib.classList.remove('show');
+  resetHeavenlyWrath();
   if (btnFinishEndless) btnFinishEndless.style.display = 'none';
   if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = 'none';
 
@@ -739,7 +790,7 @@ function togglePause() {
     if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = (player && player.endlessMode) ? '' : 'none';
     pauseOverlay.classList.remove('hidden'); btnPause.textContent = '▶ 继续';
   }
-  else if (state === 'paused') { state = 'playing'; pauseOverlay.classList.add('hidden'); btnPause.textContent = '⏸ 暂停'; }
+  else if (state === 'paused') { state = 'playing'; lastTs = null; pointerDrag.active = false; pauseOverlay.classList.add('hidden'); btnPause.textContent = '⏸ 暂停'; }
 }
 
 function buildEndlessTribTier() {
@@ -858,10 +909,12 @@ btnTriggerTrib.addEventListener('click', () => {
   if (state === 'playing' && scene === 'world' && tribReadyTier) prepareTribulation(tribReadyTier);
 });
 
-function prepareTribulation(tier) {
+function prepareTribulation(tier, forcedReason = '') {
+  pointerDrag.active = false;
   pendingTribTier = tier;
   tribReadyTier = null;
   btnTriggerTrib.classList.remove('show');
+  resetHeavenlyWrath();
   state = 'trib_intro';
   SFX.tribStart();
   player.hp = player.maxHp;
@@ -878,8 +931,9 @@ function prepareTribulation(tier) {
     ascension: '【终局飞升 · 天道神罚】集大成试炼：<b>四象破柱 + 天威缩圈 + 天道化身</b>，斩灭天道即可白日飞升晋升【奶蛙仙尊】！'
   };
 
-  tribIntroTitle.textContent = `⚡ ${tier.tribName} ⚡`;
+  tribIntroTitle.textContent = forcedReason ? `⚡ 天道拘拿 · ${tier.tribName} ⚡` : `⚡ ${tier.tribName} ⚡`;
   tribIntroDesc.innerHTML = `
+    ${forcedReason ? `<div style="color:#fda4af;font-weight:800;margin-bottom:4px;">⚠️ ${forcedReason}，天道法则已强行开启雷池！</div>` : ''}
     修为已达<b>${tier.name}</b>巅峰，即将冲击<b>【${tier.nextRealm}】</b>！<br/>
     • <span style="color:#4ade80;font-weight:700;">渡劫前气血已完全刷新至 ${player.maxHp} / ${player.maxHp}！</span><br/>
     • ${modeDescMap[tier.mode] || ''}<br/>
@@ -1057,7 +1111,7 @@ btnEnterTrib.addEventListener('click', () => {
 
   if (btnPause) btnPause.style.display = '';
   if (btnRestart) btnRestart.style.display = '';
-  state = 'playing'; screenShake = 12;
+  state = 'playing'; lastTs = null; pointerDrag.active = false; screenShake = 12;
 });
 
 function completeTribulation() {
@@ -1099,6 +1153,15 @@ function completeTribulation() {
     player.rerolls = Math.min(5, (player.rerolls || 0) + 1);
   }
   pendingTribTier = null;
+  resetHeavenlyWrath();
+  // 若压境溢出较多导致破劫后等级已达下一劫门槛，自动续挂下一劫提示
+  const followTier = !player.endlessMode ? REALM_TIERS[player.realmIdx] : null;
+  if (followTier && player.lv >= followTier.triggerLv) {
+    tribReadyTier = followTier;
+    btnTriggerTrib.textContent = `⚡ ${getDetailedRealmName()} · 点击或按 [T] 引动【${followTier.tribName}】`;
+    btnTriggerTrib.classList.add('show');
+    if (stageWrap) stageWrap.classList.add('trib-pending');
+  }
   const majorRealmName = getDetailedRealmName();
   player.detailedRealm = majorRealmName;
   updateHUD();
@@ -1986,6 +2049,7 @@ function findNearestEnemy(maxRange = 540, fromX = player.x, fromY = player.y) {
 
 function openSubSectPicker(fromTrib = false) {
   if (!subSectOverlay || !subSectPicker) { openLevelUp('trib'); return; }
+  pointerDrag.active = false;
   state = 'subsect';
   player.subSectPrompted = true;
   SFX.evolve();
@@ -2011,8 +2075,9 @@ function openSubSectPicker(fromTrib = false) {
       }
       subSectOverlay.classList.add('hidden');
       if (btnPause) btnPause.style.display = '';
-  if (btnRestart) btnRestart.style.display = '';
-  state = 'playing';
+      if (btnRestart) btnRestart.style.display = '';
+      state = 'playing';
+      grantPostChoiceGrace(1.5);
       showToast(`✨ 元婴第二灵根觉醒！辅修【${s.sectName}】入孔，获赠【${starterSk ? starterSk.name : ''} Lv.1】！`, 3.0);
       updateHUD();
       renderSkillAndBondBar();
@@ -2069,6 +2134,7 @@ function selectLevelUpChoice(index) {
   if (btnPause) btnPause.style.display = '';
   if (btnRestart) btnRestart.style.display = '';
   state = 'playing';
+  grantPostChoiceGrace(1.35);
   updateHUD();
   renderSkillAndBondBar();
   flushPendingBreakVfx();
@@ -2098,11 +2164,13 @@ if (btnSkipLevelUp) btnSkipLevelUp.addEventListener('click', () => {
   if (btnPause) btnPause.style.display = '';
   if (btnRestart) btnRestart.style.display = '';
   state = 'playing';
+  grantPostChoiceGrace(1.35);
   addFloatText(player.x, player.y - 34, `调息+${heal}`, '#4ade80', 15);
   updateHUD();
 });
 
 function openLevelUp(modeOrChest = 'root', fromTrib = false) {
+  pointerDrag.active = false;
   let mode = modeOrChest;
   if (typeof modeOrChest === 'boolean') {
     mode = fromTrib ? 'trib' : (modeOrChest ? 'chest' : (player && player.lv % 2 === 1 ? 'breakthrough' : 'root'));
@@ -2209,8 +2277,9 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
 
   if (choices.length === 0) {
     currentLevelUpChoices = [];
-    player.hp = player.maxHp; player.dmgMult += 0.16; state = 'playing';
-    showToast('✨ 根骨功法圆满！全伤害 +16%，气血回满！', 2.2); return;
+    player.hp = player.maxHp; player.dmgMult += 0.14; state = 'playing';
+    grantPostChoiceGrace(1.35);
+    showToast('✨ 根骨功法圆满！全伤害 +14%，气血回满！', 2.2); return;
   }
 
   currentLevelUpChoices = choices;
@@ -2712,6 +2781,7 @@ function updateHUD() {
 
 function triggerGameOver(cause = '', isVictory = false) {
   state = 'gameover';
+  resetHeavenlyWrath();
   if (btnFinishEndless) btnFinishEndless.style.display = 'none';
   if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = 'none';
   if (btnTriggerTrib) btnTriggerTrib.classList.remove('show');
@@ -3960,6 +4030,93 @@ function update(dt) {
       }
       pickupTimer = 48 + Math.random() * 20;
     }
+
+    // 逆天压境 · 天道逼劫机制（仅限凡间六重突破天劫：宽限12s -> 天罚追雷与四周劫雾不断加剧 -> 溢出+3级或劫满72s强行拘拿入劫！）
+    if (tribReadyTier && !player.endlessMode && !tribReadyTier.isEndlessTrib) {
+      const overLv = Math.max(0, (player.lv || 1) - tribReadyTier.triggerLv);
+      const timeMult = 1 + overLv * 0.38;
+      tribWrathTimer += dt * timeMult;
+      if (tribWrathFlash > 0) tribWrathFlash = Math.max(0, tribWrathFlash - dt * 2.4);
+
+      if (overLv >= WRATH_MAX_OVER_LV || tribWrathTimer >= WRATH_MAX_SEC) {
+        const reason = overLv >= WRATH_MAX_OVER_LV
+          ? `压制境界溢出已达 +${overLv} 级极限`
+          : '迟迟抗拒天劫，九霄劫云已彻底锁死灵域';
+        screenShake = 14;
+        showToast('⚡ 天道震怒！法则锁链强行拘拿入劫！', 3.0);
+        prepareTribulation(tribReadyTier, reason);
+        return;
+      }
+
+      const rawTimeRatio = Math.max(0, Math.min(1, (tribWrathTimer - WRATH_GRACE_SEC) / (WRATH_MAX_SEC - WRATH_GRACE_SEC)));
+      const lvFloor = overLv >= 2 ? 0.66 : (overLv === 1 ? 0.33 : 0);
+      tribWrathRatio = Math.min(1, Math.max(rawTimeRatio, lvFloor > 0 ? (lvFloor + rawTimeRatio * (1 - lvFloor)) : rawTimeRatio));
+
+      if (stageWrap) stageWrap.classList.add('trib-pending');
+      if (wrathHudBar) {
+        wrathHudBar.classList.add('show');
+        wrathHudBar.classList.toggle('danger', tribWrathRatio >= 0.60 || overLv >= 2);
+        const remForceSec = Math.max(1, Math.ceil((WRATH_MAX_SEC - tribWrathTimer) / timeMult));
+        if (tribWrathRatio <= 0.005) {
+          const graceRem = Math.max(1, Math.ceil(WRATH_GRACE_SEC - tribWrathTimer));
+          if (wrathHudTitle) wrathHudTitle.textContent = `☁️ 劫云凝聚中（${graceRem}s 后降下天罚追雷）`;
+        } else if (tribWrathRatio < 0.48) {
+          if (wrathHudTitle) wrathHudTitle.textContent = `⚡ 天威催劫 · 劫雾渐起（${remForceSec}s 后强制入劫）`;
+        } else if (tribWrathRatio < 0.78) {
+          if (wrathHudTitle) wrathHudTitle.textContent = `🌩️ 劫雾锁空 · 天雷加剧（${remForceSec}s 后强制入劫）`;
+        } else {
+          if (wrathHudTitle) wrathHudTitle.textContent = `☠️ 天道震怒 · 即将强行拘拿（剩余 ${remForceSec}s）`;
+        }
+        if (wrathHudMeta) wrathHudMeta.textContent = `压境 +${overLv}/${WRATH_MAX_OVER_LV}级 · 劫压 ${Math.round(tribWrathRatio * 100)}%`;
+        if (wrathHudFill) wrathHudFill.style.width = `${Math.max(4, Math.round(tribWrathRatio * 100))}%`;
+      }
+
+      // Stage milestone warnings
+      if (tribWrathRatio > 0.02 && tribWrathWarnStage < 1) {
+        tribWrathWarnStage = 1;
+        tribWrathFlash = 0.85;
+        SFX.tribStart();
+        showToast('⚡ 迟迟未渡天劫！九霄劫雾开始弥漫，天罚追雷降临（按 [T] 渡劫）！', 3.0);
+      } else if (tribWrathRatio >= 0.55 && tribWrathWarnStage < 2) {
+        tribWrathWarnStage = 2;
+        tribWrathFlash = 1.0;
+        screenShake = Math.max(screenShake, 7);
+        SFX.thunder();
+        showToast('🌩️ 天道威压暴涨！四周劫雾遮蔽妖兽，连环巨雷锁路！', 3.0);
+      }
+
+      // Escalating Heavenly Punishment Lightning (频率 3.1s -> 1.05s，范围 2.0米 -> 3.6米，数量 1 -> 4 道！)
+      if (tribWrathRatio > 0.01) {
+        tribWrathBoltTimer -= dt;
+        if (tribWrathBoltTimer <= 0) {
+          const boltCount = tribWrathRatio >= 0.78 ? 4 : (tribWrathRatio >= 0.48 ? 3 : (tribWrathRatio >= 0.20 ? 2 : 1));
+          const boltR = Math.round(40 + tribWrathRatio * 32);
+          const boltDelay = Math.max(0.68, 1.02 - tribWrathRatio * 0.28) + d.lightningDelayAdd * 0.5;
+          const boltDmg = Math.max(18, Math.round(player.maxHp * (0.14 + tribWrathRatio * 0.16) * d.tribMult));
+          if (Math.random() < 0.45 + tribWrathRatio * 0.4) tribWrathFlash = Math.max(tribWrathFlash, 0.45 + tribWrathRatio * 0.45);
+          for (let k = 0; k < boltCount; k++) {
+            let tx, ty;
+            if (k === 0) {
+              tx = player.x + player.vx * 0.36 + (Math.random() - 0.5) * 28;
+              ty = player.y + player.vy * 0.36 + (Math.random() - 0.5) * 28;
+            } else {
+              const a = Math.random() * Math.PI * 2;
+              const dist = 70 + Math.random() * (165 - tribWrathRatio * 40);
+              tx = player.x + Math.cos(a) * dist;
+              ty = player.y + Math.sin(a) * dist;
+            }
+            telegraphs.push({
+              x: tx, y: ty, r: boltR,
+              delay: boltDelay, maxDelay: boltDelay,
+              kind: 'lightning', dmg: boltDmg, isWrath: true
+            });
+          }
+          tribWrathBoltTimer = Math.max(1.05, 3.10 - tribWrathRatio * 2.05);
+        }
+      }
+    } else if (wrathHudBar && wrathHudBar.classList.contains('show')) {
+      resetHeavenlyWrath();
+    }
   } else {
     const tNum = tribulationsPassed + 1;
     tribElapsed += dt;
@@ -5023,7 +5180,10 @@ function update(dt) {
     if (dist < player.pickupRange) g.magnetized = true;
     if (g.magnetized) { g.x += (dx / (dist || 1)) * 470 * dt; g.y += (dy / (dist || 1)) * 470 * dt; }
     if (dist < player.radius + 10) {
-      player.xp += g.xp * player.xpMult; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
+      const wrathXpPenalty = (tribReadyTier && !player.endlessMode && player.lv > tribReadyTier.triggerLv)
+        ? Math.max(0.55, 1 - (player.lv - tribReadyTier.triggerLv) * 0.18)
+        : 1;
+      player.xp += g.xp * player.xpMult * wrathXpPenalty; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
       if (player.xp >= player.xpNeed) {
         player.xp -= player.xpNeed; player.lv++;
         player.xpNeed = Math.round(14 + player.lv * 14 + Math.pow(player.lv, 2.02) * 1.72);
@@ -5033,9 +5193,17 @@ function update(dt) {
           tribReadyTier = nextTier;
           btnTriggerTrib.textContent = `⚡ ${getDetailedRealmName()} · 点击或按 [T] 引动【${nextTier.tribName}】`;
           btnTriggerTrib.classList.add('show');
-          showToast(`⚡ ${getDetailedRealmName()}！随时点击上方按钮或按 [T] 键引动【${nextTier.tribName}】！`, 3.2);
+          if (stageWrap) stageWrap.classList.add('trib-pending');
+          showToast(`⚡ ${getDetailedRealmName()}！12秒内按 [T] 渡劫，否则将招致天道雷罚与劫雾！`, 3.4);
         } else if (player.endlessMode) {
           maybeQueueEndlessTrib();
+        }
+        // 压境溢出达 +3 级硬上限：不再发放升级卡，直接触发天道强行拘拿入劫！
+        if (scene === 'world' && tribReadyTier && !player.endlessMode && (player.lv - tribReadyTier.triggerLv) >= WRATH_MAX_OVER_LV) {
+          screenShake = 14;
+          showToast(`⚡ 压境溢出 +${WRATH_MAX_OVER_LV} 级触犯天条！天道强行拘拿入劫！`, 3.2);
+          prepareTribulation(tribReadyTier, `压制境界溢出已达 +${WRATH_MAX_OVER_LV} 级上限`);
+          return;
         }
         if (nextTier && player.lv === nextTier.triggerLv) {
           // 每 8 级大境界圆满触发天劫（奖励在渡劫成功后发放，避免同级双重刷卡）

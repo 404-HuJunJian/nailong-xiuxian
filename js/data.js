@@ -3,7 +3,7 @@
 // 距离单位统一约定：1 米 = 20 像素 (PIXEL_PER_METER = 20)
 // ============================================================================
 
-const GAME_VERSION = 'v4.2.0';
+const GAME_VERSION = 'v4.3.0';
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);

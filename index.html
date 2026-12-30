@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>奶蛙修仙传 v4.2.0 · 双道孔合道</title>
+<title>奶蛙修仙传 v4.3.0 · 双道孔合道</title>
 <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
   <div class="top-bar">
     <div class="title-group">
       <span class="title-badge">奶蛙修仙传 · 双道孔合道</span>
-      <span class="ver-pill" id="verBadge">v4.2.0</span>
+      <span class="ver-pill" id="verBadge">v4.3.0</span>
       <span class="diff-pill diff-normal" id="diffBadge">筑基修仙</span>
       <span class="scene-pill" id="sceneBadge">无限灵域</span>
     </div>
@@ -104,13 +104,20 @@
 
     <div class="banner-toast" id="bannerToast">渡劫降临！</div>
     <button class="trib-ready-btn" id="btnTriggerTrib">⚡ 境界圆满 · 点击或按 [T] 引动天劫</button>
+    <div class="wrath-hud-bar" id="wrathHudBar">
+      <div class="wrath-hud-top">
+        <span class="wrath-hud-title" id="wrathHudTitle">☁️ 劫云凝聚中</span>
+        <span class="wrath-hud-meta" id="wrathHudMeta">压境 +0/3级</span>
+      </div>
+      <div class="wrath-track"><div class="wrath-fill" id="wrathHudFill" style="width:0%"></div></div>
+    </div>
     <div class="lol-skill-dock hidden" id="lolSkillDock"></div>
     <button class="mobile-dash-btn" id="btnDash">缩地<br/>冲刺</button>
 
     <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
       <div class="modal-box start-modal">
-        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.2.0</span></div>
+        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.3.0</span></div>
         <div class="modal-sub">
           <b>逢偶数级</b>淬炼 7 大根骨（凡/精/极/圣） · <b>逢奇数级破境</b>必出宗门功法、<b>流派质变分支</b>与<b>宗门秘传</b> · <b>每 8 级圆满</b>渡大天劫（元婴破境开辅修并赠初始法宝）！<br/>
           操作：<span class="kbd">WASD</span> / 方向键 或 拖拽移动 · <span class="kbd">Space</span> 冲刺 · <span class="kbd">T</span> 引动渡劫 · 升级按 <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> 选卡

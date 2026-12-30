@@ -1360,6 +1360,94 @@ function render() {
     drawEnemy(e, sx, sy);
   }
 
+  // 九霄劫云压境 · 渐进遮怪迷雾层（绘制在怪物与障碍物之上、奶蛙与红色落雷预警圈之下：真正遮挡远处来袭怪物，同时保留落雷红圈公平可躲！）
+  if (scene === 'world' && tribReadyTier && !player.endlessMode && (tribWrathTimer > 2.5 || tribWrathRatio > 0)) {
+    const hx = toSX(player.x), hy = toSY(player.y);
+    const maxDiag = Math.hypot(viewW * 0.5, viewH * 0.5) + Math.hypot(hx - viewW * 0.5, hy - viewH * 0.5);
+    const preChill = Math.min(1, Math.max(0, (tribWrathTimer - 2.5) / 9.5));
+    const w = tribWrathRatio;
+
+    ctx.save();
+    // 1. 天色渐沉压暗（宽限期后半段即开始浮现劫云压顶氛围）
+    const skyDark = 0.08 * preChill + w * 0.34;
+    if (skyDark > 0.005) {
+      ctx.fillStyle = `rgba(8, 5, 20, ${skyDark.toFixed(3)})`;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+
+    // 2. 四周向内合拢的【九霄灰紫劫雾】遮罩（随劫压把清晰视野从全屏收窄至约 8.8 米半径，浓雾彻底遮挡外围妖兽！）
+    if (w > 0.01) {
+      const minClear = Math.min(176, Math.min(viewW, viewH) * 0.27);
+      const startClear = maxDiag * 0.76;
+      const clearR = startClear - (startClear - minClear) * Math.pow(w, 0.78);
+      const denseR = clearR + Math.max(95, 240 * (1 - w * 0.52));
+      const outerAlpha = Math.min(0.96, 0.42 + w * 0.54);
+
+      const fg = ctx.createRadialGradient(hx, hy, Math.max(24, clearR * 0.78), hx, hy, Math.max(clearR + 40, denseR));
+      fg.addColorStop(0, 'rgba(13, 9, 28, 0)');
+      fg.addColorStop(0.32, `rgba(22, 14, 44, ${(outerAlpha * 0.42).toFixed(3)})`);
+      fg.addColorStop(0.70, `rgba(17, 11, 35, ${(outerAlpha * 0.86).toFixed(3)})`);
+      fg.addColorStop(1, `rgba(9, 6, 20, ${outerAlpha.toFixed(3)})`);
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // 3. 视野边缘翻涌流动的立体劫云团（遮挡雾边蠢蠢欲动的妖兽轮廓）
+      const puffCnt = 10;
+      const puffAlpha = Math.min(0.82, 0.22 + w * 0.60);
+      for (let i = 0; i < puffCnt; i++) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        const a = (i / puffCnt) * Math.PI * 2 + elapsed * (0.14 + (i % 3) * 0.04) * dir;
+        const pr = clearR * (0.98 + 0.08 * Math.sin(elapsed * 1.3 + i * 2.1)) + 34;
+        const px = hx + Math.cos(a) * pr;
+        const py = hy + Math.sin(a) * pr;
+        const rad = 74 + (i % 3) * 26 + w * 38;
+        const pg = ctx.createRadialGradient(px, py, 6, px, py, rad);
+        pg.addColorStop(0, `rgba(36, 22, 68, ${puffAlpha.toFixed(3)})`);
+        pg.addColorStop(0.55, `rgba(20, 12, 40, ${(puffAlpha * 0.62).toFixed(3)})`);
+        pg.addColorStop(1, 'rgba(13, 9, 28, 0)');
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. 劫云深处游走爆闪的苍紫裂空电蛇（锐利分叉雷纹，天威危机感拉满，绝不糊中心视野）
+      const flashBoost = Math.max(tribWrathFlash || 0, (w > 0.35 && Math.sin(elapsed * 6.3) > 0.92) ? 0.65 : 0);
+      if (flashBoost > 0.05) {
+        const boltSeed = Math.floor(elapsed * 10);
+        for (let b = 0; b < 2; b++) {
+          const ba = ((boltSeed * 2.39 + b * 3.14) % (Math.PI * 2));
+          const br0 = clearR + 42;
+          const pts = [];
+          for (let s = 0; s <= 6; s++) {
+            const jitter = s === 0 ? 0 : (Math.sin(boltSeed * 5.1 + s * 3.7 + b * 1.9) * 0.11);
+            const rr = br0 + s * 22;
+            pts.push([hx + Math.cos(ba + jitter) * rr, hy + Math.sin(ba + jitter) * rr]);
+          }
+          ctx.strokeStyle = `rgba(168, 85, 247, ${(flashBoost * 0.32).toFixed(3)})`;
+          ctx.lineWidth = 5.0;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s][0], pts[s][1]);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(243, 232, 255, ${(flashBoost * 0.72).toFixed(3)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s][0], pts[s][1]);
+          // 分叉细雷枝
+          const fk = pts[3];
+          const fa = ba + (b % 2 === 0 ? 0.22 : -0.22);
+          ctx.moveTo(fk[0], fk[1]);
+          ctx.lineTo(fk[0] + Math.cos(fa) * 34, fk[1] + Math.sin(fa) * 34);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   // Summoned Puppets (+ 机关巡卫光环 & 万剑归傀环绕小剑)
   const activeStance = (player.sect === 'summon' && player.sigState.puppetStanceTimer > 0) ? player.sigState.puppetStance : '';
   const stanceCol = activeStance === 'blade' ? '#fb7185' : (activeStance === 'thunder' ? '#c084fc' : '#38bdf8');
@@ -2670,6 +2758,16 @@ function render() {
     for (const sh of shrines) if (sh.state !== 'done') plot(sh.x, sh.y, '#facc15', 3.8);
     for (const p of pickups) plot(p.x, p.y, '#fef08a', 2.6);
     for (const e of enemies) plot(e.x, e.y, e.isBoss ? '#f43f5e' : 'rgba(248,113,113,0.7)', e.isBoss ? 4.5 : 1.5);
+    // 压境天道蒙蔽：劫雾浓重时灵识罗盘外圈同步泛起紫雾遮蔽，防止看小地图透视绕开惩罚
+    if (tribReadyTier && !player.endlessMode && tribWrathRatio > 0.25) {
+      const clearRadarR = Math.max(14, (mr - 2) * (1 - tribWrathRatio * 0.62));
+      const mg = ctx.createRadialGradient(0, 0, clearRadarR * 0.65, 0, 0, mr);
+      mg.addColorStop(0, 'rgba(18, 10, 38, 0)');
+      mg.addColorStop(0.55, `rgba(28, 14, 56, ${Math.min(0.88, tribWrathRatio * 0.85).toFixed(2)})`);
+      mg.addColorStop(1, 'rgba(12, 7, 26, 0.96)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(0, 0, mr, 0, Math.PI * 2); ctx.fill();
+    }
     // Player center dot
     ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
