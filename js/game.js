@@ -61,6 +61,7 @@ if (btnToggleStats && statsHudPanel) {
 }
 const bossBarWrap = document.getElementById('bossBarWrap');
 const bossName = document.getElementById('bossName');
+const tribFlawlessPill = document.getElementById('tribFlawlessPill');
 const bossFill = document.getElementById('bossFill');
 const bossHpNum = document.getElementById('bossHpNum');
 const bossShieldRow = document.getElementById('bossShieldRow');
@@ -81,11 +82,22 @@ const tribIntroOverlay = document.getElementById('tribIntroOverlay');
 const tribIntroTitle = document.getElementById('tribIntroTitle');
 const tribIntroDesc = document.getElementById('tribIntroDesc');
 const levelOverlay = document.getElementById('levelOverlay');
+const levelModalBox = document.getElementById('levelModalBox');
 const levelTitle = document.getElementById('levelTitle');
 const levelSub = document.getElementById('levelSub');
 const cardsGrid = document.getElementById('cardsGrid');
 const btnRerollCards = document.getElementById('btnRerollCards');
 const btnSkipLevelUp = document.getElementById('btnSkipLevelUp');
+const tribRefineOverlay = document.getElementById('tribRefineOverlay');
+const tribRefineCrown = document.getElementById('tribRefineCrown');
+const tribRefineTitle = document.getElementById('tribRefineTitle');
+const tribRefineSub = document.getElementById('tribRefineSub');
+const tribQiVal = document.getElementById('tribQiVal');
+const tribQiMod = document.getElementById('tribQiMod');
+const tribQiFill = document.getElementById('tribQiFill');
+const tribRefineGrid = document.getElementById('tribRefineGrid');
+const tribRefineEmpty = document.getElementById('tribRefineEmpty');
+const btnTribAshExit = document.getElementById('btnTribAshExit');
 const pauseOverlay = document.getElementById('pauseOverlay');
 const pauseBonds = document.getElementById('pauseBonds');
 const pauseDmgStats = document.getElementById('pauseDmgStats');
@@ -98,6 +110,22 @@ const btnPauseFinishEndless = document.getElementById('btnPauseFinishEndless');
 const overDmgStats = document.getElementById('overDmgStats');
 const overOverlay = document.getElementById('overOverlay');
 const overModalBox = document.getElementById('overModalBox');
+const overLbRankPill = document.getElementById('overLbRankPill');
+const startDaoNameInput = document.getElementById('startDaoNameInput');
+const btnTopLeaderboard = document.getElementById('btnTopLeaderboard');
+const btnStartLeaderboard = document.getElementById('btnStartLeaderboard');
+const btnOverLeaderboard = document.getElementById('btnOverLeaderboard');
+const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+const lbSourceBadge = document.getElementById('lbSourceBadge');
+const lbVersionSelect = document.getElementById('lbVersionSelect');
+const btnLbRefresh = document.getElementById('btnLbRefresh');
+const lbDaoNameInput = document.getElementById('lbDaoNameInput');
+const btnLbSaveName = document.getElementById('btnLbSaveName');
+const lbTabAscend = document.getElementById('lbTabAscend');
+const lbTabEndless = document.getElementById('lbTabEndless');
+const lbDiffTabs = document.getElementById('lbDiffTabs');
+const lbRowsWrap = document.getElementById('lbRowsWrap');
+const btnCloseLeaderboard = document.getElementById('btnCloseLeaderboard');
 
 const btnSound = document.getElementById('btnSound');
 const btnPause = document.getElementById('btnPause');
@@ -249,12 +277,52 @@ const WRATH_GRACE_SEC = 12;
 const WRATH_MAX_SEC = 72;
 const WRATH_MAX_OVER_LV = 3;
 let tribWrathTimer = 0, tribWrathRatio = 0, tribWrathBoltTimer = 2.0, tribWrathFlash = 0, tribWrathWarnStage = 0;
+let tribFlawless = true, lastTribFlawless = false, tribTracksFlawless = false, tribRefineState = null;
 let swordRainTimer = 6, fireTrailTimer = 0;
+let lbViewState = { version: GAME_VERSION, boardType: 'ascend', difficulty: 'normal', returnState: 'start' };
+let lastSubmittedLbPayload = null;
 
 let player = null;
 let enemies = [], projectiles = [], enemyBullets = [], gems = [], pickups = [];
 let fireZones = [], playerVenomZones = [], poisonPools = [], telegraphs = [], enemyLasers = [];
-let thunderFields = [], echoQueue = [], realmVfxList = [];
+let thunderFields = [], echoQueue = [], realmVfxList = [], dashDecoys = [];
+
+function hasDivineRoot(id) {
+  return !!(player && player.divineRoots && player.divineRoots[id]);
+}
+function getAreaScale() {
+  return hasDivineRoot('juling') ? 1.22 : 1;
+}
+function getShafaExtraCnt() {
+  return hasDivineRoot('shafa') ? 1 : 0;
+}
+function getShafaDmgMult() {
+  return hasDivineRoot('shafa') ? 0.85 : 1;
+}
+function calcXpNeed(lv) {
+  // 炼气->筑基 (Lv.1~16) 保持原汁原味的快节奏爽感；金丹期 (Lv.17+) 起平缓爬坡，元婴后趋于 ~1000-1200 稳定平台，彻底消除中后期几千经验卡级！
+  if (lv <= 16) {
+    return Math.round(14 + lv * 14 + Math.pow(lv, 1.92) * 1.45);
+  }
+  const base16 = Math.round(14 + 16 * 14 + Math.pow(16, 1.92) * 1.45);
+  const over = lv - 16;
+  return Math.round(base16 + Math.min(12, over) * 38 + Math.max(0, over - 12) * 10);
+}
+function updateTribFlawlessHud() {
+  if (!tribFlawlessPill) return;
+  if (scene !== 'tribulation' || !tribTracksFlawless) {
+    tribFlawlessPill.classList.add('hidden');
+    return;
+  }
+  tribFlawlessPill.classList.remove('hidden');
+  if (tribFlawless) {
+    tribFlawlessPill.classList.remove('broken');
+    tribFlawlessPill.textContent = `✨ 无伤挑战 · 通关获 ${TRIB_QI_FLAWLESS} 圆满灵气`;
+  } else {
+    tribFlawlessPill.classList.add('broken');
+    tribFlawlessPill.textContent = `常规灵气 (${TRIB_QI_BASE}点)`;
+  }
+}
 let pendingBreakVfx = null, realmBreakBannerTimer = 0;
 let heavySwords = [], thunderOrbs = [], fireLotuses = [], fireRings = [], zoneCasts = [], soulGus = [], turrets = [], bombPuppets = [];
 let lightnings = [], chainArcs = [], shockwaves = [], particles = [], floatTexts = [], afterimages = [], puppets = [];
@@ -321,6 +389,20 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (state === 'leaderboard') {
+    if (k === 'escape') { e.preventDefault(); closeLeaderboardModal(); }
+    return;
+  }
+  if (state === 'trib_refine') {
+    if (e.repeat) return;
+    if (tribRefineState && tribRefineState.cards.every((c) => !c.alive)) {
+      if (k === ' ' || k === 'enter' || e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
+        e.preventDefault();
+        finishTribRefineAsh();
+      }
+    }
+    return;
+  }
   if (state === 'levelup') {
     if (e.repeat) return;
     if (performance.now() - levelUpOpenedAt < 180) return;
@@ -328,6 +410,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') idx = 0;
     else if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') idx = 1;
     else if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') idx = 2;
+    else if (e.key === '4' || e.code === 'Digit4' || e.code === 'Numpad4') idx = 3;
     if (idx >= 0 && idx < currentLevelUpChoices.length) { e.preventDefault(); selectLevelUpChoice(idx); }
     return;
   }
@@ -428,7 +511,7 @@ function getTotalSkillLevels() {
 function syncPuppets() {
   if (!player) return;
   const pLv = player.skills.puppet || 0;
-  const extra = getBondTier('summon') >= 1 ? 1 : 0;
+  const extra = (getBondTier('summon') >= 1 ? 1 : 0) + getShafaExtraCnt();
   const evolved = !!player.evolved.puppet;
   const targetCount = pLv > 0 ? (1 + pLv + extra + (evolved ? 3 : 0)) : 0;
   if (targetCount <= 0) { puppets = []; return; }
@@ -457,7 +540,13 @@ function initGame() {
   currentLevelUpChoices = []; levelUpOpenedAt = 0; ascensionOpenedAt = 0;
   scene = 'world'; worldSnapshot = null; pendingTribTier = null; tribReadyTier = null;
   tribElapsed = 0; tribMode = ''; tribNodes = []; tribWaveStage = 0;
+  tribFlawless = true; lastTribFlawless = false; tribTracksFlawless = false; tribRefineState = null;
+  lastSubmittedLbPayload = null;
+  if (startDaoNameInput && startDaoNameInput.value.trim()) {
+    GameStorage.setPlayerName(startDaoNameInput.value.trim());
+  }
   btnTriggerTrib.classList.remove('show');
+  updateTribFlawlessHud();
   resetHeavenlyWrath();
   if (btnFinishEndless) btnFinishEndless.style.display = 'none';
   if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = 'none';
@@ -466,16 +555,18 @@ function initGame() {
   player = {
     x: 0, y: 0, vx: 0, vy: 0, facing: 1, lastMoveX: 1, lastMoveY: 0, radius: 18,
     sect: sect.id, subSect: null, subSectPrompted: false, dualSynergy: null, inOwnFire: false,
-    ascended: false, endlessMode: false, endlessStartElapsed: 0, endlessTribCount: 0, nextEndlessTribLv: 57,
+    ascended: false, ascendLbSubmitted: false, endlessMode: false, endlessStartElapsed: 0, endlessTribCount: 0, nextEndlessTribLv: 57,
+    flawlessTribs: 0,
     rerolls: 3, lastHitBy: '', hurtFlash: 0, hpBarTrail: 1,
     hp: initHp, maxHp: initHp, regen: sect.id === 'body' ? 1.0 : 0.50,
     xp: 0, xpNeed: 22, lv: 1, realmIdx: 0, realm: '炼气期', detailedRealm: '炼气前期',
     baseSpeed: 196, pickupRange: 108, xpMult: 1, dmgMult: 1, critChance: 0.10, cdMult: 1,
     dashCdMult: 1, projSpdBonus: 0, rootDr: 0, luck: 0,
     bellShield: 0, bellMaxShield: 0,
+    divineRoots: {}, divineShield: 0, divineMaxShield: 0, divineShieldCd: 0, divineGemCount: 0, divEchoToastCd: 0,
     nextThunderCrit: false, secCritCd: 0, secPupCd: 0, secThHealCd: 0,
     invuln: 0, slowTimer: 0, hurtAnim: 0,
-    dashCd: 0, dashMaxCd: 1.8, dashTime: 0, dashDirX: 1, dashDirY: 0,
+    dashCd: 0, dashMaxCd: 1.8, dashCharges: 1, dashMaxCharges: 1, dashTime: 0, dashDirX: 1, dashDirY: 0,
     laughTimer: 1.4, animTime: 0, isMoving: false,
     skills: { [sect.starter]: 1 },
     roots: {},
@@ -509,7 +600,7 @@ function initGame() {
   };
 
   enemies = []; projectiles = []; enemyBullets = []; gems = []; pickups = [];
-  fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; enemyLasers = []; thunderFields = []; echoQueue = []; realmVfxList = [];
+  fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; enemyLasers = []; thunderFields = []; echoQueue = []; realmVfxList = []; dashDecoys = [];
   pendingBreakVfx = null; realmBreakBannerTimer = 0;
   if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
   if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
@@ -530,6 +621,8 @@ function initGame() {
   if (subSectOverlay) subSectOverlay.classList.add('hidden');
   tribIntroOverlay.classList.add('hidden');
   levelOverlay.classList.add('hidden');
+  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+  if (leaderboardOverlay) leaderboardOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   if (ascensionOverlay) ascensionOverlay.classList.add('hidden');
   overOverlay.classList.add('hidden');
@@ -633,7 +726,11 @@ function resolveCircleObstacle(ent, entR) {
 }
 
 function triggerDash() {
-  if (!player || player.dashCd > 0) return;
+  if (!player) return;
+  const maxCharges = player.dashMaxCharges || 1;
+  const curCharges = player.dashCharges !== undefined ? player.dashCharges : (player.dashCd > 0 ? 0 : 1);
+  if (curCharges <= 0 || player.dashTime > 0.05) return;
+  const startX = player.x, startY = player.y;
   let dx = player.vx, dy = player.vy;
   const len = Math.hypot(dx, dy);
   if (len < 0.01) { dx = player.facing; dy = 0; }
@@ -642,10 +739,24 @@ function triggerDash() {
   player.dashTime = 0.19;
   player.invuln = Math.max(player.invuln, 0.34);
   const lowHpDashMult = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 0.85 : 1;
-  player.dashCd = player.dashMaxCd * (player.dashCdMult || 1) * lowHpDashMult;
+  const cdDur = player.dashMaxCd * (player.dashCdMult || 1) * lowHpDashMult;
+  player.dashCharges = Math.max(0, curCharges - 1);
+  if (player.dashCharges < maxCharges && (player.dashCd || 0) <= 0) {
+    player.dashCd = cdDur;
+  }
   if (hasSecret('sec_th_dash')) player.nextThunderCrit = true;
   SFX.dash();
   spawnBurst(player.x, player.y, '#fde047', 12, 150);
+
+  // 疾风·神品：原地留 2.5 秒诱饵幻影吸引小怪，结束时爆炸并清近身敌弹！
+  if (hasDivineRoot('jifeng')) {
+    if (dashDecoys.length >= 3) dashDecoys.shift();
+    dashDecoys.push({
+      x: startX, y: startY, facing: player.facing,
+      life: 2.5, maxLife: 2.5,
+      tauntR: 175, blastR: Math.round(112 * getAreaScale())
+    });
+  }
 
   // 雷法 6层羁绊：冲刺自动引雷！
   if (getBondTier('thunder') >= 2) {
@@ -769,6 +880,20 @@ function togglePause() {
         pauseBonds.appendChild(bsRow);
       }
 
+      const divIds = Object.keys(player.divineRoots || {});
+      if (divIds.length > 0) {
+        const divRow = document.createElement('div');
+        divRow.className = 'pb-row';
+        divRow.style.borderColor = 'rgba(251, 113, 133, 0.65)';
+        divRow.innerHTML = `
+          <div class="pb-head"><span style="color:#fef08a">🌟 已觉醒神品根骨机制</span><span style="color:#fda4af">${divIds.length} 项</span></div>
+          <div style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#fecdd3;">
+            ${divIds.map((rid) => ROOTS[rid] ? `<div><b>${ROOTS[rid].icon} ${ROOTS[rid].name}（神品）</b>：${ROOTS[rid].divineDesc}</div>` : '').join('')}
+          </div>
+        `;
+        pauseBonds.appendChild(divRow);
+      }
+
       // Display 7 Universal 根骨 & current Luck tier odds
       const probs = getRootTierWeights(player.luck || 0).map((p) => `${Math.round(p * 100)}%`);
       const rootRow = document.createElement('div');
@@ -847,6 +972,13 @@ function openAscensionChoice() {
   if (elKills) elKills.textContent = kills;
   if (elTrib) elTrib.textContent = `${tribulationsPassed} 次`;
   renderDmgStats(ascensionDmgStats);
+  // 六劫尽破那一刻即锁定【飞升竞速榜】成绩，即使后续进入无尽模式也不会丢失竞速名次！
+  if (!player.ascendLbSubmitted) {
+    player.ascendLbSubmitted = true;
+    const ascPayload = buildLeaderboardPayload('ascend', true);
+    lastSubmittedLbPayload = ascPayload;
+    GameStorage.submitLeaderboardRun(ascPayload).catch(() => {});
+  }
   ascensionOverlay.classList.remove('hidden');
 }
 
@@ -870,16 +1002,19 @@ function chooseAscensionEndless() {
   player.detailedRealm = getDetailedRealmName();
   updateHUD();
   showToast('♾️ 踏入【无尽仙域】！可无限冲击仙尊多重天，随时可点顶栏【🏆 飞升结算】！', 3.4);
-  openLevelUp('trib');
+  openTribRefine(lastTribFlawless);
 }
 
 function finishEndlessVictory() {
   if (!player || !player.endlessMode || state === 'gameover' || state === 'start') return;
   if (pauseOverlay) pauseOverlay.classList.add('hidden');
   if (levelOverlay) levelOverlay.classList.add('hidden');
+  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+  if (leaderboardOverlay) leaderboardOverlay.classList.add('hidden');
   if (tribIntroOverlay) tribIntroOverlay.classList.add('hidden');
   if (subSectOverlay) subSectOverlay.classList.add('hidden');
   if (ascensionOverlay) ascensionOverlay.classList.add('hidden');
+  if (tribFlawlessPill) tribFlawlessPill.classList.add('hidden');
   if (btnTriggerTrib) btnTriggerTrib.classList.remove('show');
   if (btnPause) btnPause.textContent = '⏸ 暂停';
   if (scene === 'tribulation') {
@@ -937,7 +1072,7 @@ function prepareTribulation(tier, forcedReason = '') {
     修为已达<b>${tier.name}</b>巅峰，即将冲击<b>【${tier.nextRealm}】</b>！<br/>
     • <span style="color:#4ade80;font-weight:700;">渡劫前气血已完全刷新至 ${player.maxHp} / ${player.maxHp}！</span><br/>
     • ${modeDescMap[tier.mode] || ''}<br/>
-    • 渡劫成功后将<b>再次刷新满血</b>、永久提升气血/战力并获仙品/超武机缘！
+    • 渡劫成功后<b>再次刷新满血</b>并开启<b>【天地灵气淬体】</b>（<span style="color:#fef08a;font-weight:800;">✨无伤通关获 100 圆满灵气</span>，护盾承伤不破无伤；元婴劫开启辅修道孔）！
   `;
   tribIntroOverlay.classList.remove('hidden');
 }
@@ -1071,14 +1206,17 @@ btnEnterTrib.addEventListener('click', () => {
   tribNodes = [];
   tribWaveStage = 0;
   tribArenaRadius = getTribInitialRadius(tNum, tribMode);
+  tribFlawless = true;
+  tribTracksFlawless = !(tier && tier.nextRealm === '元婴期' && !player.subSect && !player.subSectPrompted);
+  updateTribFlawlessHud();
   sceneBadge.textContent = `渡劫 · ${tier.tribName}（半径${pxToMeter(tribArenaRadius, 0)}米）`;
   sceneBadge.classList.add('tribulation');
   player.x = 0; player.y = Math.min(245, Math.round(tribArenaRadius * 0.52));
   player.hp = player.maxHp;
-  player.dashCd = 0; player.invuln = 1.2;
+  player.dashCd = 0; player.dashCharges = player.dashMaxCharges || 1; player.invuln = 1.2;
 
   enemies = []; projectiles = []; enemyBullets = []; gems = []; pickups = [];
-  fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; enemyLasers = []; thunderFields = []; echoQueue = []; realmVfxList = [];
+  fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; enemyLasers = []; thunderFields = []; echoQueue = []; realmVfxList = []; dashDecoys = [];
   pendingBreakVfx = null; realmBreakBannerTimer = 0;
   if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
   if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
@@ -1152,6 +1290,10 @@ btnEnterTrib.addEventListener('click', () => {
 
 function completeTribulation() {
   const tier = pendingTribTier;
+  const wasFlawless = !!tribFlawless;
+  lastTribFlawless = wasFlawless;
+  if (wasFlawless) player.flawlessTribs = (player.flawlessTribs || 0) + 1;
+  tribTracksFlawless = false;
   tribulationsPassed++;
   player.realmIdx = Math.min(REALM_TIERS.length, player.realmIdx + 1);
   player.realm = tier ? tier.nextRealm : '太初仙尊';
@@ -1162,6 +1304,7 @@ function completeTribulation() {
   player.laughTimer = 2.4;
 
   scene = 'world';
+  updateTribFlawlessHud();
   sceneBadge.textContent = player.endlessMode ? '♾️ 无尽仙域' : '无限灵域';
   sceneBadge.classList.remove('tribulation');
   sceneBadge.classList.toggle('endless', !!player.endlessMode);
@@ -1173,7 +1316,7 @@ function completeTribulation() {
     enemies = worldSnapshot.enemies; gems = worldSnapshot.gems; pickups = worldSnapshot.pickups;
     worldSnapshot = null;
   }
-  enemyBullets = []; telegraphs = []; enemyLasers = []; poisonPools = []; thunderFields = []; echoQueue = [];
+  enemyBullets = []; telegraphs = []; enemyLasers = []; poisonPools = []; thunderFields = []; echoQueue = []; dashDecoys = [];
   heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; zoneCasts = []; soulGus = []; turrets = []; bombPuppets = [];
   puppets.forEach((pp) => { pp.x = player.x + (Math.random() - 0.5) * 80; pp.y = player.y + (Math.random() - 0.5) * 80; });
   shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 320, life: 0.7, maxLife: 0.7, color: '#fde047' });
@@ -1211,7 +1354,7 @@ function completeTribulation() {
   if (unlockedYuanying) {
     openSubSectPicker(true);
   } else {
-    openLevelUp('trib');
+    openTribRefine(wasFlawless);
   }
 }
 
@@ -1365,20 +1508,49 @@ function hurtPlayer(amount, cause = '', isTribLightning = false) {
   if (hasSecret('sec_su_guard') && puppets.length > 0) red = Math.min(0.52, red + Math.min(0.12, puppets.length * 0.025));
   const finalDmg = Math.max(1, Math.round(amount * (1 - red)));
 
+  const hudaoExtraInv = hasDivineRoot('hudao') ? 0.20 : 0;
+  let remDmg = finalDmg;
+
+  // 0. 长生·神品【长生灵盾】：优先吸收受击伤害（护盾全挡不破渡劫无伤），破盾震退近身怪并清弹！
+  if ((player.divineShield || 0) > 0 && remDmg > 0) {
+    const absDiv = Math.min(player.divineShield, remDmg);
+    player.divineShield = Math.max(0, player.divineShield - absDiv);
+    remDmg -= absDiv;
+    player.invuln = Math.max(player.invuln, 0.35 + hudaoExtraInv);
+    addFloatText(player.x, player.y - 34, `🪷灵盾-${absDiv}`, '#6ee7b7', 14);
+    SFX.shieldBreak();
+    if (player.divineShield <= 0) {
+      const divR = Math.round(135 * getAreaScale());
+      addShockwave({ x: player.x, y: player.y, r: 16, maxR: divR, life: 0.38, maxLife: 0.38, color: '#4ade80' });
+      for (const eb of enemyBullets) { if (eb.life > 0 && Math.hypot(eb.x - player.x, eb.y - player.y) <= divR) eb.life = 0; }
+      for (const e of enemies) {
+        if (e.dead || isImmobileEnemy(e)) continue;
+        const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy) || 1;
+        if (dist < divR + e.radius) {
+          const push = e.isBoss ? 24 : 52;
+          e.x += (dx / dist) * push; e.y += (dy / dist) * push;
+        }
+      }
+      addFloatText(player.x, player.y - 50, '🪷 长生灵盾破盾清弹!', '#86efac', 13);
+    }
+    if (remDmg <= 0) { updateHUD(); return; }
+  }
+
   // 金钟护体罡：优先吸收受击伤害，破盾反震周围并清空弹幕！
-  if (player.bellShield > 0) {
-    const absorbed = Math.min(player.bellShield, finalDmg);
+  if (player.bellShield > 0 && remDmg > 0) {
+    const absorbed = Math.min(player.bellShield, remDmg);
     player.bellShield = Math.max(0, player.bellShield - absorbed);
-    const rem = finalDmg - absorbed;
-    player.invuln = Math.max(player.invuln, 0.35);
+    const rem = remDmg - absorbed;
+    player.invuln = Math.max(player.invuln, 0.35 + hudaoExtraInv);
     addFloatText(player.x, player.y - 34, `🔔盾-${absorbed}`, '#fde047', 14);
     SFX.shieldBreak();
     // 流派分支【荆棘金钟】：持盾受击反弹周围 115px 震荡伤害
     if (hasBranch('golden_bell', 'bell_thorns')) {
       const thornDmg = Math.round(20 + player.maxHp * 0.10);
-      addShockwave({ x: player.x, y: player.y, r: 10, maxR: 115, life: 0.24, maxLife: 0.24, color: '#fde047', subtle: true });
+      const thR = Math.round(115 * getAreaScale());
+      addShockwave({ x: player.x, y: player.y, r: 10, maxR: thR, life: 0.24, maxLife: 0.24, color: '#fde047', subtle: true });
       for (const e of enemies) {
-        if (!e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 115 + e.radius) {
+        if (!e.dead && Math.hypot(e.x - player.x, e.y - player.y) < thR + e.radius) {
           damageEnemy(e, thornDmg, 0, 0, 0, 'body', 0, 'gf:golden_bell');
           if (state !== 'playing') return;
         }
@@ -1387,7 +1559,7 @@ function hurtPlayer(amount, cause = '', isTribLightning = false) {
     if (player.bellShield <= 0) {
       const bellLv = player.skills.golden_bell || 1;
       const isNova = hasBranch('golden_bell', 'bell_nova');
-      const shR = Math.round((135 + bellLv * 16) * (isNova ? 1.55 : 1));
+      const shR = Math.round((135 + bellLv * 16) * (isNova ? 1.55 : 1) * getAreaScale());
       const novaMult = hasSecret('sec_bd_bell') ? 1.25 : 1;
       addShockwave({ x: player.x, y: player.y, r: 16, maxR: shR, life: isNova ? 0.52 : 0.38, maxLife: isNova ? 0.52 : 0.38, color: '#facc15', style: isNova ? 'bell_drop' : 'bell_break' });
       for (const eb of enemyBullets) { if (eb.life > 0 && Math.hypot(eb.x - player.x, eb.y - player.y) <= shR) eb.life = 0; }
@@ -1405,7 +1577,11 @@ function hurtPlayer(amount, cause = '', isTribLightning = false) {
     if (rem <= 0) { updateHUD(); return; }
     player.hp -= rem;
   } else {
-    player.hp -= finalDmg;
+    player.hp -= remDmg;
+  }
+  if (scene === 'tribulation' && tribFlawless) {
+    tribFlawless = false;
+    updateTribFlawlessHud();
   }
   player.lastHitBy = cause || (isTribLightning ? '九霄劫雷' : '妖兽攻击');
   player.hurtFlash = 0.24;
@@ -1413,7 +1589,7 @@ function hurtPlayer(amount, cause = '', isTribLightning = false) {
   if (player.sect === 'sword' && player.sigState.swordIntent > 0) {
     player.sigState.swordIntent = Math.floor(player.sigState.swordIntent / 2);
   }
-  player.invuln = d.invulnTime || 0.85;
+  player.invuln = (d.invulnTime || 0.85) + hudaoExtraInv;
   player.hurtAnim = 0.24;
   player.dashCd = Math.max(0, player.dashCd - 0.4);
   screenShake = Math.max(screenShake, 8); SFX.hurt();
@@ -1460,8 +1636,8 @@ function calcDamage(base, sourceTag = '', targetEnemy = null) {
     if (player.sigState.pillDmgTimer > 0) bonusMult += 0.35;
     if (player.sigState.pillDemonTimer > 0) bonusMult += 0.30;
   }
-  // Soft diminishing returns above 2.5x so late-game root/realm scaling stays rewarding without evaporating Bosses
-  if (bonusMult > 2.5) bonusMult = 2.5 + (bonusMult - 2.5) * 0.45;
+  // Soft diminishing returns above 3.1x so 金丹/元婴/化神 scaling stays crisp & rewarding without evaporating Bosses
+  if (bonusMult > 3.1) bonusMult = 3.1 + (bonusMult - 3.1) * 0.60;
   let critC = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0);
   if ((sourceTag === 'sword' || sourceTag === 'orbit') && hasSecret('sec_sw_intent')) critC += 0.08;
   // 修复【淬毒剑锋】(poison+sword)：剑招攻击已中毒目标时暴击率额外 +20%（在暴击判定前生效！）
@@ -1471,7 +1647,11 @@ function calcDamage(base, sourceTag = '', targetEnemy = null) {
   if (sourceTag === 'thunder' && (getBondTier('thunder') >= 3 || player.nextThunderCrit)) critC = 1.0;
   const allowCrit = sourceTag !== 'poison' || getBondTier('poison') >= 3;
   const isCrit = allowCrit && Math.random() < Math.min(1, critC);
-  const val = Math.max(1, Math.round(base * bonusMult * (isCrit ? 1.75 : 1) * (0.94 + Math.random() * 0.12)));
+  // 护道·神品：对 4.5 米 (90px) 内近身敌人伤害 +22%
+  const hudaoNearMult = (hasDivineRoot('hudao') && targetEnemy && Math.hypot(targetEnemy.x - player.x, targetEnemy.y - player.y) <= 90 + (targetEnemy.radius || 0))
+    ? 1.22
+    : 1;
+  const val = Math.max(1, Math.round(base * bonusMult * hudaoNearMult * (isCrit ? 1.75 : 1) * (0.94 + Math.random() * 0.12)));
   return { val, isCrit };
 }
 
@@ -1504,7 +1684,9 @@ const DMG_PASSIVE_META = {
   'pas:bond_fire':   { label: '🔥 丹鼎羁绊', tag: '尸爆/业火', tagCls: 'bond', color: '#fdba74' },
   'pas:bond_body':   { label: '🐸 圣体羁绊', tag: '受击反震', tagCls: 'bond', color: '#fde047' },
   'pas:bond_poison': { label: '☠️ 五毒羁绊', tag: '传染/蚀血', tagCls: 'bond', color: '#86efac' },
-  'pas:bond_summon': { label: '🤖 天机羁绊', tag: '溅射/灵波', tagCls: 'bond', color: '#93c5fd' }
+  'pas:bond_summon': { label: '🤖 天机羁绊', tag: '溅射/灵波', tagCls: 'bond', color: '#93c5fd' },
+  'pas:div_jifeng':  { label: '💨 疾风神品·幻影爆', tag: '神品根骨', tagCls: 'sig', color: '#5eead4' },
+  'pas:div_juling':  { label: '🧲 聚灵神品·吞灵波', tag: '神品根骨', tagCls: 'sig', color: '#a5b4fc' }
 };
 
 function resolveDefaultStatKey(sourceTag) {
@@ -1994,7 +2176,7 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
     if (scene === 'world' && e.xpVal > 0) {
       const dropChance = (e.isBoss || e.kind === 'elite' || elapsed < 60 || player.lv < 6)
         ? 1.0
-        : Math.max(0.66, 1.0 - Math.max(0, elapsed - 60) * 0.0004 - tribulationsPassed * 0.022);
+        : Math.max(0.80, 1.0 - Math.max(0, elapsed - 60) * 0.00025 - tribulationsPassed * 0.015);
       if (Math.random() < dropChance) {
         const tier = e.xpVal >= 22 ? 3 : (e.xpVal >= 9 ? 2 : 1);
         if (gems.length >= 120) {
@@ -2119,19 +2301,21 @@ function strikePlayerThunder(tx, ty, dmg, blastR, skipDual = false, opts = {}) {
 
 function makeEnemy(kind, x, y, scaleOverride = 1) {
   const d = getDiff();
-  // S-curve + Realm-synchronized Monster HP & Damage (12-min 6-Realm calibrated model):
-  // Smooth in 炼气->筑基 (0~180s) before Super-Weapons, then scales with Super-Weapon / Sub-Sect / Dual Synergy milestones!
-  const earlyHp = 1.18 + Math.min(elapsed, 180) / 48;
-  const midLateHp = elapsed > 180 ? (Math.pow((elapsed - 180) / 52, 1.18) * 2.15) : 0;
-  const realmHpScale = Math.pow(1.24, Math.min(6, tribulationsPassed)) * (1 + Math.max(0, tribulationsPassed - 6) * 0.26);
+  // S-curve + Realm-synchronized Monster HP & Damage:
+  // 0~180s (炼气->筑基) 保持完全一致的前期爽感；金丹/元婴后按当前境界封顶时间膨胀上限，防止清怪稍慢被拖入 25 分钟血牛死循环！
+  const rIdx = player ? (player.realmIdx || 0) : 0;
+  const effElapsed = (player && player.endlessMode) ? elapsed : Math.min(elapsed, 165 + rIdx * 105);
+  const earlyHp = 1.18 + Math.min(effElapsed, 180) / 48;
+  const midLateHp = effElapsed > 180 ? (Math.pow((effElapsed - 180) / 56, 1.05) * 1.58) : 0;
+  const realmHpScale = Math.pow(1.19, Math.min(6, tribulationsPassed)) * (1 + Math.max(0, tribulationsPassed - 6) * 0.24);
   const endlessSec = (player && player.endlessMode) ? Math.max(0, elapsed - (player.endlessStartElapsed || 0)) : 0;
   const endlessHpMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 75, 1.15) * 0.45) : 1;
   const endlessDmgMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 90, 0.95) * 0.35) : 1;
   const earlyGrace = elapsed < 32 ? (0.74 + (elapsed / 32) * 0.26) : 1.0;
   const hpDiff = (earlyHp + midLateHp) * realmHpScale * endlessHpMult * scaleOverride;
-  const timeDmg = 1.05 + Math.min(elapsed, 220) / 115 + (elapsed > 220 ? Math.pow((elapsed - 220) / 150, 0.82) * 0.95 : 0);
-  const dmgDiff = timeDmg * (1 + tribulationsPassed * 0.16) * endlessDmgMult * earlyGrace * scaleOverride;
-  const spdBonus = Math.min(38, tribulationsPassed * 6 + Math.max(0, elapsed - 85) * 0.085);
+  const timeDmg = 1.05 + Math.min(effElapsed, 220) / 115 + (effElapsed > 220 ? Math.pow((effElapsed - 220) / 150, 0.82) * 0.92 : 0);
+  const dmgDiff = timeDmg * (1 + tribulationsPassed * 0.15) * endlessDmgMult * earlyGrace * scaleOverride;
+  const spdBonus = Math.min(38, tribulationsPassed * 6 + Math.max(0, effElapsed - 85) * 0.085);
   const table = {
     slime:  { radius: 14, hp: 36 * hpDiff,  speed: 75,  dmg: 13 * dmgDiff, xpVal: 4,  color: '#8b5cf6' },
     bat:    { radius: 12, hp: 24 * hpDiff,  speed: 126, dmg: 11 * dmgDiff, xpVal: 5,  color: '#f43f5e' },
@@ -2151,7 +2335,7 @@ function makeEnemy(kind, x, y, scaleOverride = 1) {
     hp: Math.max(12, Math.round(sp.hp * d.hpMult)), maxHp: Math.max(12, Math.round(sp.hp * d.hpMult)),
     shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
     speed: sp.speed + spdBonus + Math.random() * 10, dmg: Math.max(5, Math.round(sp.dmg * d.dmgMult)),
-    xpVal: Math.max(4, Math.round(sp.xpVal * (1 + Math.min(0.45, elapsed / 800) + tribulationsPassed * 0.06) * densNorm)), color: sp.color, hitFlash: 0, stun: 0,
+    xpVal: Math.max(4, Math.round(sp.xpVal * (1 + Math.min(0.65, elapsed / 650) + tribulationsPassed * 0.16) * densNorm)), color: sp.color, hitFlash: 0, stun: 0,
     burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
     shootCd: 1.5 + Math.random() * 1.3,
     chargeState: 0, chargeTimer: 2.2 + Math.random() * 1.4, chargeDirX: 0, chargeDirY: 0,
@@ -2369,8 +2553,282 @@ function applyRoot(rootId, tier) {
   if (!rt || !tier) return;
   player.roots[rootId] = (player.roots[rootId] || 0) + 1;
   rt.apply(tier);
-  spawnBurst(player.x, player.y, tier.id === 'saint' ? '#fde047' : (tier.id === 'epic' ? '#c084fc' : '#38bdf8'), 14, 160);
+  const col = tier.id === 'divine' ? '#fb7185' : (tier.id === 'saint' ? '#fde047' : (tier.id === 'epic' ? '#c084fc' : '#38bdf8'));
+  spawnBurst(player.x, player.y, col, tier.id === 'divine' ? 26 : 14, tier.id === 'divine' ? 210 : 160);
 }
+
+function activateDivineRoot(rootId) {
+  if (!player || !ROOTS[rootId]) return false;
+  if (!player.divineRoots) player.divineRoots = {};
+  if (player.divineRoots[rootId]) return false;
+  player.divineRoots[rootId] = true;
+  if (rootId === 'shafa') {
+    syncPuppets();
+  } else if (rootId === 'jifeng') {
+    player.dashMaxCharges = 2;
+    player.dashCharges = 2;
+    player.dashCd = 0;
+  } else if (rootId === 'changsheng') {
+    player.divineMaxShield = Math.max(12, Math.round(player.maxHp * 0.18));
+    player.divineShield = player.divineMaxShield;
+    player.divineShieldCd = 14.0;
+  }
+  return true;
+}
+
+function openTribRefine(flawless = false) {
+  if (!player || !tribRefineOverlay) {
+    openLevelUp('breakthrough');
+    return;
+  }
+  pointerDrag.active = false;
+  state = 'trib_refine';
+  player.laughTimer = 2.4;
+  if (flawless) SFX.evolve();
+  else SFX.levelup();
+
+  // 随机抽取 3 种互不重复的 1阶·凡品 根骨胚子摆上淬体天坛
+  const pool = [...ROOT_LIST];
+  const picked = [];
+  while (picked.length < 3 && pool.length > 0) {
+    const idx = Math.floor(Math.random() * pool.length);
+    const rt = pool.splice(idx, 1)[0];
+    picked.push({
+      root: rt,
+      tierIdx: 0,
+      alive: true,
+      shattered: false,
+      dissolved: false,
+      animState: ''
+    });
+  }
+  tribRefineState = {
+    flawless: !!flawless,
+    spiritQi: flawless ? TRIB_QI_FLAWLESS : TRIB_QI_BASE,
+    realmName: getDetailedRealmName(),
+    cards: picked
+  };
+  renderTribRefineUI();
+  tribRefineOverlay.classList.remove('hidden');
+}
+
+function renderTribRefineUI() {
+  if (!tribRefineState || !tribRefineGrid || !player) return;
+  const st = tribRefineState;
+  const qi = st.spiritQi;
+  const aliveCards = st.cards.filter((c) => c.alive);
+  const aliveCount = aliveCards.length;
+
+  if (tribRefineCrown) {
+    tribRefineCrown.classList.toggle('flawless', !!st.flawless);
+    tribRefineCrown.textContent = st.flawless
+      ? `✨ 无伤破劫 · 天降圆满灵气 (${TRIB_QI_FLAWLESS}点) ✨`
+      : `⚡ 大境初成 · 引天地灵气淬骨 (${TRIB_QI_BASE}点) ⚡`;
+  }
+  if (tribRefineTitle) {
+    tribRefineTitle.textContent = `🌟 晋升【${st.realmName}】· 天地灵气淬体`;
+  }
+  if (tribQiVal) tribQiVal.textContent = `${qi}`;
+  if (tribQiFill) tribQiFill.style.width = `${Math.max(0, Math.min(100, (qi / TRIB_QI_MAX) * 100)).toFixed(1)}%`;
+
+  if (tribQiMod) {
+    const qiDiffPct = Math.round((qi - 100) * 0.4);
+    const luckPct = Math.min(5, +((player.luck || 0) * 0.5).toFixed(1));
+    const luckTxt = luckPct > 0 ? ` · 气运 +${luckPct}%` : '';
+    if (qi > 100) {
+      tribQiMod.className = 'trib-qi-mod positive';
+      tribQiMod.textContent = `灵气充盈 · 全场成功率 +${qiDiffPct}%${luckTxt}`;
+    } else if (qi === 100) {
+      tribQiMod.className = 'trib-qi-mod neutral';
+      tribQiMod.textContent = `圆满基准 · 全场成功率 ±0%${luckTxt}`;
+    } else if (qi >= 45) {
+      tribQiMod.className = 'trib-qi-mod negative';
+      tribQiMod.textContent = `灵气渐薄 · 全场成功率 ${qiDiffPct}%${luckTxt}`;
+    } else {
+      tribQiMod.className = 'trib-qi-mod depleted';
+      tribQiMod.textContent = `灵气濒竭 · 全场成功率 ${qiDiffPct}%${luckTxt}`;
+    }
+  }
+
+  tribRefineGrid.innerHTML = '';
+  const pipNames = ['凡', '精', '极', '圣', '神'];
+
+  st.cards.forEach((c, idx) => {
+    const cardEl = document.createElement('div');
+    const rt = c.root;
+    const curTier = TRIB_REFINE_TIERS[c.tierIdx];
+    if (!c.alive) {
+      const animCls = c.animState === 'destroyed' ? ' just-destroyed' : '';
+      c.animState = '';
+      cardEl.className = `trib-refine-card ${c.shattered ? 'is-shattered' : 'is-dissolved'}${animCls}`;
+      cardEl.innerHTML = c.shattered
+        ? `<div class="refine-dead-ico">💥</div>
+           <div class="refine-dead-title">${rt.name} · 淬体崩碎</div>
+           <div class="refine-dead-sub">冲击【${TRIB_REFINE_TIERS[Math.min(4, c.tierIdx + 1)].name}】失败，灵胚已化为飞灰</div>`
+        : `<div class="refine-dead-ico">♻️</div>
+           <div class="refine-dead-title">${rt.name} · 已化气归元</div>
+           <div class="refine-dead-sub">已化为 +${TRIB_QI_DISSOLVE_GAIN} 点天地灵气滋养场上灵胚</div>`;
+      tribRefineGrid.appendChild(cardEl);
+      return;
+    }
+
+    const animCls = c.animState === 'upgraded' ? ' just-upgraded' : '';
+    c.animState = '';
+    const nextTier = c.tierIdx < 4 ? TRIB_REFINE_TIERS[c.tierIdx + 1] : null;
+    const curStats = rt.stats(curTier);
+    const nextStats = nextTier ? rt.stats(nextTier) : null;
+    const statsHtml = curStats.map(([k, v], sIdx) => {
+      const nxtV = nextStats && nextStats[sIdx] && nextStats[sIdx][1] !== v ? nextStats[sIdx][1] : '';
+      return `<div class="root-stat-row"><span class="root-stat-k">${k}</span><span class="root-stat-v">${v}${nxtV ? `<span class="refine-stat-next">→ ${nxtV}</span>` : ''}</span></div>`;
+    }).join('');
+
+    const pipsHtml = pipNames.map((pn, pIdx) => {
+      const cls = pIdx < c.tierIdx ? 'done' : (pIdx === c.tierIdx ? 'current' : '');
+      return `<span class="refine-pip ${cls}">${pn}</span>`;
+    }).join('');
+
+    const alreadyHasDiv = hasDivineRoot(rt.id);
+    const isDivineNow = c.tierIdx === 4;
+    const dpCls = isDivineNow ? 'unlocked' : (alreadyHasDiv ? 'owned' : '');
+    const dpHead = isDivineNow
+      ? (alreadyHasDiv ? '🌟 五阶神品（3.20x 属性）' : '🌟 神品机制已觉醒！')
+      : (alreadyHasDiv ? '🔒 5阶神品机制（本局已觉醒，再升仅享3.2x属性）' : '🔥 冲上 5阶·神品 额外觉醒');
+
+    let refineBtnHtml = '';
+    if (isDivineNow) {
+      refineBtnHtml = `<button type="button" class="btn-refine-up maxed-divine" disabled>✨ 已臻五阶神品极境</button>`;
+    } else if (qi < curTier.costNext) {
+      refineBtnHtml = `<button type="button" class="btn-refine-up" disabled>灵气不足（升${nextTier.name}需 ${curTier.costNext} 灵气）</button>`;
+    } else {
+      const chancePct = getTribRefineChancePct(c.tierIdx, qi, player.luck || 0);
+      const rateCls = chancePct >= 62 ? '' : (chancePct >= 38 ? 'mid' : 'low');
+      refineBtnHtml = `<button type="button" class="btn-refine-up" data-act="refine">
+        <span>⚡ 淬体升${nextTier.name} · 耗${curTier.costNext}气</span>
+        <span class="refine-rate-pill ${rateCls}">成率 ${chancePct}%</span>
+      </button>`;
+    }
+
+    const canDissolve = c.tierIdx === 0 && aliveCount >= 2;
+    const claimCls = c.tierIdx >= 2 ? ' high-tier' : '';
+
+    cardEl.className = `trib-refine-card ${curTier.css}${animCls}`;
+    cardEl.innerHTML = `
+      <div class="refine-step-pips">${pipsHtml}</div>
+      <div class="root-emblem">${rt.svg}</div>
+      <div class="root-card-title">${rt.name}</div>
+      <span class="root-tier-badge">${curTier.stepLabel} · ${curTier.mult.toFixed(2)}x</span>
+      <div class="root-stats-list">${statsHtml}</div>
+      <div class="divine-perk-box ${dpCls}">
+        <div class="dp-head">${dpHead}</div>
+        <div class="dp-desc">${rt.divineDesc}</div>
+      </div>
+      <div class="refine-actions">
+        ${refineBtnHtml}
+        <div class="refine-sub-actions">
+          ${canDissolve ? `<button type="button" class="btn-refine-dissolve" data-act="dissolve" title="主动销毁此凡品根骨，回补 +${TRIB_QI_DISSOLVE_GAIN} 点天地灵气">♻️ 化气 +${TRIB_QI_DISSOLVE_GAIN}</button>` : ''}
+          <button type="button" class="btn-refine-claim${claimCls}" data-act="claim">🌟 吸收（${curTier.name}）</button>
+        </div>
+      </div>
+    `;
+
+    const btnUp = cardEl.querySelector('[data-act="refine"]');
+    if (btnUp) btnUp.addEventListener('click', () => refineTribCard(idx));
+    const btnDis = cardEl.querySelector('[data-act="dissolve"]');
+    if (btnDis) btnDis.addEventListener('click', () => dissolveTribCard(idx));
+    const btnClm = cardEl.querySelector('[data-act="claim"]');
+    if (btnClm) btnClm.addEventListener('click', () => claimTribCard(idx));
+
+    tribRefineGrid.appendChild(cardEl);
+  });
+
+  if (tribRefineEmpty) {
+    tribRefineEmpty.classList.toggle('hidden', aliveCount > 0);
+  }
+}
+
+function refineTribCard(idx) {
+  if (state !== 'trib_refine' || !tribRefineState || !player) return;
+  const c = tribRefineState.cards[idx];
+  if (!c || !c.alive || c.tierIdx >= 4) return;
+  const curTier = TRIB_REFINE_TIERS[c.tierIdx];
+  if (tribRefineState.spiritQi < curTier.costNext) return;
+  const chancePct = getTribRefineChancePct(c.tierIdx, tribRefineState.spiritQi, player.luck || 0);
+  tribRefineState.spiritQi = Math.max(0, tribRefineState.spiritQi - curTier.costNext);
+  const ok = Math.random() * 100 < chancePct;
+  if (ok) {
+    c.tierIdx++;
+    c.animState = 'upgraded';
+    if (c.tierIdx >= 3) SFX.evolve();
+    else SFX.levelup();
+  } else {
+    c.alive = false;
+    c.shattered = true;
+    c.animState = 'destroyed';
+    SFX.shieldBreak();
+  }
+  renderTribRefineUI();
+}
+
+function dissolveTribCard(idx) {
+  if (state !== 'trib_refine' || !tribRefineState || !player) return;
+  const aliveCount = tribRefineState.cards.filter((x) => x.alive).length;
+  const c = tribRefineState.cards[idx];
+  if (!c || !c.alive || c.tierIdx !== 0 || aliveCount < 2) return;
+  c.alive = false;
+  c.dissolved = true;
+  tribRefineState.spiritQi = Math.min(TRIB_QI_MAX, tribRefineState.spiritQi + TRIB_QI_DISSOLVE_GAIN);
+  SFX.gem(4);
+  renderTribRefineUI();
+}
+
+function claimTribCard(idx) {
+  if (state !== 'trib_refine' || !tribRefineState || !player) return;
+  const c = tribRefineState.cards[idx];
+  if (!c || !c.alive) return;
+  const tier = TRIB_REFINE_TIERS[c.tierIdx];
+  applyRoot(c.root.id, tier);
+  let awakenedDivine = false;
+  if (c.tierIdx === 4) {
+    awakenedDivine = activateDivineRoot(c.root.id);
+    SFX.evolve();
+    addShockwave({ x: player.x, y: player.y, r: 18, maxR: 220, life: 0.55, maxLife: 0.55, color: '#fb7185' });
+  } else {
+    SFX.levelup();
+  }
+  tribRefineState = null;
+  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+  if (btnPause) btnPause.style.display = '';
+  if (btnRestart) btnRestart.style.display = '';
+  state = 'playing';
+  grantPostChoiceGrace(1.5);
+  updateHUD();
+  renderSkillAndBondBar();
+  flushPendingBreakVfx();
+  if (c.tierIdx === 4) {
+    showToast(awakenedDivine
+      ? `🌟 逆天成神！吸收【神品·${c.root.name}】并觉醒神品专属机制！`
+      : `🌟 吸收【神品·${c.root.name}】（3.20倍属性加成）！`, 3.2);
+  } else {
+    showToast(`✨ 破境功成！吸收【${tier.name}·${c.root.name}】（${tier.mult.toFixed(2)}x）！`, 2.6);
+  }
+}
+
+function finishTribRefineAsh() {
+  if (state !== 'trib_refine' || !player) return;
+  const heal = Math.max(10, Math.round(player.maxHp * 0.15));
+  player.hp = Math.min(player.maxHp, player.hp + heal);
+  tribRefineState = null;
+  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+  if (btnPause) btnPause.style.display = '';
+  if (btnRestart) btnRestart.style.display = '';
+  state = 'playing';
+  grantPostChoiceGrace(1.5);
+  addFloatText(player.x, player.y - 36, `吞灰调息+${heal}`, '#94a3b8', 15);
+  updateHUD();
+  flushPendingBreakVfx();
+  showToast('💨 三胚尽碎！奶蛙吞下一把炉灰回复 15% 气血，重整旗鼓继续修炼！', 2.8);
+}
+if (btnTribAshExit) btnTribAshExit.addEventListener('click', finishTribRefineAsh);
 
 let lastLevelUpMode = 'root';
 if (btnRerollCards) btnRerollCards.addEventListener('click', () => {
@@ -2417,19 +2875,24 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
     return { isRoot: true, root, tier: fixedTier || rollRootTier(minTierIdx) };
   };
 
+  const maxPickCount = (player && hasDivineRoot('qiyun')) ? 4 : 3;
+  if (cardsGrid) cardsGrid.classList.toggle('four-cards', maxPickCount === 4);
+  if (levelModalBox) levelModalBox.classList.toggle('wide-four-cards', maxPickCount === 4);
+
   if (mode === 'root') {
-    // 逢偶数级普通升级：3张根骨卡同轮品阶差不超过 1 档，杜绝“1 极品 + 2 凡品”伪选择！
+    // 逢偶数级普通升级：同轮品阶差不超过 1 档，且元婴后已淘汰凡品垃圾根骨！
     const anchor = rollRootTier(0);
     const anchorIdx = ROOT_TIERS.findIndex((t) => t.id === anchor.id);
-    const lo = Math.max(0, anchorIdx - 1), hi = Math.min(ROOT_TIERS.length - 1, anchorIdx);
-    while (choices.length < 3) {
+    const floorIdx = (player && (player.realmIdx || 0) >= 3) ? 1 : 0;
+    const lo = Math.max(floorIdx, anchorIdx - 1), hi = Math.min(ROOT_TIERS.length - 1, anchorIdx);
+    while (choices.length < maxPickCount) {
       const tIdx = (choices.length === 0) ? anchorIdx : (lo + Math.floor(Math.random() * (hi - lo + 1)));
-      const rtItem = popRoot(0, ROOT_TIERS[tIdx]);
+      const rtItem = popRoot(floorIdx, ROOT_TIERS[tIdx]);
       if (rtItem) choices.push(rtItem);
       else break;
     }
   } else {
-    // 奇数级小境界突破 / 大境界渡劫奖励 / 地图大 Boss 宝箱：严格只刷宗门功法、流派质变分支、宗门秘传、超武与合道！
+    // 奇数级小境界突破 / 地图大 Boss 宝箱：严格只刷宗门功法、流派质变分支、宗门秘传、超武与合道！
     const dualKey = getDualKey(player.sect, player.subSect);
     const dualReady = !!(dualKey && DUAL_SYNERGIES[dualKey] && !player.dualSynergy
       && getSectPoints(player.sect) >= 3 && getSectPoints(player.subSect) >= 3
@@ -2443,10 +2906,10 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
       .map((sk) => ({ sk, isEvolve: true }));
 
     // 1. High-priority apex picks (超武进化 / 双宗合道)
-    if (evolutions.length > 0 && choices.length < 3) {
+    if (evolutions.length > 0 && choices.length < maxPickCount) {
       choices.push(evolutions[Math.floor(Math.random() * evolutions.length)]);
     }
-    if (dualReady && choices.length < 3) {
+    if (dualReady && choices.length < maxPickCount) {
       choices.push({ isDual: true, dualKey, syn: DUAL_SYNERGIES[dualKey] });
     }
 
@@ -2475,7 +2938,7 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
 
     // Weighted draw without duplicate keys
     const pickedKeys = new Set();
-    while (choices.length < 3 && sectPool.length > 0) {
+    while (choices.length < maxPickCount && sectPool.length > 0) {
       let totalW = 0;
       for (const it of sectPool) if (!pickedKeys.has(it.key)) totalW += it.weight;
       if (totalW <= 0) break;
@@ -2492,7 +2955,7 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
     }
 
     // Fallback ONLY when slotted sect pool is 100% exhausted -> Saint Root (圣品根骨)
-    while (choices.length < 3) {
+    while (choices.length < maxPickCount) {
       const rtItem = popRoot(3);
       if (rtItem) choices.push(rtItem);
       else break;
@@ -2519,7 +2982,8 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
   } else {
     levelTitle.textContent = `✨ 修为精进 Lv.${player.lv} · 淬炼根骨`;
   }
-  levelSub.textContent = `奶蛙仰天捧肚大笑：「${quote}」（点击卡片或按 1 / 2 / 3 键选择）`;
+  const keyHint = choices.length >= 4 ? '1 / 2 / 3 / 4' : '1 / 2 / 3';
+  levelSub.textContent = `奶蛙仰天捧肚大笑：「${quote}」（点击卡片或按 ${keyHint} 键选择）`;
   cardsGrid.innerHTML = '';
 
   choices.forEach((item, idx) => {
@@ -2789,11 +3253,13 @@ function updateLolSkillDock() {
   for (const [id, entry] of Object.entries(lolSlotCache)) {
     if (id === '__dash') {
       const maxCd = Math.max(0.2, player.dashMaxCd * (player.dashCdMult || 1));
+      const maxCh = player.dashMaxCharges || 1;
+      const curCh = player.dashCharges !== undefined ? player.dashCharges : (player.dashCd > 0 ? 0 : 1);
       const rem = Math.max(0, player.dashCd || 0);
-      const onCd = rem > 0.05;
+      const onCd = curCh <= 0 && rem > 0.05;
       entry.el.classList.toggle('on-cd', onCd);
       entry.sweep.style.setProperty('--cd-deg', `${onCd ? Math.min(360, Math.round((rem / maxCd) * 360)) : 0}deg`);
-      entry.num.textContent = rem > 0.1 ? rem.toFixed(1) : '';
+      entry.num.textContent = onCd ? rem.toFixed(1) : (maxCh > 1 ? `×${curCh}` : '');
       if (entry.wasOnCd && !onCd) triggerFlash(entry);
       entry.wasOnCd = onCd;
       continue;
@@ -2811,7 +3277,7 @@ function updateLolSkillDock() {
       continue;
     }
     if (id === 'soul_gu') {
-      const maxGu = 1 + Math.floor((player.skills.soul_gu || 1) / 2);
+      const maxGu = 1 + Math.floor((player.skills.soul_gu || 1) / 2) + (hasBranch('soul_gu', 'gu_twin') ? 1 : 0) + getShafaExtraCnt();
       if (soulGus.length >= maxGu) {
         entry.el.classList.remove('on-cd');
         entry.sweep.style.setProperty('--cd-deg', '0deg');
@@ -2882,12 +3348,15 @@ function renderSkillAndBondBar() {
     for (const rt of ROOT_LIST) {
       const cnt = player.roots[rt.id] || 0;
       if (cnt <= 0) continue;
+      const isDiv = hasDivineRoot(rt.id);
       const chip = document.createElement('div');
-      chip.className = `root-chip${rt.id === 'qiyun' ? ' luck' : ''}`;
+      chip.className = `root-chip${rt.id === 'qiyun' ? ' luck' : ''}${isDiv ? ' divine' : ''}`;
+      if (isDiv) chip.title = `【神品已觉醒】${rt.divineDesc}`;
       chip.textContent = rt.id === 'qiyun' ? `${rt.icon}${rt.short} ` : `${rt.icon}${rt.short}`;
       const val = document.createElement('span');
       val.className = 'rv';
-      val.textContent = rt.id === 'qiyun' ? `${(player.luck || 0).toFixed(1)}` : `×${cnt}`;
+      const baseTxt = rt.id === 'qiyun' ? `${(player.luck || 0).toFixed(1)}` : `×${cnt}`;
+      val.textContent = isDiv ? `${baseTxt}·神` : baseTxt;
       chip.appendChild(val);
       rootBar.appendChild(chip);
     }
@@ -2916,7 +3385,7 @@ function updateStatsHudPanel() {
     if (player.sigState.pillDmgTimer > 0) { effDmg += 0.35; dmgBuffed = true; }
     if (player.sigState.pillDemonTimer > 0) { effDmg += 0.30; dmgBuffed = true; }
   }
-  if (effDmg > 2.5) effDmg = 2.5 + (effDmg - 2.5) * 0.45;
+  if (effDmg > 3.1) effDmg = 3.1 + (effDmg - 3.1) * 0.60;
   setStat(stEls.dmg, `${Math.round(effDmg * 100)}%`, dmgBuffed ? 'buffed' : '');
 
   // 2. Effective Crit Chance
@@ -2964,8 +3433,10 @@ function updateStatsHudPanel() {
   // 8. Luck + High-Tier Root Odds
   const lk = player.luck || 0;
   const probs = getRootTierWeights(lk);
-  const hiPct = Math.round((1 - probs[0]) * 100);
-  setStat(stEls.luck, `${lk.toFixed(1)} (高品${hiPct}%)`, lk >= 18 ? 'capped' : (lk > 0 ? 'buffed' : ''));
+  const hiLabel = probs[0] <= 0.001
+    ? `极/圣${Math.round((probs[2] + probs[3]) * 100)}%`
+    : `高品${Math.round((1 - probs[0]) * 100)}%`;
+  setStat(stEls.luck, `${lk.toFixed(1)} (${hiLabel})`, lk >= 18 ? 'capped' : (lk > 0 ? 'buffed' : ''));
 }
 
 function updateHUD() {
@@ -2989,14 +3460,25 @@ function updateHUD() {
   lvText.textContent = `Lv.${player.lv}`;
   tribText.textContent = `${tribulationsPassed}次`;
   hpFill.style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
-  hpText.textContent = player.bellShield > 0
-    ? `${Math.ceil(player.hp)} / ${player.maxHp} (+盾${Math.ceil(player.bellShield)})`
+  const totalShield = Math.ceil((player.bellShield || 0) + (player.divineShield || 0));
+  hpText.textContent = totalShield > 0
+    ? `${Math.ceil(player.hp)} / ${player.maxHp} (+盾${totalShield})`
     : `${Math.ceil(player.hp)} / ${player.maxHp}`;
   xpFill.style.width = `${Math.max(0, Math.min(100, (player.xp / player.xpNeed) * 100))}%`;
   xpText.textContent = `${Math.floor(player.xp)} / ${player.xpNeed}`;
-  const dashMax = player.dashMaxCd * (player.dashCdMult || 1);
-  dashFill.style.width = `${player.dashCd <= 0 ? 100 : Math.max(0, (1 - player.dashCd / dashMax) * 100)}%`;
-  dashText.textContent = player.dashCd <= 0 ? '缩地成寸 就绪' : `冷却 ${player.dashCd.toFixed(1)}s`;
+  const dashMax = Math.max(0.2, player.dashMaxCd * (player.dashCdMult || 1));
+  const maxCh = player.dashMaxCharges || 1;
+  const curCh = player.dashCharges !== undefined ? player.dashCharges : (player.dashCd > 0 ? 0 : 1);
+  if (maxCh > 1) {
+    const pct = curCh >= maxCh ? 100 : Math.max(0, ((curCh + Math.max(0, 1 - (player.dashCd || 0) / dashMax)) / maxCh) * 100);
+    dashFill.style.width = `${pct}%`;
+    dashText.textContent = curCh >= maxCh
+      ? `缩地成寸 ×${curCh} 就绪`
+      : (curCh > 0 ? `缩地 ×${curCh} (充能${player.dashCd.toFixed(1)}s)` : `冷却 ${player.dashCd.toFixed(1)}s`);
+  } else {
+    dashFill.style.width = `${curCh > 0 ? 100 : Math.max(0, (1 - (player.dashCd || 0) / dashMax) * 100)}%`;
+    dashText.textContent = curCh > 0 ? '缩地成寸 就绪' : `冷却 ${(player.dashCd || 0).toFixed(1)}s`;
+  }
   const sigEl = document.getElementById('sigStatusPill');
   if (sigEl) sigEl.textContent = getSigStatusText();
   updateLolSkillDock();
@@ -3038,6 +3520,8 @@ function triggerGameOver(cause = '', isVictory = false) {
   }
   if (btnRetry) btnRetry.textContent = isVictory ? '再入仙途 · 开启新局' : '再入轮回 · 重新修炼';
   const curRealm = player ? (player.detailedRealm || player.realm) : '炼气前期';
+  const totalEffDmg = Object.values((player && player.dmgStats) || {}).reduce((s, v) => s + v, 0);
+  const runDps = Math.round(totalEffDmg / Math.max(1, elapsed));
   const best = GameStorage.recordRunAndGetBest({
     sect: player ? player.sect : selectedSect,
     subSect: player ? player.subSect : null,
@@ -3047,6 +3531,9 @@ function triggerGameOver(cause = '', isVictory = false) {
     time: elapsed,
     kills,
     tribulations: tribulationsPassed,
+    flawlessTribs: (player && player.flawlessTribs) || 0,
+    dps: runDps,
+    version: GAME_VERSION,
     victory: !!isVictory,
     endless: isEndlessRun,
     cause: finalCause
@@ -3063,6 +3550,7 @@ function triggerGameOver(cause = '', isVictory = false) {
   document.getElementById('sumTrib').textContent = `${tribulationsPassed} 次`;
   renderDmgStats(overDmgStats);
   updatePickersUI();
+  submitAndShowOverRank(isEndlessRun ? 'endless' : 'ascend', !!isVictory);
   overOverlay.classList.remove('hidden');
 }
 
@@ -3102,7 +3590,56 @@ function update(dt) {
   if (healDropCd > 0) healDropCd = Math.max(0, healDropCd - dt);
   if (magnetDropCd > 0) magnetDropCd = Math.max(0, magnetDropCd - dt);
 
-  if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+  const maxDashCharges = player.dashMaxCharges || 1;
+  if (player.dashCharges === undefined) player.dashCharges = 1;
+  if (player.dashCharges < maxDashCharges) {
+    player.dashCd = Math.max(0, (player.dashCd || 0) - dt);
+    if (player.dashCd <= 0) {
+      player.dashCharges++;
+      if (player.dashCharges < maxDashCharges) {
+        const lowHpDashM = (hasSecret('sec_bd_lowspd') && player.hp < player.maxHp * 0.65) ? 0.85 : 1;
+        player.dashCd = player.dashMaxCd * (player.dashCdMult || 1) * lowHpDashM;
+      }
+    }
+  } else {
+    player.dashCd = 0;
+  }
+  if ((player.divEchoToastCd || 0) > 0) player.divEchoToastCd = Math.max(0, player.divEchoToastCd - dt);
+
+  // 长生·神品：每 14 秒自动生成一层 18% 最大生命护盾
+  if (hasDivineRoot('changsheng')) {
+    player.divineShieldCd = (player.divineShieldCd || 14) - dt;
+    if (player.divineShieldCd <= 0) {
+      player.divineShieldCd = 14.0;
+      player.divineMaxShield = Math.max(12, Math.round(player.maxHp * 0.18));
+      player.divineShield = player.divineMaxShield;
+      addShockwave({ x: player.x, y: player.y, r: 10, maxR: 48, life: 0.25, maxLife: 0.25, color: '#4ade80', subtle: true });
+      addFloatText(player.x, player.y - 40, `🪷 长生灵盾 +${player.divineShield}`, '#6ee7b7', 12);
+    }
+  }
+
+  // 疾风·神品：2.5s 诱饵幻影吸引小怪，结束时爆炸并清近身敌弹
+  for (let di = dashDecoys.length - 1; di >= 0; di--) {
+    const dc = dashDecoys[di];
+    dc.life -= dt;
+    if (dc.life <= 0) {
+      dashDecoys.splice(di, 1);
+      addShockwave({ x: dc.x, y: dc.y, r: 12, maxR: dc.blastR, life: 0.34, maxLife: 0.34, color: '#5eead4' });
+      spawnBurst(dc.x, dc.y, '#5eead4', 12, 150);
+      SFX.boom();
+      for (const eb of enemyBullets) {
+        if (eb.life > 0 && Math.hypot(eb.x - dc.x, eb.y - dc.y) <= dc.blastR) eb.life = 0;
+      }
+      const dcDmg = Math.round(38 + (player.lv || 1) * 3.5);
+      for (const e of enemies) {
+        if (!e.dead && Math.hypot(e.x - dc.x, e.y - dc.y) < dc.blastR + e.radius) {
+          const dist = Math.hypot(e.x - dc.x, e.y - dc.y) || 1;
+          damageEnemy(e, dcDmg, (e.x - dc.x) / dist, (e.y - dc.y) / dist, 24, 'sword', 0, 'pas:div_jifeng');
+          if (state !== 'playing') return;
+        }
+      }
+    }
+  }
   if (player.secCritCd > 0) player.secCritCd = Math.max(0, player.secCritCd - dt);
   if (player.secPupCd > 0) player.secPupCd = Math.max(0, player.secPupCd - dt);
   if (player.secThHealCd > 0) player.secThHealCd = Math.max(0, player.secThHealCd - dt);
@@ -3351,6 +3888,18 @@ function update(dt) {
   if (player.inOwnFire) cdM *= 0.80;
   cdM = Math.max(0.50, cdM);
 
+  const areaScale = getAreaScale();
+  const shafaAdd = getShafaExtraCnt();
+  const shafaMult = getShafaDmgMult();
+  const queueLingyunEcho = (skillId, extra = {}) => {
+    if (!hasDivineRoot('lingyun') || Math.random() >= 0.22) return;
+    echoQueue.push(Object.assign({ delay: 0.25, kind: 'divine_echo', skillId }, extra));
+    if ((player.divEchoToastCd || 0) <= 0) {
+      player.divEchoToastCd = 1.2;
+      addFloatText(player.x, player.y - 44, '⏳ 灵韵连发!', '#7dd3fc', 12);
+    }
+  };
+
   // 1. Flying Swords / 诛仙剑阵 (支持【散射剑雨】/【追魂贯日】分支 + 【御剑护心】秘传)
   const swLv = player.skills.sword || 0;
   if (swLv > 0) {
@@ -3361,7 +3910,7 @@ function update(dt) {
         const ev = !!player.evolved.sword;
         const isRain = hasBranch('sword', 'sword_rain');
         const isPierce = hasBranch('sword', 'sword_pierce');
-        const count = (ev ? 6 : (1 + Math.floor(swLv / 2) + (swLv >= 5 ? 1 : 0))) + (isRain ? 2 : 0);
+        const count = (ev ? 6 : (1 + Math.floor(swLv / 2) + (swLv >= 5 ? 1 : 0))) + (isRain ? 2 : 0) + shafaAdd;
         const baseAng = Math.atan2(target.y - player.y, target.x - player.x);
         const extraPierce = (getBondTier('sword') >= 1 ? 1 : 0) + (isPierce ? 3 : 0);
         const spread = isPierce ? 0.08 : (isRain ? 0.18 : (ev ? 0.13 : 0.16));
@@ -3369,7 +3918,7 @@ function update(dt) {
         const secMult = hasSecret('sec_sw_orbit') ? 1.14 : 1;
         const brMult = isRain ? 0.76 : (isPierce ? 1.18 : 1);
         const resBoost = hasSecret('sec_sw_link_res') && (player.skills.orbit || 0) > 0;
-        const swDmg = Math.round((ev ? 72 : 17 + swLv * 7) * brMult * secMult * (resBoost ? 1.35 : 1));
+        const swDmg = Math.max(1, Math.round((ev ? 72 : 17 + swLv * 7) * brMult * secMult * (resBoost ? 1.35 : 1) * shafaMult));
         for (let i = 0; i < count; i++) {
           const ang = baseAng + (i - (count - 1) / 2) * spread;
           projectiles.push({
@@ -3393,7 +3942,7 @@ function update(dt) {
     const orbDmgMult = (hasSecret('sec_sw_orbit') ? 1.14 : 1) * (isOrbTurbo ? 1.28 : 1);
     player.orbitAngle += (2.6 + orbLv * 0.36) * orbSpdMult * dt;
     const orbCount = 1 + orbLv + (isOrbWide ? 2 : 0);
-    const orbRad = Math.round((70 + orbLv * 7) * (isOrbWide ? 1.26 : 1));
+    const orbRad = Math.round((70 + orbLv * 7) * (isOrbWide ? 1.26 : 1) * areaScale);
     // 形态质变【天罡剑域】：每转半圈自动向外齐射4道扇形飞刃
     if (isOrbWide) {
       player.orbFireTick = (player.orbFireTick || 0) + (2.6 + orbLv * 0.36) * orbSpdMult * dt;
@@ -3459,10 +4008,10 @@ function update(dt) {
       const cands = enemies.filter((e) => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 440);
       if (cands.length > 0) {
         const ev = !!player.evolved.thunder;
-        const strikes = ev ? 5 : (1 + Math.floor((thLv + 1) / 2));
+        const strikes = (ev ? 5 : (1 + Math.floor((thLv + 1) / 2))) + shafaAdd;
         const dashBoostR = player.nextThunderCrit ? 1.15 : 1;
-        const baseThDmg = ev ? 124 : (32 + thLv * 13);
-        const baseThR = Math.round((ev ? 86 : (64 + thLv * 6)) * dashBoostR);
+        const baseThDmg = Math.max(1, Math.round((ev ? 124 : (32 + thLv * 13)) * shafaMult));
+        const baseThR = Math.round((ev ? 86 : (64 + thLv * 6)) * dashBoostR * areaScale);
         const isThEcho = hasBranch('thunder', 'th_echo');
         const isThField = hasBranch('thunder', 'th_field');
         for (let i = 0; i < strikes; i++) {
@@ -3491,7 +4040,7 @@ function update(dt) {
     if (player.timers.roar <= 0) {
       const ev = !!player.evolved.roar;
       const bodyT2 = getBondTier('body') >= 2;
-      const maxR = Math.round((ev ? 210 : (122 + roarLv * 24)) * (bodyT2 ? 1.35 : 1));
+      const maxR = Math.round((ev ? 210 : (122 + roarLv * 24)) * (bodyT2 ? 1.35 : 1) * areaScale);
       const roarDmg = ev ? Math.round(118 + player.maxHp * 0.12) : Math.round(22 + roarLv * 13 + player.maxHp * 0.06);
       addShockwave({ x: player.x, y: player.y, r: 16, maxR, life: ev ? 0.56 : 0.44, maxLife: ev ? 0.56 : 0.44, color: ev ? '#f43f5e' : '#fde047', style: ev ? 'super_roar' : 'roar', lv: roarLv });
       if (ev) addShockwave({ x: player.x, y: player.y, r: 6, maxR: maxR * 0.74, life: 0.42, maxLife: 0.42, color: '#fef08a', style: 'roar', lv: 5 });
@@ -3567,8 +4116,8 @@ function update(dt) {
     player.timers.fire -= dt;
     if (player.timers.fire <= 0) {
       const ev = !!player.evolved.fire;
-      const cnt = ev ? 3 : (1 + Math.floor(fireLv / 2));
-      const rScale = getBondTier('fire') >= 1 ? 1.25 : 1.0;
+      const cnt = (ev ? 3 : (1 + Math.floor(fireLv / 2))) + shafaAdd;
+      const rScale = (getBondTier('fire') >= 1 ? 1.25 : 1.0) * areaScale;
       for (let i = 0; i < cnt; i++) {
         const t = i === 0 ? findNearestEnemy(380) : null;
         const ang = Math.random() * Math.PI * 2, dist = 55 + Math.random() * 135;
@@ -3582,7 +4131,7 @@ function update(dt) {
           sx: player.x, sy: player.y - 6,
           tx: fx, ty: fy, x: player.x, y: player.y - 6,
           flyT: 0, flyDur: 0.20 + i * 0.04,
-          r: fzR, life, dmg: ev ? 56 : (11 + fireLv * 5),
+          r: fzR, life, dmg: Math.max(1, Math.round((ev ? 56 : (11 + fireLv * 5)) * shafaMult)),
           evolved: ev, spin: Math.random() * 6.28, statKey: 'art:fire'
         });
       }
@@ -3596,9 +4145,9 @@ function update(dt) {
     player.timers.venom -= dt;
     if (player.timers.venom <= 0) {
       const ev = !!player.evolved.venom;
-      const cnt = ev ? 3 : (1 + Math.floor(venLv / 2));
-      const poisonMult = 1 + getBondTier('poison') * 0.12;
-      const venomRScale = hasSecret('sec_po_slow') ? 1.15 : 1;
+      const cnt = (ev ? 3 : (1 + Math.floor(venLv / 2))) + shafaAdd;
+      const poisonMult = (1 + getBondTier('poison') * 0.12) * shafaMult;
+      const venomRScale = (hasSecret('sec_po_slow') ? 1.15 : 1) * areaScale;
       for (let i = 0; i < cnt; i++) {
         const t = findNearestEnemy(420);
         const ang = Math.random() * Math.PI * 2;
@@ -3650,7 +4199,7 @@ function update(dt) {
           pp.hits++;
           const stance = (player.sect === 'summon' && player.sigState.puppetStanceTimer > 0) ? player.sigState.puppetStance : '';
           const brPupMult = isHeavyPup ? 1.32 : (isShadowPup ? 0.85 : 1);
-          const pDmg = Math.round((pp.evolved ? 74 : (17 + pLv * 6.5)) * (stance === 'blade' ? 1.25 : 1) * brPupMult);
+          const pDmg = Math.max(1, Math.round((pp.evolved ? 74 : (17 + pLv * 6.5)) * (stance === 'blade' ? 1.25 : 1) * brPupMult * shafaMult));
           damageEnemy(target, pDmg, dx / dist, dy / dist, 10, 'summon', 0, 'art:puppet');
           if (state !== 'playing') return;
           // 宗门秘传【机巧共鸣】：傀儡攻击缩减主人全部技能 CD 0.10s（0.35s 冷却）
@@ -3764,24 +4313,25 @@ function update(dt) {
       const spd = 250 + gsLv * 18 + (player.projSpdBonus || 0) * 0.35;
       const isBoomerang = hasBranch('greatsword', 'gs_boomerang');
       const isTriple = hasBranch('greatsword', 'gs_triple');
-      const baseR = 28 + gsLv * 4;
-      const baseDmg = 34 + gsLv * 15;
+      const baseR = Math.round((28 + gsLv * 4) * areaScale);
+      const baseDmg = Math.max(1, Math.round((34 + gsLv * 15) * shafaMult));
       const baseLife = 1.55 + gsLv * 0.12;
       if (isTriple) {
-        // 形态质变【天降镇岳剑】：从天降下 3 把巨剑垂直插地，砸出金色十字裂地冲击波并矗立镇压！
+        // 形态质变【天降镇岳剑】：从天降下 3(+1) 把巨剑垂直插地，砸出金色十字裂地冲击波并矗立镇压！
         const nearCands = enemies.filter((e) => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 420);
-        for (let k = 0; k < 3; k++) {
+        const dropCnt = 3 + shafaAdd;
+        for (let k = 0; k < dropCnt; k++) {
           let tx, ty;
           if (nearCands.length > 0) {
             const pick = k === 0 && target ? target : nearCands[Math.floor(Math.random() * nearCands.length)];
             tx = pick.x + (k === 0 ? 0 : (Math.random() - 0.5) * 44);
             ty = pick.y + (k === 0 ? 0 : (Math.random() - 0.5) * 44);
           } else {
-            const a = ang + (k - 1) * 0.52;
+            const a = ang + (k - (dropCnt - 1) / 2) * 0.46;
             tx = player.x + Math.cos(a) * 145;
             ty = player.y + Math.sin(a) * 145;
           }
-          if (heavySwords.length >= 9) heavySwords.shift();
+          if (heavySwords.length >= 10) heavySwords.shift();
           const dropDur = 0.28 + k * 0.07;
           heavySwords.push({
             x: tx, y: ty, tx, ty, vx: 0, vy: 0, ang: Math.PI * 0.5,
@@ -3792,14 +4342,19 @@ function update(dt) {
         }
       } else {
         const life = isBoomerang ? baseLife * 1.38 : baseLife;
-        heavySwords.push({
-          x: player.x + Math.cos(ang) * 24, y: player.y + Math.sin(ang) * 24,
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, spd,
-          r: baseR, dmg: Math.round(baseDmg * (isBoomerang ? 0.72 : 1)),
-          boomerang: isBoomerang, returning: false, lv: gsLv,
-          life, maxLife: life, hitMap: new Map()
-        });
+        const shotCnt = 1 + shafaAdd;
+        for (let s = 0; s < shotCnt; s++) {
+          const sa = ang + (s - (shotCnt - 1) / 2) * 0.22;
+          heavySwords.push({
+            x: player.x + Math.cos(sa) * 24, y: player.y + Math.sin(sa) * 24,
+            vx: Math.cos(sa) * spd, vy: Math.sin(sa) * spd, ang: sa, spd,
+            r: baseR, dmg: Math.round(baseDmg * (isBoomerang ? 0.72 : 1)),
+            boomerang: isBoomerang, returning: false, lv: gsLv,
+            life, maxLife: life, hitMap: new Map()
+          });
+        }
       }
+      queueLingyunEcho('greatsword', { ang, spd, baseR, dmg: Math.round(baseDmg * 0.60), life: baseLife, isBoomerang, gsLv });
       SFX.sword();
       setSkillCooldown('greatsword', Math.max(1.2, (2.7 - gsLv * 0.24) * cdM));
     }
@@ -3874,6 +4429,7 @@ function update(dt) {
         }
         }
         player.nextThunderCrit = false;
+        queueLingyunEcho('chain_bolt', { bounces, dmg: Math.round(baseDmg * 0.60), jumpRange, cbLv });
         SFX.thunder();
         setSkillCooldown('chain_bolt', Math.max(0.75, (1.85 - cbLv * 0.16) * cdM));
       } else player.timers.chain_bolt = 0.22;
@@ -3887,21 +4443,24 @@ function update(dt) {
     if (player.timers.thunder_orb <= 0) {
       const t = findNearestEnemy(480);
       const baseA = t ? Math.atan2(t.y - player.y, t.x - player.x) : Math.atan2(player.lastMoveY || 0, player.lastMoveX || player.facing || 1);
-      const cnt = orbThLv >= 4 ? 2 : 1;
+      const cnt = (orbThLv >= 4 ? 2 : 1) + shafaAdd;
       const isGrav = hasBranch('thunder_orb', 'orb_gravity');
       const isSplit = hasBranch('thunder_orb', 'orb_split');
       const orbSpd = isGrav ? 85 : 130;
+      const orbR = Math.round((50 + orbThLv * 6) * areaScale);
+      const orbDmg = Math.max(1, Math.round((18 + orbThLv * 8) * shafaMult));
       for (let i = 0; i < cnt; i++) {
-        const a = baseA + (cnt === 2 ? (i === 0 ? -0.26 : 0.26) : 0);
-        if (thunderOrbs.length >= 6) thunderOrbs.shift();
+        const a = baseA + (i - (cnt - 1) / 2) * 0.42;
+        if (thunderOrbs.length >= 7) thunderOrbs.shift();
         thunderOrbs.push({
           x: player.x + Math.cos(a) * 20, y: player.y + Math.sin(a) * 20,
           vx: Math.cos(a) * orbSpd, vy: Math.sin(a) * orbSpd,
-          r: 50 + orbThLv * 6, dmg: 18 + orbThLv * 8,
+          r: orbR, dmg: orbDmg,
           gravity: isGrav, split: isSplit, lv: orbThLv,
           tick: 0.1, life: 3.6 + orbThLv * 0.3, maxLife: 3.6 + orbThLv * 0.3
         });
       }
+      queueLingyunEcho('thunder_orb', { ang: baseA, orbSpd, orbR, dmg: Math.max(1, Math.round(orbDmg * 0.60)), isGrav, isSplit, orbThLv });
       triggerThunderHeal();
       SFX.thunder();
       setSkillCooldown('thunder_orb', Math.max(1.5, (3.2 - orbThLv * 0.25) * cdM));
@@ -3924,12 +4483,12 @@ function update(dt) {
         }
         const isTripleFl = hasBranch('fire_lotus', 'fl_triple');
         const isVortexFl = hasBranch('fire_lotus', 'fl_vortex');
-        const cnt = isTripleFl ? 3 : (flLv >= 4 ? 2 : 1);
-        const baseR = 76 + flLv * 8;
-        const baseDmg = 46 + flLv * 20;
+        const cnt = (isTripleFl ? 3 : (flLv >= 4 ? 2 : 1)) + shafaAdd;
+        const baseR = Math.round((76 + flLv * 8) * areaScale);
+        const baseDmg = Math.max(1, Math.round((46 + flLv * 20) * shafaMult));
         for (let i = 0; i < cnt; i++) {
           const tgt = (i === 0) ? best : cands[Math.floor(Math.random() * cands.length)];
-          if (fireLotuses.length >= 8) fireLotuses.shift();
+          if (fireLotuses.length >= 9) fireLotuses.shift();
           fireLotuses.push({
             x: player.x, y: player.y, sx: player.x, sy: player.y,
             tx: tgt.x + (Math.random() - 0.5) * (isTripleFl ? 58 : 26), ty: tgt.y + (Math.random() - 0.5) * (isTripleFl ? 58 : 26),
@@ -3939,6 +4498,7 @@ function update(dt) {
             vortex: isVortexFl, triple: isTripleFl, lv: flLv, spin: 0
           });
         }
+        queueLingyunEcho('fire_lotus', { tx: best.x, ty: best.y, r: baseR, dmg: Math.round(baseDmg * 0.60), isVortexFl, flLv });
         setSkillCooldown('fire_lotus', Math.max(1.4, (3.0 - flLv * 0.24) * cdM));
       } else player.timers.fire_lotus = 0.25;
     }
@@ -3949,7 +4509,7 @@ function update(dt) {
   if (frLv > 0) {
     player.timers.fire_ring -= dt;
     if (player.timers.fire_ring <= 0) {
-      const maxR = 130 + frLv * 18;
+      const maxR = Math.round((130 + frLv * 18) * areaScale);
       const dmg = 28 + frLv * 12;
       if (hasBranch('fire_ring', 'fr_push')) {
         // 形态质变【烈焰旋风环】：在奶蛙周身环绕飞转 3 道小型火焰龙卷风 3.2s！
@@ -3972,6 +4532,7 @@ function update(dt) {
           }
         }
       }
+      queueLingyunEcho('fire_ring', { maxR, dmg: Math.round(dmg * 0.60) });
       setSkillCooldown('fire_ring', Math.max(1.25, (2.7 - frLv * 0.22) * cdM));
     }
   }
@@ -3983,7 +4544,7 @@ function update(dt) {
     if (player.timers.earth_stomp <= 0) {
       const isAftershock = hasBranch('earth_stomp', 'stomp_aftershock');
       const isCrush = hasBranch('earth_stomp', 'stomp_crush');
-      const stompR = 112 + esLv * 16;
+      const stompR = Math.round((112 + esLv * 16) * areaScale);
       const hpRatio = (0.16 + esLv * 0.035) * (isCrush ? 1.55 : 1);
       const stompDmg = Math.round(26 + esLv * 12 + player.maxHp * hpRatio);
       const stunDur = 0.72 + esLv * 0.08 + (hasSecret('sec_bd_stomp') ? 0.25 : 0) + (isCrush ? 0.45 : 0);
@@ -4044,6 +4605,7 @@ function update(dt) {
         player.hp = Math.min(player.maxHp, player.hp + pHeal);
         addFloatText(player.x, player.y - 44, `毒噬+${pHeal}`, '#4ade80', 13);
       }
+      queueLingyunEcho('earth_stomp', { maxR: stompR, dmg: Math.round(stompDmg * 0.60) });
       setSkillCooldown('earth_stomp', Math.max(1.5, (3.2 - esLv * 0.24) * cdM));
     }
   }
@@ -4123,11 +4685,11 @@ function update(dt) {
       if (target) {
         const isNeedle = hasBranch('poison_dart', 'dart_needle');
         const isFan = hasBranch('poison_dart', 'dart_fan');
-        const cnt = isFan ? 3 : (2 + pdLv);
+        const cnt = (isFan ? 3 : (2 + pdLv)) + shafaAdd;
         const baseA = Math.atan2(target.y - player.y, target.x - player.x);
         const spread = isNeedle ? 0.05 : (isFan ? 0.42 : 0.14);
         const spd = Math.round((470 + (player.projSpdBonus || 0) * 0.7) * (isNeedle ? 1.25 : (isFan ? 0.82 : 1)));
-        const dartDmg = Math.round((16 + pdLv * 7) * (isNeedle ? 1.15 : (isFan ? 1.35 : 1)));
+        const dartDmg = Math.max(1, Math.round((16 + pdLv * 7) * (isNeedle ? 1.15 : (isFan ? 1.35 : 1)) * shafaMult));
         const dartDps = Math.round((15 + pdLv * 6) * (isNeedle ? 1.20 : 1.15));
         const dartPierce = isFan ? 8 : (1 + Math.floor(pdLv / 2) + (isNeedle ? 3 : 0));
         for (let i = 0; i < cnt; i++) {
@@ -4141,6 +4703,7 @@ function update(dt) {
             poisonDps: dartDps, tag: 'poison', statKey: 'gf:poison_dart'
           });
         }
+        queueLingyunEcho('poison_dart', { cnt, baseA, spread, spd, dmg: Math.max(1, Math.round(dartDmg * 0.60)), dartPierce, isNeedle, isFan, pdLv, dartDps: Math.round(dartDps * 0.60) });
         SFX.venom();
         setSkillCooldown('poison_dart', Math.max(0.62, (1.45 - pdLv * 0.12) * cdM));
       } else player.timers.poison_dart = 0.2;
@@ -4152,7 +4715,7 @@ function update(dt) {
   if (sgLv > 0) {
     const isTwin = hasBranch('soul_gu', 'gu_twin');
     const isBurstGu = hasBranch('soul_gu', 'gu_burst');
-    const maxGu = 1 + Math.floor(sgLv / 2) + (isTwin ? 1 : 0);
+    const maxGu = 1 + Math.floor(sgLv / 2) + (isTwin ? 1 : 0) + shafaAdd;
     if (soulGus.length < maxGu) {
       player.timers.soul_gu -= dt;
       if (player.timers.soul_gu <= 0) {
@@ -4163,8 +4726,8 @@ function update(dt) {
             target: null, biteCd: 0.2, bites: 0, anim: Math.random() * 6.28,
             branch: isTwin ? 'gu_twin' : (isBurstGu ? 'gu_burst' : ''), lv: sgLv,
             life: 14 + sgLv * 2,
-            dps: Math.round((19 + sgLv * 8) * (isTwin ? 0.85 : 1)),
-            dmg: Math.round((20 + sgLv * 9) * (isTwin ? 0.78 : 1)),
+            dps: Math.max(1, Math.round((19 + sgLv * 8) * (isTwin ? 0.85 : 1) * shafaMult)),
+            dmg: Math.max(1, Math.round((20 + sgLv * 9) * (isTwin ? 0.78 : 1) * shafaMult)),
             statKey: 'gf:soul_gu'
           });
         }
@@ -4176,7 +4739,7 @@ function update(dt) {
   // 8j. 天机傀儡阁 · 机关连弩台 (crossbow_turret): 支持【巧匠续能】秘传
   const ctLv = player.skills.crossbow_turret || 0;
   if (ctLv > 0) {
-    const maxTurrets = 1 + Math.floor((ctLv + 1) / 2);
+    const maxTurrets = 1 + Math.floor((ctLv + 1) / 2) + shafaAdd;
     player.timers.crossbow_turret -= dt;
     if (player.timers.crossbow_turret <= 0) {
       if (turrets.length >= maxTurrets) turrets.shift();
@@ -4187,7 +4750,7 @@ function update(dt) {
         x: player.x + Math.cos(a) * 44, y: player.y + Math.sin(a) * 44,
         life: lifeDur, maxLife: lifeDur, lv: ctLv, recoil: 0,
         shootCd: 0.25, fireRate: Math.max(0.24, (0.72 - ctLv * 0.08) * rateMult),
-        dmg: 19 + ctLv * 8, pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0,
+        dmg: Math.max(1, Math.round((19 + ctLv * 8) * shafaMult)), pierce: 1 + (ctLv >= 4 ? 1 : 0), angle: 0,
         statKey: 'gf:crossbow_turret'
       });
       SFX.hit();
@@ -4202,20 +4765,23 @@ function update(dt) {
     if (player.timers.bomb_puppet <= 0) {
       const isSwarm = hasBranch('bomb_puppet', 'bp_swarm');
       const isMega = hasBranch('bomb_puppet', 'bp_mega');
-      const cnt = 1 + Math.floor(bpLv / 2) + (isSwarm ? 2 : 0);
+      const cnt = 1 + Math.floor(bpLv / 2) + (isSwarm ? 2 : 0) + shafaAdd;
       const isCore = hasSecret('sec_su_bomb');
+      const bpR = Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1) * (isMega ? 1.40 : 1) * areaScale);
+      const bpDmg = Math.max(1, Math.round((44 + bpLv * 18) * (isSwarm ? 0.75 : (isMega ? 1.45 : 1)) * shafaMult));
       for (let i = 0; i < cnt; i++) {
-        if (bombPuppets.length >= 8) bombPuppets.shift();
+        if (bombPuppets.length >= 9) bombPuppets.shift();
         const a = Math.random() * Math.PI * 2;
         bombPuppets.push({
           x: player.x + Math.cos(a) * 26, y: player.y + Math.sin(a) * 26,
           spd: 245 + bpLv * 18,
-          r: Math.round((66 + bpLv * 7) * (isCore ? 1.25 : 1) * (isMega ? 1.40 : 1)),
-          dmg: Math.round((44 + bpLv * 18) * (isSwarm ? 0.75 : (isMega ? 1.45 : 1))),
+          r: bpR,
+          dmg: bpDmg,
           stunCore: isCore, megaFire: isMega, swarm: isSwarm, lv: bpLv,
           life: 4.5, anim: Math.random() * 6.28, facing: 1, statKey: 'gf:bomb_puppet'
         });
       }
+      queueLingyunEcho('bomb_puppet', { spd: 245 + bpLv * 18, r: bpR, dmg: Math.max(1, Math.round(bpDmg * 0.60)), isCore, isMega, isSwarm, bpLv });
       setSkillCooldown('bomb_puppet', Math.max(1.6, (3.4 - bpLv * 0.28) * cdM));
     }
   }
@@ -4594,9 +5160,9 @@ function update(dt) {
         if (tg.nextDonut) {
           telegraphs.push({
             kind: 'donut', x: tg.x, y: tg.y,
-            innerR: tg.r - 6, outerR: tg.nextDonutOuterR || (tg.r + 185),
-            delay: tg.nextDonutDelay || 0.86, maxDelay: tg.nextDonutDelay || 0.86,
-            dmg: tg.dmg, cause: tg.cause || '被心魔阴阳外劫环吞噬！'
+            innerR: tg.nextDonutInnerR || 162, outerR: tg.nextDonutOuterR || 345,
+            delay: tg.nextDonutDelay || 0.95, maxDelay: tg.nextDonutDelay || 0.95,
+            dmg: Math.round(tg.dmg * 1.16), cause: tg.cause || '被心魔阴阳外劫环吞噬！'
           });
         }
       } else if (tg.kind === 'donut') {
@@ -4761,6 +5327,78 @@ function update(dt) {
             damageEnemy(e, ec.dmg, (e.x - player.x) / (dist || 1), (e.y - player.y) / (dist || 1), ec.knock, 'body', 0, ec.statKey || 'art:roar');
             if (state !== 'playing') return;
           }
+        }
+      } else if (ec.kind === 'divine_echo') {
+        // 灵韵·神品：主动功法 0.25s 后 60% 伤害回响连发！
+        if (ec.skillId === 'greatsword' && heavySwords.length < 10) {
+          heavySwords.push({
+            x: player.x + Math.cos(ec.ang) * 20, y: player.y + Math.sin(ec.ang) * 20,
+            vx: Math.cos(ec.ang) * ec.spd, vy: Math.sin(ec.ang) * ec.spd, ang: ec.ang, spd: ec.spd,
+            r: ec.baseR, dmg: ec.dmg, boomerang: ec.isBoomerang, returning: false, lv: ec.gsLv || 1,
+            life: ec.life, maxLife: ec.life, hitMap: new Map()
+          });
+        } else if (ec.skillId === 'chain_bolt') {
+          let cur = findNearestEnemy(420), px0 = player.x, py0 = player.y;
+          const hit = new Set();
+          for (let b = 0; b < (ec.bounces || 4) && cur; b++) {
+            hit.add(cur);
+            chainArcs.push({ x1: px0, y1: py0, x2: cur.x, y2: cur.y, life: 0.22, maxLife: 0.22, kind: 'chain', lv: ec.cbLv || 1 });
+            damageEnemy(cur, Math.max(1, Math.round(ec.dmg * Math.pow(0.92, b))), 0, 0, 0, 'thunder', 0, 'gf:chain_bolt');
+            if (state !== 'playing') return;
+            px0 = cur.x; py0 = cur.y;
+            let nxt = null, bestD = (ec.jumpRange || 200) ** 2;
+            for (const o of enemies) {
+              if (!o.dead && !hit.has(o)) {
+                const d2 = (o.x - px0) ** 2 + (o.y - py0) ** 2;
+                if (d2 < bestD) { bestD = d2; nxt = o; }
+              }
+            }
+            cur = nxt;
+          }
+        } else if (ec.skillId === 'thunder_orb' && thunderOrbs.length < 7) {
+          thunderOrbs.push({
+            x: player.x + Math.cos(ec.ang) * 20, y: player.y + Math.sin(ec.ang) * 20,
+            vx: Math.cos(ec.ang) * ec.orbSpd, vy: Math.sin(ec.ang) * ec.orbSpd,
+            r: ec.orbR, dmg: ec.dmg, gravity: ec.isGrav, split: ec.isSplit, lv: ec.orbThLv || 1,
+            tick: 0.1, life: 3.0, maxLife: 3.0
+          });
+        } else if (ec.skillId === 'fire_lotus' && fireLotuses.length < 9) {
+          fireLotuses.push({
+            x: player.x, y: player.y, sx: player.x, sy: player.y,
+            tx: ec.tx + (Math.random() - 0.5) * 32, ty: ec.ty + (Math.random() - 0.5) * 32,
+            flyT: 0, flyDur: 0.42, fuse: 0.32, maxFuse: 0.32,
+            r: ec.r, dmg: ec.dmg, vortex: ec.isVortexFl, lv: ec.flLv || 1, spin: 0
+          });
+        } else if (ec.skillId === 'fire_ring') {
+          fireRings.push({ x: player.x, y: player.y, r: 16, maxR: ec.maxR, dmg: ec.dmg, isEchoRing: true, life: 0.40, maxLife: 0.40, hitSet: new Set(), statKey: 'gf:fire_ring' });
+        } else if (ec.skillId === 'earth_stomp') {
+          addShockwave({ x: player.x, y: player.y, r: 14, maxR: ec.maxR, life: 0.36, maxLife: 0.36, color: '#fbbf24', style: 'stomp' });
+          for (const e of enemies) {
+            if (!e.dead && Math.hypot(e.x - player.x, e.y - player.y) < ec.maxR + e.radius) {
+              const dist = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+              damageEnemy(e, ec.dmg, (e.x - player.x) / dist, (e.y - player.y) / dist, 20, 'body', 0, 'gf:earth_stomp');
+              if (state !== 'playing') return;
+            }
+          }
+        } else if (ec.skillId === 'poison_dart') {
+          for (let i = 0; i < ec.cnt; i++) {
+            const a = ec.baseA + (i - (ec.cnt - 1) / 2) * ec.spread;
+            projectiles.push({
+              x: player.x, y: player.y, vx: Math.cos(a) * ec.spd, vy: Math.sin(a) * ec.spd, ang: a,
+              dmg: ec.dmg, pierce: ec.dartPierce, hitSet: new Set(),
+              life: ec.isFan ? 1.3 : 1.0, maxLife: ec.isFan ? 1.3 : 1.0,
+              isDart: true, isNeedle: ec.isNeedle, isScythe: ec.isFan, spd: ec.spd, lv: ec.pdLv || 1,
+              slowDur: 1.5, poisonDps: ec.dartDps, tag: 'poison', statKey: 'gf:poison_dart'
+            });
+          }
+        } else if (ec.skillId === 'bomb_puppet' && bombPuppets.length < 9) {
+          const a = Math.random() * Math.PI * 2;
+          bombPuppets.push({
+            x: player.x + Math.cos(a) * 24, y: player.y + Math.sin(a) * 24,
+            spd: ec.spd, r: ec.r, dmg: ec.dmg,
+            stunCore: ec.isCore, megaFire: ec.isMega, swarm: ec.isSwarm, lv: ec.bpLv || 1,
+            life: 4.0, anim: 0, facing: 1, statKey: 'gf:bomb_puppet'
+          });
         }
       }
     }
@@ -5326,9 +5964,19 @@ function update(dt) {
 
     if (e.stun > 0) { e.stun -= dt; continue; }
 
-    const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy) || 1;
+    let tgtX = player.x, tgtY = player.y;
+    if (!e.isBoss && !isImmobileEnemy(e) && dashDecoys.length > 0) {
+      let nearDecoy = null, nearD = Infinity;
+      for (const dc of dashDecoys) {
+        const dd = Math.hypot(dc.x - e.x, dc.y - e.y);
+        if (dd <= (dc.tauntR || 175) && dd < nearD) { nearDecoy = dc; nearD = dd; }
+      }
+      if (nearDecoy) { tgtX = nearDecoy.x; tgtY = nearDecoy.y; }
+    }
+    const dx = tgtX - e.x, dy = tgtY - e.y, dist = Math.hypot(dx, dy) || 1;
+    const pRealDist = Math.hypot(player.x - e.x, player.y - e.y) || 1;
     if (Math.abs(dx) > 4) e.facing = dx >= 0 ? 1 : -1;
-    if (scene === 'world' && !e.isBoss && dist > maxEnemyDespawnDist) { enemies.splice(i, 1); continue; }
+    if (scene === 'world' && !e.isBoss && pRealDist > maxEnemyDespawnDist) { enemies.splice(i, 1); continue; }
 
     const poisonSlow = (e.poisonTimer > 0 && poisonT1) ? (hasSecret('sec_po_slow') ? 0.63 : 0.75) : (e.poisonTimer > 0 && hasSecret('sec_po_slow') ? 0.88 : 1.0);
     const moveMult = Math.min(poisonSlow, (e.slowTimer > 0) ? 0.75 : 1.0);
@@ -5373,7 +6021,7 @@ function update(dt) {
         }
       } else {
         e.x += (dx / dist) * e.speed * moveMult * dt; e.y += (dy / dist) * e.speed * moveMult * dt;
-        if (dist < 62) e.fuseTimer = 0.55;
+        if (pRealDist < 62) e.fuseTimer = 0.55;
       }
     } else if (e.kind === 'necrom') {
       if (dist > 220) { e.x += (dx / dist) * e.speed * moveMult * dt; e.y += (dy / dist) * e.speed * moveMult * dt; }
@@ -5407,6 +6055,7 @@ function update(dt) {
         }
       }
 
+      if ((e.donutCastTimer || 0) > 0) e.donutCastTimer = Math.max(0, e.donutCastTimer - dt);
       // Process active Boss channel (九幽旋风羽阵 / 四旋魔星海 / 诸天六臂星轨)
       if (e.channelTimer > 0) {
         e.channelTimer -= dt;
@@ -5469,6 +6118,8 @@ function update(dt) {
             e.chargeTelegraph = 0.48;
           }
         }
+      } else if ((e.donutCastTimer || 0) > 0) {
+        // Boss 吟唱安全内圈技能期间原地悬停结印，绝不追着贴脸把钻进安全内圈的玩家撞掉血！
       } else {
         e.x += (dx / dist) * e.speed * moveMult * (enrage ? 1.30 : 1) * dt;
         e.y += (dy / dist) * e.speed * moveMult * (enrage ? 1.30 : 1) * dt;
@@ -5573,21 +6224,22 @@ function update(dt) {
               addFloatText(e.x, e.y - 46, '🪶 冥凰折返翎!', '#f472b6', 13);
               e.shootCd = enrage ? 1.65 : 2.0;
             } else if (move === 2) {
-              // 幻影闪现至玩家中距离侧翼，吟唱内圈安全阴阳冥环！
+              // 幻影闪现至玩家中距离侧翼并原地悬停结印，扩宽安全内圈至 8.4 米 (168px)，让钻内圈零碰撞摩擦且回报清晰！
               const blinkA = Math.random() * Math.PI * 2;
-              let bx = player.x + Math.cos(blinkA) * 155, by = player.y + Math.sin(blinkA) * 155;
+              let bx = player.x + Math.cos(blinkA) * 135, by = player.y + Math.sin(blinkA) * 135;
               const bDist = Math.hypot(bx, by), lim = tribArenaRadius - 56;
               if (bDist > lim) { bx = (bx / bDist) * lim; by = (by / bDist) * lim; }
               spawnBurst(e.x, e.y, '#e879f9', 12, 150);
               e.x = bx; e.y = by;
               spawnBurst(e.x, e.y, '#f0abfc', 14, 160);
-              const dDelay = 0.96 + d.lightningDelayAdd;
+              const dDelay = 1.02 + d.lightningDelayAdd;
+              e.donutCastTimer = dDelay + 0.18;
               telegraphs.push({
-                kind: 'donut', x: e.x, y: e.y, innerR: 112, outerR: 275,
-                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.02),
+                kind: 'donut', x: e.x, y: e.y, innerR: 168, outerR: 325,
+                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.26),
                 followBoss: e, cause: '未能切入九幽冥凰安全内圈，被冥火外环吞没！'
               });
-              addFloatText(e.x, e.y - 48, '☯️ 阴阳冥环(贴内圈)!', '#e879f9', 14);
+              addFloatText(e.x, e.y - 48, '☯️ 阴阳冥环(进内圈安全)!', '#e879f9', 14);
               e.shootCd = enrage ? 1.9 : 2.25;
             } else {
               const fanN = enrage ? 9 : 7;
@@ -5652,7 +6304,7 @@ function update(dt) {
             e.skillIdx++;
             if (move === 0) {
               startBossLeap(112, 0.90 + d.lightningDelayAdd, 'ancestor_halberd', '被混元魔祖【天坠魔戟】正面碾碎！', {
-                nextDonut: true, nextDonutOuterR: 295, nextDonutDelay: 0.84 + d.lightningDelayAdd
+                nextDonut: true, nextDonutInnerR: 164, nextDonutOuterR: 345, nextDonutDelay: 0.95 + d.lightningDelayAdd
               });
               addFloatText(e.x, e.y - 48, '☠️ 魔祖天坠 · 二段冥环!', '#fb7185', 14);
               e.shootCd = enrage ? 2.15 : 2.55;
@@ -5675,10 +6327,11 @@ function update(dt) {
               addFloatText(e.x, e.y - 48, '💥 破界魔光束!', '#fb7185', 14);
               e.shootCd = enrage ? 1.65 : 2.0;
             } else {
-              const dDelay = 0.90 + d.lightningDelayAdd;
+              const dDelay = 0.98 + d.lightningDelayAdd;
+              e.donutCastTimer = dDelay + 0.18;
               telegraphs.push({
-                kind: 'donut', x: e.x, y: e.y, innerR: 118, outerR: 310,
-                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.04),
+                kind: 'donut', x: e.x, y: e.y, innerR: 176, outerR: 355,
+                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.28),
                 followBoss: e, cause: '被混元魔祖【混元灭世外环】震灭！'
               });
               if (enrage && enemies.length < 14) {
@@ -5710,7 +6363,7 @@ function update(dt) {
               e.shootCd = enrage ? 2.20 : 2.60;
             } else if (move === 1) {
               startBossLeap(120, 0.88 + d.lightningDelayAdd, 'heaven_nova', '被太初神罚【陨星天坠】正面轰碎！', {
-                nextDonut: true, nextDonutOuterR: 325, nextDonutDelay: 0.82 + d.lightningDelayAdd
+                nextDonut: true, nextDonutInnerR: 168, nextDonutOuterR: 360, nextDonutDelay: 0.95 + d.lightningDelayAdd
               });
               addFloatText(e.x, e.y - 50, '☄️ 太初陨星 · 审判双环!', '#fde047', 14);
               e.shootCd = enrage ? 2.10 : 2.45;
@@ -5799,7 +6452,12 @@ function update(dt) {
       resolveCircleObstacle(e, e.radius);
     }
     if (e.leapTimer > 0) continue; // 腾空跳劈飞行途中不产生地面碰撞伤害，落地预警读满才结算！
-    if (dist < e.radius + player.radius - 3) { hurtPlayer(e.dmg); if (state !== 'playing') return; }
+    if (e.isTribBoss && (e.donutCastTimer || 0) > 0) continue; // 吟唱安全内圈技能时不触发躯干摩擦碰伤，彻底修复钻内圈撞Boss痛点！
+    if (pRealDist < e.radius + player.radius - 3) {
+      const touchDmg = (e.isTribBoss && !(e.charging > 0)) ? Math.max(8, Math.round(e.dmg * 0.72)) : e.dmg;
+      hurtPlayer(touchDmg);
+      if (state !== 'playing') return;
+    }
   }
 
   if (activeBoss) {
@@ -5909,9 +6567,27 @@ function update(dt) {
         ? Math.max(0.55, 1 - (player.lv - tribReadyTier.triggerLv) * 0.18)
         : 1;
       player.xp += g.xp * player.xpMult * wrathXpPenalty; gemCombo++; gemComboTimer = 0.6; SFX.gem(gemCombo); gems.splice(i, 1);
+      // 聚灵·神品：每拾取 40 颗灵晶向四周震出一次清杂灵波 (9.5米)
+      if (hasDivineRoot('juling')) {
+        player.divineGemCount = (player.divineGemCount || 0) + 1;
+        if (player.divineGemCount >= 40) {
+          player.divineGemCount -= 40;
+          const waveR = Math.round(190 * getAreaScale());
+          const waveDmg = Math.round(36 + (player.lv || 1) * 4);
+          addShockwave({ x: player.x, y: player.y, r: 14, maxR: waveR, life: 0.38, maxLife: 0.38, color: '#a5b4fc' });
+          addFloatText(player.x, player.y - 42, '🧲 吞灵清场波!', '#a5b4fc', 12);
+          for (const e of enemies) {
+            if (!e.dead && Math.hypot(e.x - player.x, e.y - player.y) < waveR + e.radius) {
+              const ed = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+              damageEnemy(e, waveDmg, (e.x - player.x) / ed, (e.y - player.y) / ed, 20, 'sword', 0, 'pas:div_juling');
+              if (state !== 'playing') return;
+            }
+          }
+        }
+      }
       if (player.xp >= player.xpNeed) {
         player.xp -= player.xpNeed; player.lv++;
-        player.xpNeed = Math.round(14 + player.lv * 14 + Math.pow(player.lv, 2.02) * 1.72);
+        player.xpNeed = calcXpNeed(player.lv);
         updateHUD();
         const nextTier = REALM_TIERS[player.realmIdx];
         if (scene === 'world' && nextTier && player.lv >= nextTier.triggerLv && !tribReadyTier) {
@@ -5971,6 +6647,265 @@ function update(dt) {
   updateHUD();
 }
 
+
+// ============================================================================
+// 分版本全网仙界金榜控制器 (Versioned Cloud Leaderboard Controller)
+// ============================================================================
+function syncDaoNameInputs() {
+  const curName = GameStorage.getPlayerName();
+  if (startDaoNameInput && document.activeElement !== startDaoNameInput) startDaoNameInput.value = curName;
+  if (lbDaoNameInput && document.activeElement !== lbDaoNameInput) lbDaoNameInput.value = curName;
+}
+syncDaoNameInputs();
+
+if (startDaoNameInput) {
+  startDaoNameInput.addEventListener('change', () => {
+    const saved = GameStorage.setPlayerName(startDaoNameInput.value);
+    startDaoNameInput.value = saved;
+    syncDaoNameInputs();
+  });
+}
+
+function buildLeaderboardPayload(boardType = 'ascend', victory = false) {
+  const p = player;
+  const totalDmg = Object.values((p && p.dmgStats) || {}).reduce((s, v) => s + v, 0);
+  const dps = Math.round(totalDmg / Math.max(1, elapsed));
+  let topSkill = '';
+  if (p && p.dmgStats && totalDmg > 0) {
+    let bestK = '', bestV = 0;
+    for (const [k, v] of Object.entries(p.dmgStats)) {
+      if (v > bestV) { bestV = v; bestK = k; }
+    }
+    if (bestK) {
+      const meta = resolveDmgMeta(bestK);
+      const cleanLabel = String(meta.label || bestK).replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
+      topSkill = `${cleanLabel} ${Math.round((bestV / totalDmg) * 100)}%`;
+    }
+  }
+  const badges = [];
+  if (p) {
+    for (const skId of Object.keys(p.evolved || {})) {
+      if (p.evolved[skId] && SKILLS[skId]) badges.push(`仙·${SKILLS[skId].evolveName.slice(0, 4)}`);
+    }
+    if (p.dualSynergy && DUAL_SYNERGIES[p.dualSynergy]) {
+      badges.push(`合·${DUAL_SYNERGIES[p.dualSynergy].name.slice(0, 4)}`);
+    }
+    for (const divId of Object.keys(p.divineRoots || {})) {
+      if (p.divineRoots[divId] && ROOTS[divId]) badges.push(`神·${ROOTS[divId].short}`);
+    }
+  }
+  return {
+    version: GAME_VERSION,
+    boardType,
+    difficulty: getDiff().id,
+    sect: p ? p.sect : selectedSect,
+    subSect: p ? p.subSect : null,
+    realm: p ? (p.detailedRealm || p.realm) : '炼气前期',
+    lv: (p && p.lv) || 1,
+    timeSec: Math.max(3, Math.floor(elapsed)),
+    kills,
+    tribulations: tribulationsPassed,
+    flawlessTribs: (p && p.flawlessTribs) || 0,
+    dps,
+    victory: !!victory,
+    topSkill,
+    badges: badges.slice(0, 4)
+  };
+}
+
+async function submitAndShowOverRank(boardType, isVictory) {
+  if (!overLbRankPill) return;
+  const boardName = boardType === 'endless' ? '无尽仙尊榜' : '飞升竞速榜';
+  overLbRankPill.textContent = `🌐 ${GAME_VERSION} ${boardName}同步中…`;
+  let payload = lastSubmittedLbPayload;
+  if (!(player && player.ascendLbSubmitted && boardType === 'ascend')) {
+    payload = buildLeaderboardPayload(boardType, isVictory);
+    lastSubmittedLbPayload = payload;
+    await GameStorage.submitLeaderboardRun(payload);
+  }
+  const diffId = getDiff().id;
+  const res = await GameStorage.fetchLeaderboard({ version: GAME_VERSION, boardType, difficulty: diffId });
+  const myIdx = res.rows.findIndex((r) => r.isMe);
+  const srcTag = res.source === 'cloud' ? '🌐 全服' : '💻 本机';
+  if (myIdx >= 0) {
+    overLbRankPill.textContent = `${srcTag} ${GAME_VERSION} ${boardName}：第 ${myIdx + 1} 名！`;
+  } else {
+    overLbRankPill.textContent = `${srcTag} ${GAME_VERSION} ${boardName}：点击下方查看天骄榜`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+async function openLeaderboardModal(prefBoard = null) {
+  if (!leaderboardOverlay) return;
+  if (state === 'leaderboard') return;
+  // 若正在局内战斗中点顶栏金榜，自动进入暂存状态并在关闭时安全恢复
+  if (state === 'playing') {
+    pointerDrag.active = false;
+  }
+  lbViewState.returnState = state;
+  lbViewState.version = GAME_VERSION;
+  lbViewState.difficulty = getDiff().id;
+  if (prefBoard) lbViewState.boardType = prefBoard;
+  else if (player && player.endlessMode) lbViewState.boardType = 'endless';
+  else lbViewState.boardType = 'ascend';
+
+  state = 'leaderboard';
+  syncDaoNameInputs();
+  leaderboardOverlay.classList.remove('hidden');
+
+  if (lbVersionSelect) {
+    lbVersionSelect.innerHTML = `<option value="${GAME_VERSION}">${GAME_VERSION} (当前版本)</option>`;
+    GameStorage.fetchLeaderboardVersions(GAME_VERSION).then((vers) => {
+      if (!lbVersionSelect) return;
+      lbVersionSelect.innerHTML = vers.map((v) =>
+        `<option value="${escapeHtml(v)}"${v === lbViewState.version ? ' selected' : ''}>${escapeHtml(v)}${v === GAME_VERSION ? ' (当前版本)' : ' (历史归档)'}</option>`
+      ).join('');
+    });
+  }
+  updateLbFilterTabsUI();
+  await refreshLeaderboardUI();
+}
+
+function closeLeaderboardModal() {
+  if (!leaderboardOverlay || state !== 'leaderboard') return;
+  leaderboardOverlay.classList.add('hidden');
+  const prev = lbViewState.returnState || 'start';
+  state = prev;
+  if (state === 'playing') {
+    lastTs = null;
+    pointerDrag.active = false;
+  }
+}
+
+function updateLbFilterTabsUI() {
+  if (lbTabAscend) lbTabAscend.classList.toggle('active', lbViewState.boardType === 'ascend');
+  if (lbTabEndless) lbTabEndless.classList.toggle('active', lbViewState.boardType === 'endless');
+  if (lbDiffTabs) {
+    lbDiffTabs.querySelectorAll('.lb-diff-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.diff === lbViewState.difficulty);
+    });
+  }
+}
+
+async function refreshLeaderboardUI() {
+  if (!lbRowsWrap) return;
+  updateLbFilterTabsUI();
+  lbRowsWrap.innerHTML = `<div class="lb-empty">正在读取【${escapeHtml(lbViewState.version)}】仙界玉简…</div>`;
+  const res = await GameStorage.fetchLeaderboard({
+    version: lbViewState.version,
+    boardType: lbViewState.boardType,
+    difficulty: lbViewState.difficulty
+  });
+
+  if (lbSourceBadge) {
+    const isCloud = res.source === 'cloud';
+    lbSourceBadge.classList.toggle('local', !isCloud);
+    lbSourceBadge.textContent = isCloud ? '🌐 全服实时联机' : '💻 本机仙榜 (云端待授权/离线)';
+  }
+
+  if (!res.rows || res.rows.length === 0) {
+    const emptyTip = lbViewState.boardType === 'endless'
+      ? `【${escapeHtml(lbViewState.version)}】该难度暂无无尽仙尊记录，飞升后踏入无尽仙域即可开榜夺魁！`
+      : `【${escapeHtml(lbViewState.version)}】该难度虚位以待，快来抢下本版本第一尊天骄席位！`;
+    lbRowsWrap.innerHTML = `<div class="lb-empty">${emptyTip}</div>`;
+    return;
+  }
+
+  const medals = ['🥇', '🥈', '🥉'];
+  lbRowsWrap.innerHTML = res.rows.map((r, idx) => {
+    const rankNum = idx + 1;
+    const rankTxt = idx < 3 ? medals[idx] : `${rankNum}`;
+    const mainS = SECTS[r.sect];
+    const subS = r.sub_sect ? SECTS[r.sub_sect] : null;
+    const sectHtml = `${mainS ? `${mainS.icon}${mainS.name}` : escapeHtml(r.sect)}${subS ? ` <span style="color:#94a3b8">+</span> ${subS.icon}${subS.name}` : ''}`;
+    const badgesArr = Array.isArray(r.badges) ? r.badges : [];
+    const badgesHtml = badgesArr.map((bg) => {
+      const isDiv = String(bg).startsWith('神·');
+      return `<span class="lb-mini-badge${isDiv ? ' div' : ''}">${escapeHtml(bg)}</span>`;
+    }).join('');
+    const topSkHtml = r.top_skill ? `<div class="lb-top-skill">主力：${escapeHtml(r.top_skill)} · 均秒伤 ${r.dps || 0}/s</div>` : `<div class="lb-top-skill">均秒伤 ${r.dps || 0}/s</div>`;
+
+    let scoreMain = '', scoreSub = '', mainCls = '';
+    if (lbViewState.boardType === 'endless') {
+      scoreMain = `渡劫 ${r.tribulations || 6} 次`;
+      scoreSub = `斩妖 ${r.kills || 0} · ${formatTime(r.time_sec || 0)}`;
+    } else if (r.victory) {
+      scoreMain = `⚡ ${formatTime(r.time_sec || 0)} 飞升`;
+      scoreSub = `${(r.flawless_tribs || 0) > 0 ? `✨无伤×${r.flawless_tribs} · ` : ''}斩妖 ${r.kills || 0}`;
+    } else {
+      mainCls = ' unascended';
+      scoreMain = `未飞升 · ${r.kills || 0}斩`;
+      scoreSub = `渡劫 ${r.tribulations || 0}次 · ${formatTime(r.time_sec || 0)}`;
+    }
+
+    return `
+      <div class="lb-row${rankNum <= 3 ? ` rank-${rankNum}` : ''}${r.isMe ? ' is-me' : ''}">
+        <div class="lb-rank">${rankTxt}</div>
+        <div class="lb-name" title="${escapeHtml(r.player_name)}">${escapeHtml(r.player_name)}${r.isMe ? '<span class="lb-me-tag">我</span>' : ''}</div>
+        <div class="lb-col-build">
+          <div class="lb-sects-line"><span>${sectHtml}</span>${badgesHtml}</div>
+          ${topSkHtml}
+        </div>
+        <div class="lb-realm">${escapeHtml(r.realm || '炼气期')}<small>Lv.${r.lv || 1}</small></div>
+        <div class="lb-score">
+          <div class="lb-score-main${mainCls}">${scoreMain}</div>
+          <div class="lb-score-sub">${scoreSub}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+if (btnTopLeaderboard) btnTopLeaderboard.addEventListener('click', () => openLeaderboardModal());
+if (btnStartLeaderboard) btnStartLeaderboard.addEventListener('click', () => openLeaderboardModal());
+if (btnOverLeaderboard) btnOverLeaderboard.addEventListener('click', () => {
+  const pref = (player && player.endlessMode) ? 'endless' : 'ascend';
+  openLeaderboardModal(pref);
+});
+if (btnCloseLeaderboard) btnCloseLeaderboard.addEventListener('click', closeLeaderboardModal);
+if (btnLbRefresh) btnLbRefresh.addEventListener('click', () => refreshLeaderboardUI());
+if (lbVersionSelect) {
+  lbVersionSelect.addEventListener('change', () => {
+    lbViewState.version = lbVersionSelect.value || GAME_VERSION;
+    refreshLeaderboardUI();
+  });
+}
+if (lbTabAscend) {
+  lbTabAscend.addEventListener('click', () => {
+    lbViewState.boardType = 'ascend';
+    refreshLeaderboardUI();
+  });
+}
+if (lbTabEndless) {
+  lbTabEndless.addEventListener('click', () => {
+    lbViewState.boardType = 'endless';
+    refreshLeaderboardUI();
+  });
+}
+if (lbDiffTabs) {
+  lbDiffTabs.querySelectorAll('.lb-diff-btn').forEach((b) => {
+    b.addEventListener('click', () => {
+      lbViewState.difficulty = b.dataset.diff || 'normal';
+      refreshLeaderboardUI();
+    });
+  });
+}
+if (btnLbSaveName) {
+  btnLbSaveName.addEventListener('click', async () => {
+    if (!lbDaoNameInput) return;
+    const saved = GameStorage.setPlayerName(lbDaoNameInput.value);
+    syncDaoNameInputs();
+    if (lastSubmittedLbPayload) {
+      await GameStorage.submitLeaderboardRun(Object.assign({}, lastSubmittedLbPayload, { forceCloud: true }));
+    }
+    btnLbSaveName.textContent = '✓ 已保存';
+    setTimeout(() => { if (btnLbSaveName) btnLbSaveName.textContent = '保存道号'; }, 1200);
+    refreshLeaderboardUI();
+  });
+}
 
 let lastTs = null;
 function loop(ts) {

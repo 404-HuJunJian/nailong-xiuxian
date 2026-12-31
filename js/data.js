@@ -3,7 +3,7 @@
 // 距离单位统一约定：1 米 = 20 像素 (PIXEL_PER_METER = 20)
 // ============================================================================
 
-const GAME_VERSION = 'v4.4.0';
+const GAME_VERSION = 'v4.5.0';
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);
@@ -130,19 +130,51 @@ const LAUGH_QUOTES = [
   '灵气真香，再吃十颗大灵珠！',
 ];
 
-// 5. Seven Universal 根骨 (Roots) with 4 Tiers: 凡品 / 精品 / 极品 / 圣品
+// 5. Seven Universal 根骨 (Roots) with 4 Minor Tiers (凡/精/极/圣) + Major Realm 5-Tier Spirit Qi Refining (含 5阶·神品)
 const ROOT_TIERS = [
   { id: 'common', name: '凡品', mult: 1.0,  css: 'rarity-common' },
   { id: 'fine',   name: '精品', mult: 1.45, css: 'rarity-fine' },
   { id: 'epic',   name: '极品', mult: 2.0,  css: 'rarity-epic' },
   { id: 'saint',  name: '圣品', mult: 2.7,  css: 'rarity-saint' },
 ];
-function getRootTierWeights(luckVal = 0) {
+const TRIB_REFINE_TIERS = [
+  { idx: 0, id: 'common', name: '凡品', stepLabel: '1阶·凡品', mult: 1.00, css: 'rarity-common', costNext: 15, baseRate100: 0.74 },
+  { idx: 1, id: 'fine',   name: '精品', stepLabel: '2阶·精品', mult: 1.45, css: 'rarity-fine',   costNext: 20, baseRate100: 0.58 },
+  { idx: 2, id: 'epic',   name: '极品', stepLabel: '3阶·极品', mult: 2.00, css: 'rarity-epic',   costNext: 25, baseRate100: 0.45 },
+  { idx: 3, id: 'saint',  name: '圣品', stepLabel: '4阶·圣品', mult: 2.70, css: 'rarity-saint',  costNext: 30, baseRate100: 0.36 },
+  { idx: 4, id: 'divine', name: '神品', stepLabel: '5阶·神品', mult: 3.20, css: 'rarity-divine', costNext: 0,  baseRate100: 0 },
+];
+const TRIB_QI_BASE = 80;
+const TRIB_QI_FLAWLESS = 100;
+const TRIB_QI_MAX = 140;
+const TRIB_QI_DISSOLVE_GAIN = 20;
+
+function getTribRefineChancePct(tierIdx, spiritQi, luckVal = 0) {
+  const tier = TRIB_REFINE_TIERS[tierIdx];
+  if (!tier || tierIdx >= TRIB_REFINE_TIERS.length - 1) return 0;
+  const qiOffset = (spiritQi - 100) * 0.004;
+  const luckAdd = Math.min(0.05, Math.max(0, luckVal || 0) * 0.005);
+  return Math.max(5, Math.min(90, Math.round((tier.baseRate100 + qiOffset + luckAdd) * 100)));
+}
+function getRootTierWeights(luckVal = 0, realmIdx = null) {
   const lk = Math.min(18, Math.max(0, luckVal));
-  const wCommon = Math.max(18, 62 - lk * 2.4);
-  const wFine   = 26 + lk * 0.9;
-  const wEpic   = 10 + lk * 1.0;
-  const wSaint  = Math.min(16, 2 + lk * 0.75);
+  const rIdx = realmIdx !== null
+    ? realmIdx
+    : ((typeof player !== 'undefined' && player) ? (player.realmIdx || 0) : 0);
+  // 元婴期 (rIdx >= 3) 起小境界彻底淘汰凡品垃圾根骨（保底精品起步），金丹期 (rIdx === 2) 大幅降低凡品占比；炼气/筑基保持前期节奏不变
+  let wCommon = 0;
+  if (rIdx <= 0) {
+    wCommon = Math.max(16, 62 - lk * 2.4);
+  } else if (rIdx === 1) {
+    wCommon = Math.max(10, 46 - lk * 2.2);
+  } else if (rIdx === 2) {
+    wCommon = Math.max(0, 20 - lk * 1.8);
+  } else {
+    wCommon = 0;
+  }
+  const wFine  = (rIdx >= 4 ? 30 : (rIdx === 3 ? 46 : (rIdx === 2 ? 42 : 26))) + lk * (rIdx >= 3 ? 0.3 : 0.9);
+  const wEpic  = (rIdx >= 4 ? 42 : (rIdx === 3 ? 35 : (rIdx === 2 ? 24 : 10))) + lk * 1.15;
+  const wSaint = Math.min(36, (rIdx >= 4 ? 20 : (rIdx === 3 ? 12 : (rIdx === 2 ? 7 : 2))) + lk * 0.95);
   const sum = wCommon + wFine + wEpic + wSaint;
   return [wCommon / sum, wFine / sum, wEpic / sum, wSaint / sum];
 }
@@ -160,6 +192,7 @@ function rollRootTier(minTierIdx = 0) {
 const ROOTS = {
   lingyun: {
     id: 'lingyun', name: '灵韵根骨', short: '灵韵', icon: '⏳',
+    divineDesc: '主动功法释放时有 22% 概率在 0.25 秒后触发一次 60% 伤害的连发',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M24 5a19 19 0 1 1-14.2 6.4" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="5 3"/>
       <path d="M20 5l5.5-2-1.2 5.6" fill="#7dd3fc"/>
@@ -179,6 +212,7 @@ const ROOTS = {
   },
   jifeng: {
     id: 'jifeng', name: '疾风根骨', short: '疾风', icon: '💨',
+    divineDesc: '冲刺变为 2 层充能，原地留 2.5 秒诱饵幻影吸引小怪，结束爆炸并清近身敌弹',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M6 19h10M4 25h12M8 31h9" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M16 33c2-11 10-20 25-23-3 7-7 11-12 13 4 0 8-1 11-3-3 6-8 10-14 11 3 1 6 1 9 0-5 5-12 7-19 6l0-4z" fill="rgba(45,212,191,0.28)" stroke="#5eead4" stroke-width="2.2" stroke-linejoin="round"/>
@@ -197,6 +231,7 @@ const ROOTS = {
   },
   shafa: {
     id: 'shafa', name: '杀伐根骨', short: '杀伐', icon: '💥',
+    divineDesc: '所有发射类技能每次齐射数 +1，召唤物上限 +1（单发基础伤害 -15%）',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M24 6l2.4 7.6L34 16l-7.6 2.4L24 26l-2.4-7.6L14 16l7.6-2.4L24 6z" fill="rgba(250,204,21,0.32)" stroke="#fde047" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M11 37l24-24 4-2-2 4-24 24-3 1 1-3z" fill="#fda4af" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round"/>
@@ -214,6 +249,7 @@ const ROOTS = {
   },
   changsheng: {
     id: 'changsheng', name: '长生根骨', short: '长生', icon: '🪷',
+    divineDesc: '每 14 秒自动生成一层 18% 最大生命护盾，破盾震退近身怪并清近身敌弹',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M24 40S9 30.5 9 19a8.5 8.5 0 0 1 15-5.4A8.5 8.5 0 0 1 39 19c0 11.5-15 21-15 21z" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="2.4" stroke-linejoin="round"/>
       <path d="M24 18v12M18 24h12" stroke="#dcfce7" stroke-width="3.4" stroke-linecap="round"/>
@@ -233,6 +269,7 @@ const ROOTS = {
   },
   juling: {
     id: 'juling', name: '聚灵根骨', short: '聚灵', icon: '🧲',
+    divineDesc: '所有技能攻击/爆炸/地面范围 +22%，每拾取 40 颗灵晶震出一次清杂灵波',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="24" cy="24" r="17" stroke="rgba(129,140,248,0.45)" stroke-width="2" stroke-dasharray="5 4"/>
       <path d="M24 10c7.7 0 14 6.3 14 14 0 5.5-4.5 10-10 10-4.2 0-7.5-3.3-7.5-7.5 0-3 2.4-5.5 5.5-5.5" stroke="#a5b4fc" stroke-width="2.4" stroke-linecap="round"/>
@@ -254,6 +291,7 @@ const ROOTS = {
   },
   hudao: {
     id: 'hudao', name: '护道根骨', short: '护道', icon: '🛡️',
+    divineDesc: '受击无敌时间延长 +0.2 秒，对 4.5 米内近身敌人伤害 +22%',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M24 6l15 5.5v11.8c0 9.6-6.2 16.2-15 19.7-8.8-3.5-15-10.1-15-19.7V11.5L24 6z" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>
       <polygon points="24,13 31,17 31,26 24,31 17,26 17,17" fill="rgba(226,232,240,0.16)" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/>
@@ -268,6 +306,7 @@ const ROOTS = {
   },
   qiyun: {
     id: 'qiyun', name: '气运根骨', short: '气运', icon: '🍀',
+    divineDesc: '后续所有小境界升级选卡永久由「3 选 1」变为「4 选 1」',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="24" cy="24" r="17" stroke="rgba(250,204,21,0.45)" stroke-width="1.8" stroke-dasharray="4 4"/>
       <path d="M24 7l3.8 11.2L39 22l-11.2 3.8L24 37l-3.8-11.2L9 22l11.2-3.8L24 7z" fill="rgba(250,204,21,0.34)" stroke="#fde047" stroke-width="2.2" stroke-linejoin="round"/>

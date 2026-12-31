@@ -1352,8 +1352,24 @@ function render() {
     ctx.restore();
   }
 
-  // Afterimages
+  // Afterimages & 疾风·神品 Taunt Decoys
   for (const a of afterimages) drawSpriteNailong(toSX(a.x), toSY(a.y), a.facing, player.animTime, true, false, false, false, a.life * 2.1);
+  if (typeof dashDecoys !== 'undefined' && dashDecoys.length > 0) {
+    for (const dc of dashDecoys) {
+      const dsx = toSX(dc.x), dsy = toSY(dc.y);
+      const ratio = Math.max(0, dc.life / Math.max(0.1, dc.maxLife));
+      ctx.save();
+      ctx.strokeStyle = `rgba(94, 234, 212, ${(0.42 + Math.sin(elapsed * 9) * 0.16).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.arc(dsx, dsy, 38, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(dsx, dsy, 42, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      drawSpriteNailong(dsx, dsy, dc.facing, elapsed * 1.4, false, true, false, false, 0.58);
+    }
+  }
 
   // Solid World Obstacles (PNG Sprites with Varied Sizes, Aspect Ratios & Flip!)
   if (scene === 'world') {
@@ -1779,6 +1795,16 @@ function render() {
     ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.arc(heroSX, heroSY, 24, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]); ctx.restore();
+  }
+  // 长生·神品【长生灵盾】青玉莲华护罩
+  if ((player.divineShield || 0) > 0) {
+    const dp = 0.85 + Math.sin(elapsed * 6) * 0.15;
+    ctx.save(); ctx.translate(heroSX, heroSY);
+    ctx.strokeStyle = `rgba(110, 231, 183, ${(0.82 * dp).toFixed(2)})`;
+    ctx.fillStyle = `rgba(16, 185, 129, ${(0.12 * dp).toFixed(2)})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
   // Sculpted Translucent Golden Ancient Bell Dome (金钟护体罡三形态：基础古铜钟 / 雷音反震梵杵钟 / 万钧镇魂赤金盘龙巨钟)
   if (player.bellShield > 0) {
@@ -2693,8 +2719,11 @@ function render() {
   if (player && state !== 'start') {
     const hpPct = Math.max(0, Math.min(1, player.hp / Math.max(1, player.maxHp)));
     const trailPct = Math.max(hpPct, Math.min(1, player.hpBarTrail ?? hpPct));
-    const shieldPct = player.bellShield > 0
-      ? Math.max(0, Math.min(1, player.bellShield / Math.max(1, player.bellMaxShield || player.maxHp * 0.3)))
+    const totalSh = (player.bellShield || 0) + (player.divineShield || 0);
+    const totalMaxSh = (player.bellShield > 0 ? (player.bellMaxShield || player.maxHp * 0.3) : 0)
+      + ((player.divineShield || 0) > 0 ? (player.divineMaxShield || player.maxHp * 0.18) : 0);
+    const shieldPct = totalSh > 0
+      ? Math.max(0, Math.min(1, totalSh / Math.max(1, totalMaxSh)))
       : 0;
     const isDesktop = viewW >= 720;
     const bw = isDesktop ? 54 : 46;

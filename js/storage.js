@@ -1,7 +1,7 @@
 // ============================================================================
-// 数据存储与未来后端/数据库扩展层 (Storage & Future Backend API Adapter)
-// 当前默认采用浏览器 localStorage 持久化；未来接入后端数据库（排行榜/云存档/账号体系）时，
-// 仅需配置 API_BASE_URL 并启用远程同步，无需改动游戏战斗与 UI 逻辑。
+// 数据存储与 Supabase 云端分版本排行榜适配层 (Storage & Versioned Cloud Leaderboard)
+// 支持：1) 按版本号独立分榜 (v4.5.0 等)  2) 飞升竞速榜 / 无尽仙尊榜 + 三难度独立排行
+//       3) Supabase REST 云端实时排行 + localStorage 本地容灾双兜底
 // ============================================================================
 
 const GameStorage = (() => {
@@ -9,11 +9,69 @@ const GameStorage = (() => {
     SECT: 'nailong_xiuxian_sect',
     DIFF: 'nailong_xiuxian_diff',
     BEST: 'nailong_xiuxian_best',
-    HISTORY: 'nailong_xiuxian_history'
+    HISTORY: 'nailong_xiuxian_history',
+    TOKEN: 'nailong_xiuxian_client_token',
+    DAO_NAME: 'nailong_xiuxian_dao_name',
+    LB_LOCAL: 'nailong_xiuxian_lb_v1'
   };
 
-  // 预留后端 API 基础地址（例如 '/api/v1'），为空时纯本地运行
-  const API_BASE_URL = '';
+  // Supabase 公开 REST 接口与 Publishable Key（安全策略由数据库 RLS 强约束：仅允许 SELECT 与合法范围 INSERT）
+  const SUPABASE_REST_URL = 'https://axtgjlyyhqdpfirmcasv.supabase.co/rest/v1';
+  const SUPABASE_KEY = 'sb_publishable_GfeqYioC3nAXqIiaEjaIvQ_nj6X3g_a';
+  const TABLE_NAME = 'nailong_leaderboard';
+
+  function fnvHashHex(str, seed) {
+    let h = seed >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  }
+
+  function getClientToken() {
+    try {
+      let tok = localStorage.getItem(KEYS.TOKEN);
+      if (!tok || tok.length < 12) {
+        const arr = new Uint8Array(16);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        tok = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+        localStorage.setItem(KEYS.TOKEN, tok);
+      }
+      return tok;
+    } catch (e) {
+      return 'fallback_local_nailong_token';
+    }
+  }
+
+  function getPlayerHash() {
+    const src = 'nailong_salt_v1:' + getClientToken();
+    return 'nl_' + fnvHashHex(src, 0x811c9dc5) + fnvHashHex(src, 0x9e3779b9) + fnvHashHex(src + '#2', 0x85ebca6b);
+  }
+
+  function getPlayerName() {
+    try {
+      const saved = (localStorage.getItem(KEYS.DAO_NAME) || '').trim();
+      if (saved) return saved.slice(0, 10);
+      const suffix = getPlayerHash().slice(-4).toUpperCase();
+      const defName = `奶蛙道友${suffix}`;
+      localStorage.setItem(KEYS.DAO_NAME, defName);
+      return defName;
+    } catch (e) {
+      return '奶蛙道友';
+    }
+  }
+
+  function setPlayerName(name) {
+    const clean = String(name || '').replace(/[\r\n\t<>]/g, '').trim().slice(0, 10);
+    if (!clean) return getPlayerName();
+    try { localStorage.setItem(KEYS.DAO_NAME, clean); } catch (e) {}
+    return clean;
+  }
 
   function getSelectedSect(validMap, fallback = 'sword') {
     try {
@@ -61,7 +119,6 @@ const GameStorage = (() => {
     }
     try {
       localStorage.setItem(KEYS.BEST, JSON.stringify(best));
-      // 保留最近 20 局战绩明细，便于后续本地战绩榜或一键同步至数据库
       const rawHist = localStorage.getItem(KEYS.HISTORY);
       const hist = rawHist ? JSON.parse(rawHist) : [];
       hist.unshift({
@@ -74,30 +131,217 @@ const GameStorage = (() => {
         time: Math.floor(runData.time || 0),
         kills: runData.kills || 0,
         tribulations: runData.tribulations || 0,
+        flawlessTribs: runData.flawlessTribs || 0,
+        dps: runData.dps || 0,
         victory: !!runData.victory,
         endless: !!runData.endless,
+        version: runData.version || '',
         cause: runData.cause || ''
       });
-      if (hist.length > 20) hist.length = 20;
+      if (hist.length > 25) hist.length = 25;
       localStorage.setItem(KEYS.HISTORY, JSON.stringify(hist));
     } catch (e) {}
-
-    if (API_BASE_URL) {
-      fetch(`${API_BASE_URL}/runs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(runData)
-      }).catch(() => {});
-    }
     return best;
   }
 
+  // === 分版本双模式仙界金榜排序与去重核心 ===
+  function compareLeaderboardRows(a, b, boardType) {
+    if (boardType === 'endless') {
+      if ((b.tribulations || 0) !== (a.tribulations || 0)) return (b.tribulations || 0) - (a.tribulations || 0);
+      if ((b.kills || 0) !== (a.kills || 0)) return (b.kills || 0) - (a.kills || 0);
+      return (b.time_sec || 0) - (a.time_sec || 0);
+    }
+    // 飞升竞速榜 (ascend)：已飞升排前，按飞升耗时从短到长 -> 无伤劫数 -> 秒伤；未飞升按渡劫数 -> 等级 -> 斩妖数
+    const av = !!a.victory, bv = !!b.victory;
+    if (av !== bv) return av ? -1 : 1;
+    if (av && bv) {
+      if ((a.time_sec || 999999) !== (b.time_sec || 999999)) return (a.time_sec || 999999) - (b.time_sec || 999999);
+      if ((b.flawless_tribs || 0) !== (a.flawless_tribs || 0)) return (b.flawless_tribs || 0) - (a.flawless_tribs || 0);
+      return (b.dps || 0) - (a.dps || 0);
+    }
+    if ((b.tribulations || 0) !== (a.tribulations || 0)) return (b.tribulations || 0) - (a.tribulations || 0);
+    if ((b.lv || 1) !== (a.lv || 1)) return (b.lv || 1) - (a.lv || 1);
+    return (b.kills || 0) - (a.kills || 0);
+  }
+
+  function dedupeAndRankRows(rows, boardType, limit = 30) {
+    const myHash = getPlayerHash();
+    const sorted = [...rows].sort((a, b) => compareLeaderboardRows(a, b, boardType));
+    const seen = new Set();
+    const out = [];
+    for (const r of sorted) {
+      const key = r.player_hash || `${r.player_name}_${r.id || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(Object.assign({}, r, { isMe: r.player_hash === myHash }));
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  function getLocalLbRows() {
+    try {
+      const raw = localStorage.getItem(KEYS.LB_LOCAL);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalLbRow(entry) {
+    try {
+      const list = getLocalLbRows();
+      const idx = list.findIndex((x) =>
+        x.player_hash === entry.player_hash
+        && x.version === entry.version
+        && x.board_type === entry.board_type
+        && x.difficulty === entry.difficulty
+      );
+      let isNewBest = false;
+      if (idx < 0) {
+        list.push(entry);
+        isNewBest = true;
+      } else {
+        const cmp = compareLeaderboardRows(entry, list[idx], entry.board_type);
+        if (cmp < 0) {
+          list[idx] = entry;
+          isNewBest = true;
+        } else if (list[idx].player_name !== entry.player_name) {
+          list[idx].player_name = entry.player_name;
+          isNewBest = true;
+        }
+      }
+      if (list.length > 80) list.splice(0, list.length - 80);
+      localStorage.setItem(KEYS.LB_LOCAL, JSON.stringify(list));
+      return isNewBest;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  async function submitLeaderboardRun(payload) {
+    const boardType = payload.boardType === 'endless' ? 'endless' : 'ascend';
+    const timeSec = Math.max(3, Math.floor(payload.timeSec || 0));
+    const tribs = Math.max(0, Math.floor(payload.tribulations || 0));
+    const victory = !!payload.victory;
+
+    // 过滤极短无效开局与不满足榜单基本门槛的数据
+    if (boardType === 'ascend' && !victory && timeSec < 15 && (payload.kills || 0) < 10) {
+      return { submitted: false, reason: 'too_short' };
+    }
+    if (boardType === 'ascend' && victory && (timeSec < 180 || tribs < 6)) {
+      return { submitted: false, reason: 'invalid_victory' };
+    }
+    if (boardType === 'endless' && tribs < 6) {
+      return { submitted: false, reason: 'not_endless' };
+    }
+
+    const row = {
+      player_hash: getPlayerHash(),
+      player_name: getPlayerName(),
+      version: String(payload.version || 'v4.5.0').slice(0, 16),
+      board_type: boardType,
+      difficulty: payload.difficulty || 'normal',
+      sect: payload.sect || 'sword',
+      sub_sect: payload.subSect || null,
+      realm: String(payload.realm || '炼气前期').slice(0, 24),
+      lv: Math.max(1, Math.min(500, Math.floor(payload.lv || 1))),
+      time_sec: Math.min(86400, timeSec),
+      kills: Math.max(0, Math.min(1000000, Math.floor(payload.kills || 0))),
+      tribulations: Math.min(200, tribs),
+      flawless_tribs: Math.max(0, Math.min(200, Math.floor(payload.flawlessTribs || 0))),
+      dps: Math.max(0, Math.min(2000000, Math.floor(payload.dps || 0))),
+      victory,
+      top_skill: String(payload.topSkill || '').slice(0, 40),
+      badges: Array.isArray(payload.badges) ? payload.badges.slice(0, 5) : []
+    };
+
+    const isLocalBest = saveLocalLbRow(row);
+    let cloudOk = false;
+
+    if (SUPABASE_REST_URL && SUPABASE_KEY && (isLocalBest || payload.forceCloud)) {
+      try {
+        const res = await fetch(`${SUPABASE_REST_URL}/${TABLE_NAME}`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify(row)
+        });
+        cloudOk = res.ok;
+      } catch (e) {
+        cloudOk = false;
+      }
+    }
+    return { submitted: true, isLocalBest, cloudOk, row };
+  }
+
+  async function fetchLeaderboard({ version = 'v4.5.0', boardType = 'ascend', difficulty = 'normal' } = {}) {
+    const localMatches = getLocalLbRows().filter((r) =>
+      r.version === version && r.board_type === boardType && r.difficulty === difficulty
+    );
+    if (!SUPABASE_REST_URL || !SUPABASE_KEY) {
+      return { source: 'local', rows: dedupeAndRankRows(localMatches, boardType, 30) };
+    }
+    const orderClause = boardType === 'endless'
+      ? 'tribulations.desc,kills.desc,time_sec.desc'
+      : 'victory.desc,time_sec.asc,flawless_tribs.desc,dps.desc,tribulations.desc,lv.desc,kills.desc';
+    const qs = `select=id,player_hash,player_name,version,board_type,difficulty,sect,sub_sect,realm,lv,time_sec,kills,tribulations,flawless_tribs,dps,victory,top_skill,badges,updated_at`
+      + `&version=eq.${encodeURIComponent(version)}`
+      + `&board_type=eq.${encodeURIComponent(boardType)}`
+      + `&difficulty=eq.${encodeURIComponent(difficulty)}`
+      + `&order=${orderClause}&limit=120`;
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/${TABLE_NAME}?${qs}`, {
+        method: 'GET',
+        headers: { apikey: SUPABASE_KEY }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const cloudRows = await res.json();
+      const merged = Array.isArray(cloudRows) ? [...cloudRows, ...localMatches] : localMatches;
+      return { source: 'cloud', rows: dedupeAndRankRows(merged, boardType, 30) };
+    } catch (e) {
+      return { source: 'local', error: e.message || 'offline', rows: dedupeAndRankRows(localMatches, boardType, 30) };
+    }
+  }
+
+  async function fetchLeaderboardVersions(currentVer = 'v4.5.0') {
+    const set = new Set([currentVer]);
+    for (const r of getLocalLbRows()) {
+      if (r.version) set.add(r.version);
+    }
+    if (SUPABASE_REST_URL && SUPABASE_KEY) {
+      try {
+        const res = await fetch(`${SUPABASE_REST_URL}/${TABLE_NAME}?select=version&order=version.desc&limit=150`, {
+          method: 'GET',
+          headers: { apikey: SUPABASE_KEY }
+        });
+        if (res.ok) {
+          const arr = await res.json();
+          if (Array.isArray(arr)) {
+            for (const item of arr) if (item && item.version) set.add(item.version);
+          }
+        }
+      } catch (e) {}
+    }
+    const others = [...set].filter((v) => v !== currentVer).sort().reverse();
+    return [currentVer, ...others];
+  }
+
   return {
+    getPlayerHash,
+    getPlayerName,
+    setPlayerName,
     getSelectedSect,
     setSelectedSect,
     getSelectedDifficulty,
     setSelectedDifficulty,
     getBestRecord,
-    recordRunAndGetBest
+    recordRunAndGetBest,
+    submitLeaderboardRun,
+    fetchLeaderboard,
+    fetchLeaderboardVersions
   };
 })();

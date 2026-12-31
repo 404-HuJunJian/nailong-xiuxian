@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>奶蛙修仙传 v4.4.0 · 双道孔合道</title>
-<link rel="stylesheet" href="./css/style.css?v=4.4.0" />
+<title>奶蛙修仙传 v4.5.0 · 双道孔合道</title>
+<link rel="stylesheet" href="./css/style.css?v=4.5.0" />
 </head>
 <body>
 <div class="game-shell">
   <div class="top-bar">
     <div class="title-group">
       <span class="title-badge">奶蛙修仙传 · 双道孔合道</span>
-      <span class="ver-pill" id="verBadge">v4.4.0</span>
+      <span class="ver-pill" id="verBadge">v4.5.0</span>
       <span class="diff-pill diff-normal" id="diffBadge">筑基修仙</span>
       <span class="scene-pill" id="sceneBadge">无限灵域</span>
     </div>
@@ -23,6 +23,7 @@
     </div>
     <div class="btn-group">
       <button class="ctrl-btn finish-endless-btn" id="btnFinishEndless" style="display:none">🏆 飞升结算</button>
+      <button class="ctrl-btn lb-top-btn" id="btnTopLeaderboard">🏆 仙界金榜</button>
       <button class="ctrl-btn" id="btnSound">🔊 音效开</button>
       <button class="ctrl-btn" id="btnPause" style="display:none">⏸ 暂停</button>
       <button class="ctrl-btn" id="btnRestart" style="display:none">↻ 重开</button>
@@ -91,7 +92,10 @@
     </div>
 
     <div class="boss-bar-wrap" id="bossBarWrap">
-      <div class="boss-name" id="bossName">【妖王降世】</div>
+      <div class="boss-head-row">
+        <div class="boss-name" id="bossName">【妖王降世】</div>
+        <span class="trib-flawless-pill hidden" id="tribFlawlessPill">✨ 无伤圆满 (100灵气)</span>
+      </div>
       <div class="boss-track">
         <div class="boss-fill" id="bossFill"></div>
         <div class="boss-hp-num" id="bossHpNum"></div>
@@ -117,7 +121,7 @@
     <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
       <div class="modal-box start-modal">
-        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.4.0</span></div>
+        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.5.0</span></div>
         <div class="modal-sub">
           <b>逢偶数级</b>淬炼 7 大根骨（凡/精/极/圣） · <b>逢奇数级破境</b>必出宗门功法、<b>流派质变分支</b>与<b>宗门秘传</b> · <b>每 8 级圆满</b>渡大天劫（元婴破境开辅修并赠初始法宝）！<br/>
           操作：<span class="kbd">WASD</span> / 方向键 或 拖拽移动 · <span class="kbd">Space</span> 冲刺 · <span class="kbd">T</span> 引动渡劫 · 升级按 <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> 选卡
@@ -139,7 +143,16 @@
         </div>
         <div class="section-label">第二步：选择秘境难度</div>
         <div class="diff-picker" id="startDiffPicker"></div>
-        <button class="primary-btn" id="btnStartGame">踏入妖域 · 开启修炼</button>
+        <div class="start-bottom-bar">
+          <div class="dao-name-inline">
+            <span>🏷️ 我的道号：</span>
+            <input type="text" id="startDaoNameInput" class="dao-name-input" maxlength="10" placeholder="输入修仙道号" />
+          </div>
+          <div class="start-action-btns">
+            <button type="button" class="ctrl-btn lb-open-btn" id="btnStartLeaderboard">🏆 仙界金榜</button>
+            <button class="primary-btn" id="btnStartGame">踏入妖域 · 开启修炼</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -165,13 +178,43 @@
 
     <!-- Level Up Overlay -->
     <div class="overlay hidden" id="levelOverlay">
-      <div class="modal-box">
+      <div class="modal-box" id="levelModalBox">
         <div class="modal-title" id="levelTitle">✨ 灵气圆满 · 择一仙缘</div>
         <div class="modal-sub" id="levelSub">奶蛙仰天捧肚大笑：「哈哈哈！本蛙又变强啦！」（点击卡片或按 1 / 2 / 3 键选择）</div>
         <div class="cards-grid" id="cardsGrid"></div>
         <div class="level-actions">
           <button type="button" class="ctrl-btn" id="btnRerollCards">🔄 重随仙缘 (3)</button>
           <button type="button" class="ctrl-btn" id="btnSkipLevelUp">⏭ 跳过 · 调息回血 +15%</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Major Realm Spirit Qi Refining Overlay (大境界晋升专属天地灵气淬体炉) -->
+    <div class="overlay hidden" id="tribRefineOverlay">
+      <div class="modal-box trib-refine-modal">
+        <div class="trib-refine-crown" id="tribRefineCrown">⚡ 大境初成 · 天地灵气淬体 ⚡</div>
+        <div class="modal-title" id="tribRefineTitle">🌟 破劫晋升 · 引灵淬骨</div>
+        <div class="modal-sub trib-refine-sub" id="tribRefineSub">
+          三枚凡品根骨共享天地灵气：点<b>【淬体】</b>消耗灵气并整体下调全场后续成功率（失败则该根骨崩碎）；未炼凡品可<b>【化气 +20】</b>回补灵气，随时择一存活根骨<b>【吸收】</b>破境！
+        </div>
+        <div class="trib-qi-panel" id="tribQiPanel">
+          <div class="trib-qi-top">
+            <div class="trib-qi-left">
+              <span class="trib-qi-label">🌌 天地灵气</span>
+              <span class="trib-qi-val" id="tribQiVal">80</span>
+              <span class="trib-qi-cap">/ 140</span>
+            </div>
+            <div class="trib-qi-mod" id="tribQiMod">灵气渐薄 · 全场成功率 -8%</div>
+          </div>
+          <div class="trib-qi-track">
+            <div class="trib-qi-fill" id="tribQiFill" style="width:57.1%"></div>
+            <div class="trib-qi-tick100" title="100点无伤圆满灵气基准线 (±0%)"><span>100基准</span></div>
+          </div>
+        </div>
+        <div class="trib-refine-grid" id="tribRefineGrid"></div>
+        <div class="trib-refine-empty hidden" id="tribRefineEmpty">
+          <div class="tre-msg">💨 三枚灵胚尽数崩碎化灰！奶蛙眼含热泪吞下一把温热炉灰调息……</div>
+          <button type="button" class="primary-btn trib-ash-btn" id="btnTribAshExit">🫧 吞灰调息（回复 15% 气血）· 继续修炼 [Space]</button>
         </div>
       </div>
     </div>
@@ -236,6 +279,7 @@
         <div class="over-meta-row">
           <span class="over-cause-pill" id="overCausePill">死因：妖潮围攻</span>
           <span class="over-best-pill" id="overBestPill">🏆 历史最佳：00:00 · 0 斩妖</span>
+          <span class="over-lb-pill" id="overLbRankPill">🌐 仙榜同步中…</span>
         </div>
         <div class="summary-grid">
           <div class="summary-cell"><div class="k">本局难度</div><div class="v" id="sumDiff">筑基修仙</div></div>
@@ -248,17 +292,67 @@
         <div class="section-label">切换宗门或难度再战：</div>
         <div class="sect-picker" id="overSectPicker"></div>
         <div class="diff-picker" id="overDiffPicker"></div>
-        <button class="primary-btn" id="btnRetry">再入轮回 · 重新修炼</button>
+        <div class="over-btn-row">
+          <button type="button" class="ctrl-btn lb-open-btn" id="btnOverLeaderboard">🏆 查看仙界金榜</button>
+          <button class="primary-btn" id="btnRetry">再入轮回 · 重新修炼</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Versioned Cloud Leaderboard Overlay (分版本全网仙界金榜) -->
+    <div class="overlay hidden" id="leaderboardOverlay">
+      <div class="modal-box lb-modal">
+        <div class="lb-header">
+          <div class="lb-title-wrap">
+            <span class="modal-title lb-title">🏆 仙界金榜 · 天骄排行</span>
+            <span class="lb-source-badge" id="lbSourceBadge">🌐 全服联机</span>
+          </div>
+          <div class="lb-head-controls">
+            <label class="lb-ver-label">版本榜单：
+              <select id="lbVersionSelect" class="lb-ver-select"></select>
+            </label>
+            <button type="button" class="ctrl-btn" id="btnLbRefresh">↻ 刷新</button>
+          </div>
+        </div>
+
+        <div class="lb-dao-row">
+          <div class="dao-name-inline">
+            <span>🏷️ 我的道号：</span>
+            <input type="text" id="lbDaoNameInput" class="dao-name-input" maxlength="10" placeholder="输入道号(最多10字)" />
+            <button type="button" class="ctrl-btn lb-save-name-btn" id="btnLbSaveName">保存道号</button>
+          </div>
+          <div class="lb-rule-note" id="lbRuleNote">同版本·同难度·同榜单每人仅保留最佳 1 条记录</div>
+        </div>
+
+        <div class="lb-filter-bar">
+          <div class="lb-tab-group">
+            <button type="button" class="lb-tab active" data-board="ascend" id="lbTabAscend">🏆 飞升竞速榜</button>
+            <button type="button" class="lb-tab" data-board="endless" id="lbTabEndless">♾️ 无尽仙尊榜</button>
+          </div>
+          <div class="lb-diff-group" id="lbDiffTabs">
+            <button type="button" class="lb-diff-btn" data-diff="easy">炼气休闲</button>
+            <button type="button" class="lb-diff-btn active" data-diff="normal">筑基修仙</button>
+            <button type="button" class="lb-diff-btn" data-diff="hell">九霄渡劫</button>
+          </div>
+        </div>
+
+        <div class="lb-table-wrap" id="lbRowsWrap">
+          <div class="lb-empty">正在读取仙界玉简…</div>
+        </div>
+
+        <div class="lb-footer">
+          <button type="button" class="primary-btn lb-close-btn" id="btnCloseLeaderboard">关闭金榜</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<script src="./js/storage.js?v=4.4.0"></script>
-<script src="./js/audio.js?v=4.4.0"></script>
-<script src="./js/sprites.js?v=4.4.0"></script>
-<script src="./js/data.js?v=4.4.0"></script>
-<script src="./js/renderer.js?v=4.4.0"></script>
-<script src="./js/game.js?v=4.4.0"></script>
+<script src="./js/storage.js?v=4.5.0"></script>
+<script src="./js/audio.js?v=4.5.0"></script>
+<script src="./js/sprites.js?v=4.5.0"></script>
+<script src="./js/data.js?v=4.5.0"></script>
+<script src="./js/renderer.js?v=4.5.0"></script>
+<script src="./js/game.js?v=4.5.0"></script>
 </body>
 </html>
