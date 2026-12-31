@@ -1007,6 +1007,67 @@ function resolveCircleObstacle(ent, entR) {
   }
 }
 
+// 镇魔雷柱物理阻挡圆参数（仅贴合 trib_pillar.png 六边形底座足印，独立于受击半径 e.radius=26，杜绝空气墙）
+const TRIB_PILLAR_COLLIDER_RADIUS = 15;
+const TRIB_PILLAR_COLLIDER_OFFSET_Y = 10;
+
+function resolveTribPillarCollision(ent, entR = 18, maxArenaR = 0) {
+  if (!ent || scene !== 'tribulation' || !Array.isArray(enemies) || enemies.length === 0) return false;
+  const r = Number.isFinite(entR) ? entR : 18;
+  let collided = false;
+  for (let i = 0; i < enemies.length; i++) {
+    const p = enemies[i];
+    if (!p || p.dead || !p.isPillar) continue;
+    const cx = p.x;
+    const cy = p.y + TRIB_PILLAR_COLLIDER_OFFSET_Y;
+    const minD = r + TRIB_PILLAR_COLLIDER_RADIUS;
+    const dx = ent.x - cx;
+    const dy = ent.y - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < minD * minD) {
+      let nx, ny;
+      if (d2 < 1e-8) {
+        // 零向量兜底：恰好与柱底中心重合时，确定性朝雷坛中心方向推离，绝不产生 NaN
+        const toCenterLen = Math.hypot(-cx, -cy);
+        if (toCenterLen > 1e-4) {
+          nx = -cx / toCenterLen;
+          ny = -cy / toCenterLen;
+        } else {
+          nx = 0;
+          ny = 1;
+        }
+      } else {
+        const d = Math.sqrt(d2);
+        nx = dx / d;
+        ny = dy / d;
+      }
+      ent.x = cx + nx * minD;
+      ent.y = cy + ny * minD;
+      if (maxArenaR > 0) {
+        const outDist = Math.hypot(ent.x, ent.y);
+        if (outDist > maxArenaR) {
+          const distC = Math.hypot(cx, cy);
+          if (distC > 1e-4 && distC + minD > maxArenaR && Math.abs(maxArenaR - minD) < distC) {
+            // 与雷坛圆形边界求精确交点，避免缩圈极端夹角下挤出雷坛或高频抖动
+            const ux = cx / distC, uy = cy / distC;
+            const vx = -uy, vy = ux;
+            const a = (maxArenaR * maxArenaR - minD * minD + distC * distC) / (2 * distC);
+            const h = Math.sqrt(Math.max(0, maxArenaR * maxArenaR - a * a));
+            const side = (ent.x * vx + ent.y * vy) >= 0 ? 1 : -1;
+            ent.x = a * ux + side * h * vx;
+            ent.y = a * uy + side * h * vy;
+          } else if (outDist > 1e-4) {
+            ent.x = (ent.x / outDist) * maxArenaR;
+            ent.y = (ent.y / outDist) * maxArenaR;
+          }
+        }
+      }
+      collided = true;
+    }
+  }
+  return collided;
+}
+
 function triggerDash() {
   if (!player) return;
   const maxCharges = player.dashMaxCharges || 1;
@@ -5322,7 +5383,19 @@ function update(dt) {
     player.vx = mx * player.baseSpeed * spdFactor;
     player.vy = my * player.baseSpeed * spdFactor;
   }
-  player.x += player.vx * dt; player.y += player.vy * dt;
+  const stepX = player.vx * dt, stepY = player.vy * dt;
+  if (scene === 'tribulation') {
+    // 高速冲刺或大步长帧时细分子步推进 + 圆形平滑推挤，防止穿柱隧穿或嵌进底座，斜冲可顺滑贴柱滑行
+    const stepDist = Math.hypot(stepX, stepY);
+    const subSteps = stepDist > 10 ? Math.min(6, Math.ceil(stepDist / 10)) : 1;
+    const subX = stepX / subSteps, subY = stepY / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      player.x += subX; player.y += subY;
+      resolveTribPillarCollision(player, player.radius);
+    }
+  } else {
+    player.x += stepX; player.y += stepY;
+  }
   player.animTime += dt;
 
   // Interactive World Terrain Logic (Obstacles, Light Spirit-Drain Array, Portals, Ice, Sword Shrines)
@@ -5434,15 +5507,18 @@ function update(dt) {
   }
 
   if (scene === 'tribulation') {
+    const maxArenaR = Math.max(40, tribArenaRadius - 4);
     const distFromCenter = Math.hypot(player.x, player.y);
     if (distFromCenter > tribArenaRadius - 14) {
       const nx = player.x / (distFromCenter || 1), ny = player.y / (distFromCenter || 1);
       player.x -= nx * 210 * dt; player.y -= ny * 210 * dt;
       const clamped = Math.hypot(player.x, player.y);
-      if (clamped > tribArenaRadius - 4) { player.x = (player.x / clamped) * (tribArenaRadius - 4); player.y = (player.y / clamped) * (tribArenaRadius - 4); }
+      if (clamped > maxArenaR) { player.x = (player.x / clamped) * maxArenaR; player.y = (player.y / clamped) * maxArenaR; }
       tribOutTick -= dt;
       if (tribOutTick <= 0) { tribOutTick = 1.3; addFloatText(player.x, player.y - 32, '雷阵禁制回推!', '#e879f9', 12); spawnBurst(player.x, player.y, '#d946ef', 5, 80); }
     }
+    // 与雷坛边界/缩圈约束协同收敛：确保回推后既不嵌入存活雷柱，也不被雷柱挤出雷坛
+    resolveTribPillarCollision(player, player.radius, maxArenaR);
   }
 
   if (player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + player.regen * dt);
@@ -6510,7 +6586,7 @@ function update(dt) {
     // Shrink arena boundary gradually in 化神(shrink) and 飞升(ascension); never shrink inside unbroken pillars!
     if (tribMode === 'shrink' || tribMode === 'ascension') {
       const alivePillars = tribMode === 'ascension' ? enemies.filter((p) => !p.dead && p.isPillar) : [];
-      const pillarMaxDist = alivePillars.reduce((m, p) => Math.max(m, Math.hypot(p.x, p.y) + 64), 0);
+      const pillarMaxDist = alivePillars.reduce((m, p) => Math.max(m, Math.hypot(p.x, p.y + TRIB_PILLAR_COLLIDER_OFFSET_Y) + 64), 0);
       const minR = tribMode === 'shrink' ? 280 : (alivePillars.length > 0 ? Math.max(620, pillarMaxDist) : 340);
       const shrinkSpd = tribMode === 'shrink' ? 5.6 : (alivePillars.length > 0 ? 3.0 : 5.2);
       tribArenaRadius = Math.max(minR, tribArenaRadius - shrinkSpd * dt);
@@ -7625,7 +7701,7 @@ function update(dt) {
         }
         e.shootCd = 3.2;
       }
-      if (pdist < e.radius + player.radius - 3) { hurtPlayer(Math.max(12, Math.round(e.dmg * 0.85)), '触碰镇魔雷柱遭雷击！'); if (state !== 'playing') return; }
+      // 镇魔雷柱已改为贴合底座的平滑物理碰撞阻挡（resolveTribPillarCollision），不再造成接触碰撞伤害
       continue;
     }
 
