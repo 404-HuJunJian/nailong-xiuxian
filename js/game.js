@@ -2125,9 +2125,10 @@ function recordDmgStat(statKey, val) {
   player.dmgStats[key] = (player.dmgStats[key] || 0) + Math.round(val);
 }
 
-function recordEffectiveDmg(effTotal, primaryKey, rawTotal, extraFlat = 0, flatStatKey = '', momentumShare = 0) {
+function recordEffectiveDmg(effTotal, primaryKey, rawTotal, extraFlat = 0, flatStatKey = '', momentumShare = 0, bonusAttr = null) {
   if (!player || effTotal <= 0) return;
   let rem = Math.round(effTotal);
+  if (rem <= 0) return;
   const denom = Math.max(1, rawTotal);
   if (momentumShare > 0 && rem > 0) {
     const momEff = Math.min(rem, Math.max(1, Math.round(effTotal * (momentumShare / denom))));
@@ -2139,6 +2140,12 @@ function recordEffectiveDmg(effTotal, primaryKey, rawTotal, extraFlat = 0, flatS
     const flatEff = Math.min(rem, Math.max(1, Math.round(rem * (extraFlat / preMom))));
     recordDmgStat(flatStatKey, flatEff);
     rem -= flatEff;
+  }
+  if (bonusAttr && bonusAttr.key && bonusAttr.share > 0 && rem > 0) {
+    const share = Math.min(1, bonusAttr.share);
+    const bonusEff = Math.min(rem, Math.max(1, Math.round(rem * share)));
+    recordDmgStat(bonusAttr.key, bonusEff);
+    rem -= bonusEff;
   }
   if (rem > 0) recordDmgStat(primaryKey, rem);
 }
@@ -2269,7 +2276,7 @@ function renderDmgStats(container) {
   container.innerHTML = html;
 }
 
-function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceTag = '', flatBonus = 0, statKey = '', flatStatKey = '') {
+function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceTag = '', flatBonus = 0, statKey = '', flatStatKey = '', bonusAttr = null) {
   if (!e || e.dead) return;
   if (e.phaseInvuln > 0) return;
   const primaryStatKey = statKey || resolveDefaultStatKey(sourceTag);
@@ -2320,7 +2327,7 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
   // Boss 天劫护盾吸收伤害（仅统计实际削减的有效护盾值）
   if (e.shield > 0) {
     const effShield = Math.max(0, Math.min(val, Math.round(e.shield)));
-    recordEffectiveDmg(effShield, primaryStatKey, val, extraFlat, flatStatKey, momentumShare);
+    recordEffectiveDmg(effShield, primaryStatKey, val, extraFlat, flatStatKey, momentumShare, bonusAttr);
     e.shield -= val;
     e.hitFlash = 0.08;
     addFloatText(e.x + (Math.random() - 0.5) * 16, e.y - e.radius - 8, `盾-${effShield}`, '#fde047', 13);
@@ -2348,7 +2355,7 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
   const hpAfter = Math.max(0, e.hp);
   const effHpDmg = Math.max(0, Math.round(hpBefore - hpAfter));
   // 仅统计实际扣减的有效气血伤害，彻底杜绝溢伤(Overkill)与破柱前 65% 金身锁血刷出几十万虚高假伤害！
-  recordEffectiveDmg(effHpDmg, primaryStatKey, val, extraFlat, flatStatKey, momentumShare);
+  recordEffectiveDmg(effHpDmg, primaryStatKey, val, extraFlat, flatStatKey, momentumShare, bonusAttr);
   const lockedZero = pillarsAlive && effHpDmg === 0;
   if (knockForce > 0 && !isKnockbackImmuneEnemy(e)) {
     e.x += knockX * knockForce; e.y += knockY * knockForce;
@@ -2640,10 +2647,12 @@ function strikePlayerThunder(tx, ty, dmg, blastR, skipDual = false, opts = {}) {
   });
   spawnBurst(tx, ty, isSuper ? '#fde047' : (isOverload ? '#7dd3fc' : '#c084fc'), isSuper ? 14 : 9, isSuper ? 185 : 145);
   // 双宗合道【雷火焚天】：落雷劈中丹火阵触发+45%雷火轰爆
+  let fireThunderAttr = null;
   if (!skipDual && hasDual('fire+thunder')) {
     for (const f of fireZones) {
       if (Math.hypot(f.x - tx, f.y - ty) < f.r + blastR * 0.6) {
         dmg = Math.round(dmg * 1.45);
+        fireThunderAttr = { key: 'pas:dual_fire+thunder', share: 0.45 / 1.45 };
         shockwaves.push({ x: tx, y: ty, r: 10, maxR: blastR + 36, life: 0.3, maxLife: 0.3, color: '#f97316' });
         addFloatText(tx, ty - 28, '雷火焚天!', '#fb923c', 13);
         break;
@@ -2677,7 +2686,7 @@ function strikePlayerThunder(tx, ty, dmg, blastR, skipDual = false, opts = {}) {
   for (const e of enemies) {
     if (!e.dead && Math.hypot(e.x - tx, e.y - ty) < blastR + e.radius) {
       if (!primary) primary = e;
-      damageEnemy(e, dmg, 0, 0, 0, 'thunder', 0, mainStat);
+      damageEnemy(e, dmg, 0, 0, 0, 'thunder', 0, mainStat, '', fireThunderAttr);
       if (!e.isBoss) e.stun = Math.max(e.stun, 0.42);
       if (state !== 'playing') return;
     }
@@ -2700,7 +2709,7 @@ function strikePlayerThunder(tx, ty, dmg, blastR, skipDual = false, opts = {}) {
       hit.add(nxt);
       chainArcs.push({ x1: cur.x, y1: cur.y, x2: nxt.x, y2: nxt.y, life: 0.22, maxLife: 0.22, kind: isSuper ? 'super' : 'chain' });
       const chainStat = c < evChains ? 'art:thunder' : 'pas:bond_thunder';
-      damageEnemy(nxt, Math.round(dmg * 0.65), 0, 0, 0, 'thunder', 0, chainStat);
+      damageEnemy(nxt, Math.round(dmg * 0.65), 0, 0, 0, 'thunder', 0, chainStat, '', fireThunderAttr);
       if (state !== 'playing') return;
       cur = nxt;
     }
