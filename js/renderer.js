@@ -9,12 +9,28 @@ function drawBackground(camX, camY) {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, viewW, viewH);
     const cx = -camX + viewW / 2, cy = -camY + viewH / 2;
     ctx.save(); ctx.translate(cx, cy);
-    ctx.fillStyle = 'rgba(42, 24, 66, 0.86)';
+    ctx.fillStyle = 'rgba(42, 24, 66, 0.88)';
     ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius, 0, Math.PI * 2); ctx.fill();
+    // 扩大后的仙古雷坛石砖网格与八卦阵纹（提供清晰的走位移动速度参照）
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius - 3, 0, Math.PI * 2); ctx.clip();
+    const tStep = 110;
+    const maxN = Math.ceil(tribArenaRadius / tStep);
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let g = -maxN; g <= maxN; g++) {
+      const pos = g * tStep;
+      ctx.moveTo(pos, -tribArenaRadius); ctx.lineTo(pos, tribArenaRadius);
+      ctx.moveTo(-tribArenaRadius, pos); ctx.lineTo(tribArenaRadius, pos);
+    }
+    ctx.stroke();
+    ctx.restore();
     ctx.strokeStyle = 'rgba(216, 180, 254, 0.22)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius * 0.68, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius * 0.34, 0, Math.PI * 2); ctx.stroke();
-    ctx.rotate(elapsed * 0.18); ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
+    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius * 0.75, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius * 0.50, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, tribArenaRadius * 0.25, 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(elapsed * 0.16); ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
     ctx.beginPath();
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * tribArenaRadius, Math.sin(a) * tribArenaRadius); }
     ctx.stroke(); ctx.restore();
@@ -292,7 +308,14 @@ function drawEnemy(e, sx, sy) {
   if (e.kind === 'world_boss' || e.kind === 'trib_boss' || e.kind === 'elite') {
     const sp = enemySprites[e.kind];
     const enrage = e.isTribBoss && e.hp < e.maxHp * 0.5;
-    const bob = e.isTribBoss ? Math.sin(t * 0.9) * 5.5 - 4 : Math.abs(Math.sin(t)) * 3.5;
+    const leapProg = (e.leapTimer > 0 && e.leapDur > 0) ? Math.min(1, Math.max(0, 1 - e.leapTimer / e.leapDur)) : 0;
+    const leapLift = leapProg > 0 ? Math.sin(leapProg * Math.PI) * 128 : 0;
+    if (leapLift > 1) {
+      const shScale = Math.max(0.45, 1 - leapLift / 220);
+      ctx.fillStyle = 'rgba(8, 4, 16, 0.58)';
+      ctx.beginPath(); ctx.ellipse(0, 16, 36 * shScale, 14 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const bob = (e.isTribBoss ? Math.sin(t * 0.9) * 5.5 - 4 : Math.abs(Math.sin(t)) * 3.5) + leapLift;
     const breathX = 1 + Math.sin(t * 0.85) * 0.035, breathY = 1 - Math.sin(t * 0.85) * 0.035;
     if (sp && sp.ready && sp.img) {
       ctx.save(); ctx.translate(0, -bob); ctx.scale(face * squashX * breathX, squashY * breathY);
@@ -2291,13 +2314,13 @@ function render() {
     ctx.restore();
   }
 
-  // E2. 敌方冲锋走廊预警 (lancer / Trib Boss) 与 自爆火灵范围预警 (bomber): 鲜红实线警戒边界
+  // E2. 敌方冲锋走廊预警 (lancer / Trib Boss / World Boss) 与 自爆火灵范围预警 (bomber): 鲜红实线警戒边界
   for (const e of enemies) {
     if (e.dead) continue;
     const sx = toSX(e.x), sy = toSY(e.y);
-    if ((e.kind === 'lancer' && e.chargeState === 1) || (e.isTribBoss && e.chargeTelegraph > 0)) {
-      const isBossLine = !!e.isTribBoss;
-      const len = isBossLine ? 320 : 240;
+    if ((e.kind === 'lancer' && e.chargeState === 1) || ((e.isTribBoss || e.kind === 'world_boss') && e.chargeTelegraph > 0)) {
+      const isBossLine = !!(e.isTribBoss || e.kind === 'world_boss');
+      const len = e.isTribBoss ? ((e.archetype === 'dragon' || e.archetype === 'heaven') ? 410 : 340) : (isBossLine ? 290 : 240);
       const halfW = isBossLine ? 26 : 15;
       const ang = Math.atan2(e.chargeDirY, e.chargeDirX);
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
@@ -2334,24 +2357,122 @@ function render() {
     }
   }
 
-  // E3. 天劫落雷 & Boss 范围雷击预警圈 (telegraphs): 深色反差外边 + 鲜红实线外圈 + 扩张充能红圈 + 倒计时亮环
+  // E3. 天劫落雷 & 心魔专属技能预警层 (lightning / boss_slam / donut / laser_beams)
   for (const tg of telegraphs) {
-    const sx = toSX(tg.x), sy = toSY(tg.y), prog = Math.min(1, Math.max(0, 1 - tg.delay / tg.maxDelay));
+    const sx = toSX(tg.x), sy = toSY(tg.y);
+    const prog = Math.min(1, Math.max(0, 1 - tg.delay / Math.max(0.05, tg.maxDelay)));
     ctx.save(); ctx.translate(sx, sy);
-    ctx.fillStyle = 'rgba(255, 46, 59, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255, 46, 59, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
-    // High-contrast dark backing + crisp SOLID vivid red outer ring
-    ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.6;
-    ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
-    ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
-    // Crisp expanding timing ring (turns bright white-pink right before impact)
-    ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.arc(0, 0, Math.max(2, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
-    ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('⚡', 0, 0);
-    ctx.fillStyle = '#ffffff'; ctx.fillText('⚡', 0, 0);
+    if (tg.kind === 'donut') {
+      // 内圈安全 · 外环毁灭（甜甜圈阴阳劫环）
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.16)';
+      ctx.beginPath();
+      ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2, false);
+      ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2, true);
+      ctx.fill();
+      const fillOuter = tg.innerR + (tg.outerR - tg.innerR) * prog;
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.30)';
+      ctx.beginPath();
+      ctx.arc(0, 0, fillOuter, 0, Math.PI * 2, false);
+      ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2, true);
+      ctx.fill();
+      // Outer red danger ring
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.4;
+      ctx.beginPath(); ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2); ctx.stroke();
+      // Expanding wave ring
+      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, fillOuter, 0, Math.PI * 2); ctx.stroke();
+      // Inner safe emerald ring
+      ctx.strokeStyle = 'rgba(9, 20, 14, 0.92)'; ctx.lineWidth = 5.0;
+      ctx.beginPath(); ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.6; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9, 14, 22, 0.92)';
+      ctx.strokeText('内圈安全', 0, -tg.innerR + 15);
+      ctx.fillStyle = '#86efac';
+      ctx.fillText('内圈安全', 0, -tg.innerR + 15);
+    } else if (tg.kind === 'laser_beams') {
+      // 十字 / 米字贯穿裁决激光预警走廊
+      const len = tg.len || 600, hw = tg.halfW || 21;
+      for (const ang of (tg.angles || [])) {
+        ctx.save(); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.16)';
+        ctx.fillRect(-len, -hw, len * 2, hw * 2);
+        const coreH = Math.max(1.5, hw * prog);
+        ctx.fillStyle = prog > 0.80 ? 'rgba(255, 235, 238, 0.52)' : 'rgba(255, 46, 59, 0.34)';
+        ctx.fillRect(-len, -coreH, len * 2, coreH * 2);
+        ctx.strokeStyle = 'rgba(15, 4, 8, 0.88)'; ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(-len, -hw); ctx.lineTo(len, -hw);
+        ctx.moveTo(-len, hw); ctx.lineTo(len, hw);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-len, -hw); ctx.lineTo(len, -hw);
+        ctx.moveTo(-len, hw); ctx.lineTo(len, hw);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#ff2e3b';
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 10 + prog * 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (tg.kind === 'boss_slam') {
+      // 心魔裂地跳劈巨型陨坑预警圈
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.16)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.34)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 6.0;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 190, 196, 0.85)'; ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-22, 0); ctx.lineTo(22, 0);
+      ctx.moveTo(0, -22); ctx.lineTo(0, 22);
+      ctx.stroke();
+      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(4, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('💥', 0, 0);
+      ctx.fillStyle = '#ffffff'; ctx.fillText('💥', 0, 0);
+    } else {
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.6;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('⚡', 0, 0);
+      ctx.fillStyle = '#ffffff'; ctx.fillText('⚡', 0, 0);
+    }
     ctx.restore();
+  }
+
+  // E3b. 心魔裁决激光爆发光束 (enemyLasers)
+  if (typeof enemyLasers !== 'undefined' && enemyLasers.length > 0) {
+    for (const ls of enemyLasers) {
+      const sx = toSX(ls.x), sy = toSY(ls.y);
+      const alpha = Math.min(1, Math.max(0, ls.life / Math.max(0.05, ls.maxLife)));
+      const hw = (ls.halfW || 21) * (0.65 + 0.45 * alpha);
+      const len = ls.len || 600;
+      ctx.save(); ctx.translate(sx, sy); ctx.globalAlpha = alpha;
+      for (const ang of (ls.angles || [])) {
+        ctx.save(); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.78)';
+        ctx.fillRect(-len, -hw, len * 2, hw * 2);
+        ctx.fillStyle = '#fff1f2';
+        ctx.fillRect(-len, -hw * 0.45, len * 2, hw * 0.90);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, 0, hw * 1.15, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 
   // E4. 敌方爆炸震波 (bomber detonation shockwave)
@@ -2689,6 +2810,8 @@ function render() {
     for (const e of enemies) {
       if (!e.dead && e.isPillar) {
         indicators.push({ x: e.x, y: e.y, color: '#facc15', label: `⚡雷柱 ${Math.max(1, Math.ceil((e.hp / Math.max(1, e.maxHp)) * 100))}%` });
+      } else if (!e.dead && e.isTribBoss && !e.isClone) {
+        indicators.push({ x: e.x, y: e.y, color: '#fb7185', label: `☠️心魔 ${Math.max(1, Math.ceil((e.hp / Math.max(1, e.maxHp)) * 100))}%` });
       }
     }
     if (tribMode === 'capture5') {
