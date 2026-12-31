@@ -1048,12 +1048,70 @@ if (btnAscendEndless) btnAscendEndless.addEventListener('click', chooseAscension
 if (btnFinishEndless) btnFinishEndless.addEventListener('click', finishEndlessVictory);
 if (btnPauseFinishEndless) btnPauseFinishEndless.addEventListener('click', finishEndlessVictory);
 
+function returnToHome() {
+  pointerDrag.active = false;
+  state = 'start';
+  scene = 'world';
+  previewTime = 0;
+  pendingPostCardRefine = null;
+  tribRefineState = null;
+  currentLevelUpChoices = [];
+  resetHeavenlyWrath();
+
+  player = null;
+  enemies = []; projectiles = []; enemyBullets = []; gems = []; pickups = [];
+  fireZones = []; playerVenomZones = []; poisonPools = []; telegraphs = []; enemyLasers = [];
+  thunderFields = []; echoQueue = []; realmVfxList = []; dashDecoys = [];
+  heavySwords = []; thunderOrbs = []; fireLotuses = []; fireRings = []; zoneCasts = []; soulGus = []; turrets = []; bombPuppets = [];
+  lightnings = []; chainArcs = []; shockwaves = []; particles = []; floatTexts = []; afterimages = []; puppets = [];
+
+  if (btnPause) { btnPause.style.display = 'none'; btnPause.textContent = '⏸ 暂停'; }
+  if (btnRestart) btnRestart.style.display = 'none';
+  if (btnFinishEndless) btnFinishEndless.style.display = 'none';
+  if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = 'none';
+  if (btnTriggerTrib) btnTriggerTrib.classList.remove('show');
+  if (statsHudPanel) statsHudPanel.classList.add('hidden');
+  if (lolSkillDock) lolSkillDock.classList.add('hidden');
+  if (bossBarWrap) bossBarWrap.classList.remove('active', 'trib-boss');
+  if (bossShieldRow) bossShieldRow.classList.remove('active');
+  if (tribFlawlessPill) tribFlawlessPill.classList.add('hidden');
+  if (realmBreakBanner) realmBreakBanner.classList.remove('show', 'minor', 'major');
+  if (realmEdgeGlow) realmEdgeGlow.classList.remove('active');
+  if (bannerToast) bannerToast.classList.remove('show');
+
+  if (sceneBadge) {
+    sceneBadge.textContent = '无限灵域';
+    sceneBadge.classList.remove('tribulation', 'endless');
+  }
+  if (timeText) timeText.textContent = '00:00';
+  if (killText) killText.textContent = '0';
+  if (lvText) lvText.textContent = 'Lv.1';
+  if (tribText) tribText.textContent = '0次';
+  if (bondBar) bondBar.innerHTML = '';
+  if (rootBar) rootBar.innerHTML = '';
+  if (skillBar) skillBar.innerHTML = '';
+
+  if (overOverlay) overOverlay.classList.add('hidden');
+  if (overModalBox) overModalBox.classList.remove('victory-modal');
+  if (pauseOverlay) pauseOverlay.classList.add('hidden');
+  if (levelOverlay) levelOverlay.classList.add('hidden');
+  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+  if (ascensionOverlay) ascensionOverlay.classList.add('hidden');
+  if (tribIntroOverlay) tribIntroOverlay.classList.add('hidden');
+  if (subSectOverlay) subSectOverlay.classList.add('hidden');
+  if (leaderboardOverlay) leaderboardOverlay.classList.add('hidden');
+
+  syncDaoNameInputs();
+  updatePickersUI();
+  if (startOverlay) startOverlay.classList.remove('hidden');
+}
+
 btnSound.addEventListener('click', () => { soundOn = !soundOn; btnSound.textContent = soundOn ? '🔊 音效开' : '🔇 音效关'; });
 btnPause.addEventListener('click', togglePause);
 btnRestart.addEventListener('click', initGame);
 btnStartGame.addEventListener('click', initGame);
 btnResume.addEventListener('click', togglePause);
-btnRetry.addEventListener('click', initGame);
+btnRetry.addEventListener('click', returnToHome);
 btnDash.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (state === 'playing') triggerDash(); });
 btnTriggerTrib.addEventListener('click', () => {
   if (state === 'playing' && scene === 'world' && tribReadyTier) prepareTribulation(tribReadyTier);
@@ -3890,6 +3948,8 @@ function updateHUD() {
 function triggerGameOver(cause = '', isVictory = false) {
   state = 'gameover';
   resetHeavenlyWrath();
+  if (btnPause) btnPause.style.display = 'none';
+  if (btnRestart) btnRestart.style.display = 'none';
   if (btnFinishEndless) btnFinishEndless.style.display = 'none';
   if (btnPauseFinishEndless) btnPauseFinishEndless.style.display = 'none';
   if (btnTriggerTrib) btnTriggerTrib.classList.remove('show');
@@ -3920,7 +3980,7 @@ function triggerGameOver(cause = '', isVictory = false) {
       ? `✨ 圆满结局：${finalCause}`
       : (isEndlessRun ? `⚔️ 止步原因：${finalCause}` : `☠️ 死因：${finalCause}`);
   }
-  if (btnRetry) btnRetry.textContent = isVictory ? '再入仙途 · 开启新局' : '再入轮回 · 重新修炼';
+  if (btnRetry) btnRetry.textContent = '🏠 返回首页';
   const curRealm = player ? (player.detailedRealm || player.realm) : '炼气前期';
   const totalEffDmg = Object.values((player && player.dmgStats) || {}).reduce((s, v) => s + v, 0);
   const runDps = Math.round(totalEffDmg / Math.max(1, elapsed));
