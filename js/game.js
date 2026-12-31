@@ -94,10 +94,10 @@ const btnSkipLevelUp = document.getElementById('btnSkipLevelUp');
 const tribRefineOverlay = document.getElementById('tribRefineOverlay');
 const tribRefineModal = document.getElementById('tribRefineModal');
 const tribQiCanvas = document.getElementById('tribQiCanvas');
-const tribRefineCrown = document.getElementById('tribRefineCrown');
+const tribQiFxCanvas = document.getElementById('tribQiFxCanvas');
+const tribQiAltar = document.getElementById('tribQiAltar');
 const tribQiMood = document.getElementById('tribQiMood');
 const tribRefineTitle = document.getElementById('tribRefineTitle');
-const tribRefineSub = document.getElementById('tribRefineSub');
 const tribRefineGrid = document.getElementById('tribRefineGrid');
 const btnTribClaimAll = document.getElementById('btnTribClaimAll');
 const pauseOverlay = document.getElementById('pauseOverlay');
@@ -475,7 +475,8 @@ let tribWrathTimer = 0, tribWrathRatio = 0, tribWrathBoltTimer = 2.0, tribWrathF
 let tribFlawless = true, lastTribFlawless = false, tribTracksFlawless = false, tribRefineState = null;
 let pendingPostCardRefine = null, tribRefineOpenedAt = 0;
 let swordRainTimer = 6, fireTrailTimer = 0;
-let lbViewState = { version: GAME_VERSION, boardType: 'ascend', difficulty: 'normal', returnState: 'start' };
+const LB_SEASON_VERSION = (typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : GAME_VERSION;
+let lbViewState = { version: LB_SEASON_VERSION, boardType: 'ascend', difficulty: 'normal', returnState: 'start' };
 let lastSubmittedLbPayload = null;
 
 let player = null;
@@ -3017,56 +3018,144 @@ function activateDivineRoot(rootId) {
 }
 
 // ============================================================================
-// 大境界天地灵气淬体 v2 · 极简动态星海与散灵冲神系统
+// 大境界天地灵气淬体 3.0 · 顶置实体灵气球 + 供灵连线 + 前景飞流 + 联动预览
 // ============================================================================
-let tribQiVfx = { motes: [], streams: [], sparks: [], rings: [], banners: [], time: 0 };
+let tribQiVfx = {
+  motes: [],
+  orbStars: [],
+  streams: [],
+  sparks: [],
+  rings: [],
+  banners: [],
+  time: 0,
+  orbSurge: 0,
+  orbDrain: 0
+};
+let tribQiLayout = null;
+let tribQiLayoutDirty = true;
+let tribRatePulseClearTimer = null;
+
+function markTribQiLayoutDirty() {
+  tribQiLayoutDirty = true;
+}
+
+if (tribRefineGrid) {
+  tribRefineGrid.addEventListener('scroll', markTribQiLayoutDirty, { passive: true });
+}
+window.addEventListener('resize', markTribQiLayoutDirty, { passive: true });
 
 function initTribQiStarfield() {
   const motes = [];
-  const count = 112;
+  const count = 88;
   for (let i = 0; i < count; i++) {
     motes.push({
       rank: i / count,
-      orbitR: 0.06 + Math.pow(Math.random(), 0.78) * 0.56,
+      orbitR: 0.12 + Math.pow(Math.random(), 0.78) * 0.50,
       angle: Math.random() * Math.PI * 2,
-      speed: (0.18 + Math.random() * 0.36) * (i % 5 === 0 ? -0.75 : 1),
-      size: 1.1 + Math.random() * 2.4,
+      speed: (0.14 + Math.random() * 0.28) * (i % 5 === 0 ? -0.75 : 1),
+      size: 1.0 + Math.random() * 2.0,
       twinkle: Math.random() * Math.PI * 2,
       paletteIdx: i % 4
     });
   }
-  tribQiVfx = { motes, streams: [], sparks: [], rings: [], banners: [], time: 0 };
+  const orbStars = [];
+  for (let i = 0; i < 12; i++) {
+    orbStars.push({
+      angle: (i / 12) * Math.PI * 2,
+      tilt: ((i % 3) - 1) * 0.42 + (i % 2 === 0 ? 0.12 : -0.14),
+      ecc: 0.36 + (i % 4) * 0.08,
+      orbitScale: 1.38 + (i % 3) * 0.22,
+      speedMul: (0.82 + (i % 4) * 0.14) * (i % 4 === 3 ? -0.88 : 1),
+      size: 1.8 + (i % 3) * 0.75,
+      phase: i * 0.9
+    });
+  }
+  tribQiVfx = {
+    motes,
+    orbStars,
+    streams: [],
+    sparks: [],
+    rings: [],
+    banners: [],
+    time: 0,
+    orbSurge: 0,
+    orbDrain: 0
+  };
+  tribQiLayoutDirty = true;
+}
+
+function refreshTribQiLayout() {
+  if (!tribRefineModal) return null;
+  const mr = tribRefineModal.getBoundingClientRect();
+  const mw = Math.max(300, mr.width || tribRefineModal.clientWidth || 880);
+  const mh = Math.max(260, mr.height || tribRefineModal.clientHeight || 520);
+  const ar = tribQiAltar ? tribQiAltar.getBoundingClientRect() : null;
+  const gr = tribRefineGrid ? tribRefineGrid.getBoundingClientRect() : null;
+
+  const altarH = (ar && ar.height > 20) ? ar.height : 96;
+  const orbX = (ar && ar.width > 20) ? (ar.left - mr.left) + ar.width * 0.5 : mw * 0.5;
+  const orbY = (ar && ar.height > 20) ? (ar.top - mr.top) + ar.height * 0.47 : mh * 0.21;
+  const gridTopY = (gr && gr.height > 10) ? (gr.top - mr.top) : (orbY + altarH * 0.52);
+  const gridCenterX = (gr && gr.width > 20) ? (gr.left - mr.left) + gr.width * 0.5 : mw * 0.5;
+
+  const cards = [];
+  if (tribRefineGrid) {
+    for (let i = 0; i < tribRefineGrid.children.length; i++) {
+      const cardEl = tribRefineGrid.children[i];
+      const cr = cardEl.getBoundingClientRect();
+      const emb = cardEl.querySelector('.root-emblem');
+      const er = emb ? emb.getBoundingClientRect() : null;
+      const topX = (cr.left - mr.left) + cr.width * 0.5;
+      const topY = (cr.top - mr.top) + 1.5;
+      const centerX = topX;
+      const centerY = (cr.top - mr.top) + cr.height * 0.44;
+      const emblemX = (er && er.width > 8) ? (er.left - mr.left) + er.width * 0.5 : centerX;
+      const emblemY = (er && er.height > 8) ? (er.top - mr.top) + er.height * 0.5 : centerY;
+      cards.push({ topX, topY, centerX, centerY, emblemX, emblemY, rectTop: cr.top - mr.top, rectH: cr.height });
+    }
+  }
+  const isThreeCol = cards.length >= 2 && Math.abs(cards[0].rectTop - cards[1].rectTop) < 30;
+  tribQiLayout = { mw, mh, altarH, orbX, orbY, gridTopY, gridCenterX, isThreeCol, cards };
+  tribQiLayoutDirty = false;
+  return tribQiLayout;
 }
 
 function getTribCardCenterInModal(idx) {
-  if (!tribRefineModal || !tribRefineGrid) return { x: 450, y: 270, w: 900, h: 520 };
-  const mr = tribRefineModal.getBoundingClientRect();
-  const mw = Math.max(320, mr.width || 880);
-  const mh = Math.max(280, mr.height || 520);
-  const cardEl = tribRefineGrid.children[idx];
-  if (!cardEl) return { x: mw * 0.5, y: mh * 0.56, w: mw, h: mh };
-  const cr = cardEl.getBoundingClientRect();
+  const lay = refreshTribQiLayout();
+  if (!lay) return { x: 450, y: 270, orbX: 450, orbY: 110, w: 900, h: 520 };
+  const c = lay.cards[idx];
+  if (!c) return { x: lay.mw * 0.5, y: lay.mh * 0.56, orbX: lay.orbX, orbY: lay.orbY, w: lay.mw, h: lay.mh };
   return {
-    x: (cr.left - mr.left) + cr.width * 0.5,
-    y: (cr.top - mr.top) + cr.height * 0.42,
-    w: mw,
-    h: mh
+    x: c.emblemX,
+    y: c.emblemY,
+    centerX: c.centerX,
+    centerY: c.centerY,
+    topX: c.topX,
+    topY: c.topY,
+    orbX: lay.orbX,
+    orbY: lay.orbY,
+    w: lay.mw,
+    h: lay.mh
   };
 }
 
-function spawnTribRefineStreams(fromX, fromY, toX, toY, count, colors, durMin = 0.28, durMax = 0.44) {
+function spawnTribRefineStreams(fromX, fromY, toX, toY, count, colors, durMin = 0.24, durMax = 0.44, spreadScale = 1) {
   for (let i = 0; i < count; i++) {
     const spreadA = Math.random() * Math.PI * 2;
-    const spreadR = 16 + Math.random() * 110;
+    const spreadR = (8 + Math.random() * 44) * spreadScale;
     const sx = fromX + Math.cos(spreadA) * spreadR;
-    const sy = fromY + Math.sin(spreadA) * spreadR * 0.55;
-    const midX = (sx + toX) * 0.5 + (Math.random() - 0.5) * 140;
-    const midY = (sy + toY) * 0.5 + (Math.random() - 0.5) * 95;
+    const sy = fromY + Math.sin(spreadA) * spreadR * 0.72;
+    const bend = (Math.random() - 0.5) * 150;
+    const midX = (sx + toX) * 0.5 + bend;
+    const midY = (sy + toY) * 0.5 + (Math.random() - 0.5) * 70;
     const dur = durMin + Math.random() * (durMax - durMin);
     tribQiVfx.streams.push({
-      sx, sy, cx: midX, cy: midY, tx: toX + (Math.random() - 0.5) * 26, ty: toY + (Math.random() - 0.5) * 26,
-      t: -Math.random() * 0.08, dur,
-      size: 2.0 + Math.random() * 2.4,
+      sx, sy, cx: midX, cy: midY,
+      tx: toX + (Math.random() - 0.5) * 20,
+      ty: toY + (Math.random() - 0.5) * 20,
+      t: -Math.random() * 0.10,
+      dur,
+      size: 2.2 + Math.random() * 2.5,
       color: colors[i % colors.length]
     });
   }
@@ -3091,99 +3180,505 @@ function spawnTribCardBurst(x, y, colors, count, speed, isShard = false) {
   }
 }
 
+function evalCubicBezier(t, p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y) {
+  const u = 1 - t;
+  const uu = u * u, uuu = uu * u;
+  const tt = t * t, ttt = tt * t;
+  return {
+    x: uuu * p0x + 3 * uu * t * p1x + 3 * u * tt * p2x + ttt * p3x,
+    y: uuu * p0y + 3 * uu * t * p1y + 3 * u * tt * p2y + ttt * p3y
+  };
+}
+
+function getTribOrbPalette(q) {
+  if (q >= 100) {
+    return {
+      id: 'vast',
+      core: '#ffffff',
+      inner: '#fef08a',
+      mid: '#f59e0b',
+      rim: '#c084fc',
+      aura1: 'rgba(253, 224, 71, 0.44)',
+      aura2: 'rgba(192, 132, 252, 0.30)',
+      aura3: 'rgba(56, 189, 248, 0.14)',
+      lineMain: '#fde047',
+      lineGlow: 'rgba(192, 132, 252, 0.45)',
+      starCols: ['#ffffff', '#fef08a', '#e879f9', '#7dd3fc'],
+      starCount: 12,
+      orbitSpeed: 2.15,
+      haloMul: 2.65
+    };
+  }
+  if (q >= 60) {
+    return {
+      id: 'abundant',
+      core: '#f0fdfa',
+      inner: '#99f6e4',
+      mid: '#38bdf8',
+      rim: '#0284c7',
+      aura1: 'rgba(94, 234, 212, 0.36)',
+      aura2: 'rgba(56, 189, 248, 0.22)',
+      aura3: 'rgba(14, 165, 233, 0.08)',
+      lineMain: '#5eead4',
+      lineGlow: 'rgba(56, 189, 248, 0.38)',
+      starCols: ['#ecfeff', '#5eead4', '#7dd3fc', '#bae6fd'],
+      starCount: 8,
+      orbitSpeed: 1.38,
+      haloMul: 2.20
+    };
+  }
+  if (q >= 20) {
+    return {
+      id: 'thin',
+      core: '#fffbeb',
+      inner: '#fcd34d',
+      mid: '#d97706',
+      rim: '#78350f',
+      aura1: 'rgba(251, 191, 36, 0.26)',
+      aura2: 'rgba(217, 119, 6, 0.13)',
+      aura3: 'rgba(120, 53, 15, 0.04)',
+      lineMain: '#fbbf24',
+      lineGlow: 'rgba(245, 158, 11, 0.28)',
+      starCols: ['#fef3c7', '#fbbf24', '#fdba74', '#cbd5e1'],
+      starCount: 4,
+      orbitSpeed: 0.68,
+      haloMul: 1.65
+    };
+  }
+  return {
+    id: 'depleted',
+    core: '#ffe4e6',
+    inner: '#fb7185',
+    mid: '#be123c',
+    rim: '#4c0519',
+    aura1: 'rgba(244, 63, 94, 0.24)',
+    aura2: 'rgba(159, 18, 57, 0.11)',
+    aura3: 'rgba(76, 5, 25, 0.02)',
+    lineMain: '#fb7185',
+    lineGlow: 'rgba(225, 29, 72, 0.24)',
+    starCols: ['#fda4af', '#fb7185'],
+    starCount: q >= 6 ? 2 : (q > 0 ? 1 : 0),
+    orbitSpeed: 0.34,
+    haloMul: 1.35
+  };
+}
+
+function drawTribSupplyLine(ctx, p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y, opts) {
+  const { color, glow, width, alpha, dashOffset, beadCount, reverse, time, socketR } = opts;
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  // Soft outer glow conduit
+  ctx.globalAlpha = alpha * 0.42;
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = width * 2.5;
+  ctx.beginPath();
+  ctx.moveTo(p0x, p0y);
+  ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3x, p3y);
+  ctx.stroke();
+
+  // Base subtle solid guide thread
+  ctx.globalAlpha = alpha * 0.34;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, width * 0.72);
+  ctx.beginPath();
+  ctx.moveTo(p0x, p0y);
+  ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3x, p3y);
+  ctx.stroke();
+
+  // Animated flowing dashed energy core
+  ctx.globalAlpha = alpha * 0.94;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash([7, 9]);
+  ctx.lineDashOffset = dashOffset;
+  ctx.beginPath();
+  ctx.moveTo(p0x, p0y);
+  ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3x, p3y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Travelling spirit light beads along the curve
+  for (let b = 0; b < beadCount; b++) {
+    const rawT = (time * (reverse ? 1.15 : 0.72) + b / beadCount) % 1;
+    const bt = reverse ? (1 - rawT) : rawT;
+    const pt = evalCubicBezier(bt, p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y);
+    const fade = Math.sin(bt * Math.PI);
+    ctx.globalAlpha = alpha * fade * 0.95;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, width * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, width * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Luminous socket anchor gem at target card top-center
+  if (socketR > 0) {
+    ctx.globalAlpha = alpha * 0.45;
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p3x, p3y, socketR * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p3x, p3y, socketR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(p3x, p3y, socketR * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawTribQiCanvas(dt) {
-  if (!tribQiCanvas || !tribRefineModal || !tribRefineState) return;
+  if (!tribRefineModal || !tribRefineState) return;
   const mw = Math.max(300, tribRefineModal.clientWidth || 880);
   const mh = Math.max(260, tribRefineModal.clientHeight || 520);
+  if (tribQiLayoutDirty || !tribQiLayout || Math.abs(tribQiLayout.mw - mw) > 2 || Math.abs(tribQiLayout.mh - mh) > 2) {
+    refreshTribQiLayout();
+  }
+  const lay = tribQiLayout;
+  if (!lay) return;
+
   const pxRatio = Math.min(window.devicePixelRatio || 1, 2);
   const targetW = Math.floor(mw * pxRatio), targetH = Math.floor(mh * pxRatio);
-  if (tribQiCanvas.width !== targetW || tribQiCanvas.height !== targetH) {
-    tribQiCanvas.width = targetW;
-    tribQiCanvas.height = targetH;
-  }
-  const qctx = tribQiCanvas.getContext('2d');
-  if (!qctx) return;
-  qctx.setTransform(pxRatio, 0, 0, pxRatio, 0, 0);
-  qctx.clearRect(0, 0, mw, mh);
 
   const st = tribRefineState;
   st.visualQi = (typeof st.visualQi === 'number')
-    ? (st.visualQi + (st.spiritQi - st.visualQi) * Math.min(1, dt * 5.6))
+    ? (st.visualQi + (st.spiritQi - st.visualQi) * Math.min(1, dt * 5.4))
     : st.spiritQi;
+
+  const previewTarget = (typeof st.hoverPreviewQi === 'number')
+    ? (st.visualQi + (st.hoverPreviewQi - st.visualQi) * 0.72)
+    : st.visualQi;
+  st.orbDisplayQi = (typeof st.orbDisplayQi === 'number')
+    ? (st.orbDisplayQi + (previewTarget - st.orbDisplayQi) * Math.min(1, dt * 8.5))
+    : st.visualQi;
+
   tribQiVfx.time += dt;
+  tribQiVfx.orbSurge = Math.max(0, tribQiVfx.orbSurge - dt * 1.9);
+  tribQiVfx.orbDrain = Math.max(0, tribQiVfx.orbDrain - dt * 2.8);
 
-  const vQi = Math.max(0, st.visualQi);
-  const norm = Math.min(1.28, vQi / 100); // 0 ~ 1.28 (130+ flawless)
-  const activeFrac = Math.max(0.08, Math.min(1, Math.pow(Math.min(1, vQi / 105), 0.78)));
-  const cx = mw * 0.5, cy = mh * 0.23;
+  const vQi = Math.max(0, st.orbDisplayQi);
+  const norm = Math.min(1.30, vQi / 100);
+  const pal = getTribOrbPalette(vQi);
+  const t = tribQiVfx.time;
 
-  // 1. Central Spirit Nebula Glow (shrinks and dims visibly as Spirit Qi is consumed!)
-  const nebR = Math.max(90, Math.min(mw, mh) * (0.22 + norm * 0.36));
-  const nebGrad = qctx.createRadialGradient(cx, cy, 4, cx, cy, nebR);
-  if (vQi >= 98) {
-    nebGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.20 * Math.min(1.2, norm)).toFixed(3)})`);
-    nebGrad.addColorStop(0.38, 'rgba(192, 132, 252, 0.17)');
-    nebGrad.addColorStop(0.74, 'rgba(56, 189, 248, 0.09)');
-    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
-  } else if (vQi >= 58) {
-    nebGrad.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
-    nebGrad.addColorStop(0.48, 'rgba(45, 212, 191, 0.11)');
-    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  // === Layer 1: Background ambient starfield (z-index: 0, behind cards) ===
+  if (tribQiCanvas) {
+    if (tribQiCanvas.width !== targetW || tribQiCanvas.height !== targetH) {
+      tribQiCanvas.width = targetW;
+      tribQiCanvas.height = targetH;
+    }
+    const bgCtx = tribQiCanvas.getContext('2d');
+    if (bgCtx) {
+      bgCtx.setTransform(pxRatio, 0, 0, pxRatio, 0, 0);
+      bgCtx.clearRect(0, 0, mw, mh);
+
+      const nebR = Math.max(90, Math.min(mw, mh) * (0.20 + norm * 0.34));
+      const nebGrad = bgCtx.createRadialGradient(lay.orbX, lay.orbY, 6, lay.orbX, lay.orbY, nebR);
+      nebGrad.addColorStop(0, pal.aura2);
+      nebGrad.addColorStop(0.55, pal.aura3);
+      nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+      bgCtx.fillStyle = nebGrad;
+      bgCtx.fillRect(0, 0, mw, mh);
+
+      const activeFrac = Math.max(0.08, Math.min(1, Math.pow(Math.min(1, vQi / 105), 0.78)));
+      const speedScale = 0.28 + Math.min(1.25, norm) * 0.85;
+      for (const m of tribQiVfx.motes) {
+        m.angle += m.speed * speedScale * dt;
+        const vis = m.rank <= activeFrac ? 1 : Math.max(0, 1 - (m.rank - activeFrac) * 7.5);
+        if (vis <= 0.02) continue;
+        const rx = mw * (0.46 * m.orbitR + 0.06);
+        const ry = mh * (0.40 * m.orbitR + 0.05);
+        const mx = lay.orbX + Math.cos(m.angle) * rx;
+        const my = mh * 0.44 + Math.sin(m.angle) * ry;
+        const tw = 0.55 + 0.45 * Math.sin(t * 3.1 + m.twinkle);
+        bgCtx.save();
+        bgCtx.globalAlpha = Math.min(0.75, vis * tw * (0.30 + Math.min(1, norm) * 0.42));
+        bgCtx.fillStyle = pal.starCols[m.paletteIdx % pal.starCols.length];
+        bgCtx.beginPath();
+        bgCtx.arc(mx, my, m.size * (0.72 + Math.min(1.12, norm) * 0.30), 0, Math.PI * 2);
+        bgCtx.fill();
+        bgCtx.restore();
+      }
+    }
+  }
+
+  // === Layer 2: Foreground FX Canvas (z-index: 12, Spirit Qi Orb + 3 Supply Lines + Unoccluded Streams) ===
+  if (!tribQiFxCanvas) return;
+  if (tribQiFxCanvas.width !== targetW || tribQiFxCanvas.height !== targetH) {
+    tribQiFxCanvas.width = targetW;
+    tribQiFxCanvas.height = targetH;
+  }
+  const fctx = tribQiFxCanvas.getContext('2d');
+  if (!fctx) return;
+  fctx.setTransform(pxRatio, 0, 0, pxRatio, 0, 0);
+  fctx.clearRect(0, 0, mw, mh);
+
+  // Compute Spirit Qi Orb radius (>3.5x visual contrast from Vast -> Depleted, proportional on mobile!)
+  let rDesktop;
+  if (vQi >= 100) {
+    rDesktop = 33 + Math.min(1, (vQi - 100) / 60) * 4;     // 33~37px (浩瀚)
+  } else if (vQi >= 60) {
+    rDesktop = 23 + ((vQi - 60) / 40) * 10;                // 23~33px (充盈)
   } else if (vQi >= 20) {
-    nebGrad.addColorStop(0, 'rgba(251, 191, 36, 0.11)');
-    nebGrad.addColorStop(0.55, 'rgba(148, 163, 184, 0.05)');
-    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+    rDesktop = 14 + ((vQi - 20) / 40) * 9;                 // 14~23px (稀薄)
   } else {
-    nebGrad.addColorStop(0, 'rgba(244, 63, 94, 0.07)');
-    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+    rDesktop = 8.5 + (vQi / 20) * 5.5;                     // 8.5~14px (枯竭)
   }
-  qctx.fillStyle = nebGrad;
-  qctx.fillRect(0, 0, mw, mh);
+  const altarScale = Math.max(0.64, Math.min(1.0, lay.altarH / 98));
+  const breath = Math.sin(t * (vQi >= 60 ? 2.6 : 4.6)) * (vQi < 20 ? 0.75 : 1.25) * altarScale;
+  const surgeMod = 1 + tribQiVfx.orbSurge * 0.22 - tribQiVfx.orbDrain * 0.10;
+  const hoverAct = st.hoverAction || null;
+  const orbR = Math.max(5.5, (rDesktop * altarScale + breath) * surgeMod);
+  const flicker = vQi < 20 ? (0.64 + 0.36 * Math.sin(t * 9.5 + Math.sin(t * 4.1))) : 1.0;
 
-  // Subtle spirit formation rings in upper vortex when Qi is abundant/vast
-  if (vQi >= 32) {
-    qctx.save();
-    qctx.translate(cx, cy);
-    qctx.scale(1.55, 0.56);
-    qctx.rotate(tribQiVfx.time * (0.14 + norm * 0.16));
-    qctx.strokeStyle = vQi >= 98 ? 'rgba(253, 224, 71, 0.18)' : 'rgba(56, 189, 248, 0.13)';
-    qctx.lineWidth = 1.3;
-    qctx.setLineDash([12, 10]);
-    qctx.beginPath();
-    qctx.arc(0, 0, 74 + norm * 52, 0, Math.PI * 2);
-    qctx.stroke();
-    qctx.setLineDash([]);
-    qctx.restore();
+  // 1. Dynamic Bezier Supply Lines (Orb bottom -> alive cards top-center)
+  const aliveIndices = [];
+  st.cards.forEach((c, idx) => { if (c.alive) aliveIndices.push(idx); });
+
+  if (lay.isThreeCol) {
+    for (const idx of aliveIndices) {
+      const cRect = lay.cards[idx];
+      if (!cRect) continue;
+      const isHoverRefine = hoverAct && hoverAct.idx === idx && hoverAct.type === 'refine';
+      const isHoverDissolve = hoverAct && hoverAct.idx === idx && hoverAct.type === 'dissolve';
+      const isDimmed = hoverAct && hoverAct.idx !== idx;
+
+      const startX = lay.orbX + (idx - 1) * Math.min(11 * altarScale, orbR * 0.42);
+      const startY = lay.orbY + orbR * 0.84;
+      const endX = cRect.topX;
+      const endY = Math.max(lay.gridTopY + 1, cRect.topY);
+      const dy = Math.max(20, endY - startY);
+      const cp1x = startX + (endX - startX) * 0.16;
+      const cp1y = startY + dy * 0.68;
+      const cp2x = endX;
+      const cp2y = startY + dy * 0.26;
+
+      let lineColor = pal.lineMain;
+      let lineGlow = pal.lineGlow;
+      let lineW = vQi >= 60 ? 2.0 : (vQi >= 20 ? 1.6 : 1.25);
+      let lineAlpha = isDimmed ? 0.30 : (vQi < 20 ? 0.62 * flicker : 0.86);
+      let reverse = false;
+      let dashSpeed = vQi >= 100 ? 44 : (vQi >= 60 ? 32 : (vQi >= 20 ? 20 : 11));
+      let beadCount = vQi >= 60 ? 3 : 2;
+      let socketR = 3.2;
+
+      if (isHoverRefine) {
+        lineColor = '#fef08a';
+        lineGlow = 'rgba(56, 189, 248, 0.72)';
+        lineW = 2.8;
+        lineAlpha = 1.0;
+        dashSpeed = 115;
+        beadCount = 5;
+        socketR = 4.6;
+      } else if (isHoverDissolve) {
+        lineColor = '#5eead4';
+        lineGlow = 'rgba(253, 224, 71, 0.72)';
+        lineW = 2.8;
+        lineAlpha = 1.0;
+        reverse = true;
+        dashSpeed = 118;
+        beadCount = 5;
+        socketR = 4.6;
+      }
+
+      drawTribSupplyLine(fctx, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY, {
+        color: lineColor,
+        glow: lineGlow,
+        width: lineW,
+        alpha: lineAlpha,
+        dashOffset: reverse ? (t * dashSpeed) : (-t * dashSpeed),
+        beadCount,
+        reverse,
+        time: t,
+        socketR
+      });
+    }
+  } else if (aliveIndices.length > 0) {
+    // 1-column mobile portrait: converging spirit veins from orb bottom into card list entrance
+    const count = aliveIndices.length;
+    const offsets = count === 3 ? [-1, 0, 1] : (count === 2 ? [-0.65, 0.65] : [0]);
+    const endY = lay.gridTopY + 2;
+    const startY = lay.orbY + orbR * 0.84;
+    const dy = Math.max(16, endY - startY);
+    const isRev = hoverAct && hoverAct.type === 'dissolve';
+    const isRef = hoverAct && hoverAct.type === 'refine';
+    const lineColor = isRev ? '#5eead4' : (isRef ? '#fef08a' : pal.lineMain);
+    const lineGlow = isRev ? 'rgba(253, 224, 71, 0.62)' : pal.lineGlow;
+    const dashSpeed = (isRev || isRef) ? 95 : (vQi >= 60 ? 36 : 18);
+
+    for (let k = 0; k < offsets.length; k++) {
+      const off = offsets[k];
+      const sx = lay.orbX + off * Math.max(8, orbR * 0.55);
+      const ex = lay.gridCenterX + off * 18;
+      const cp1x = sx + off * 22;
+      const cp1y = startY + dy * 0.55;
+      const cp2x = ex + off * 8;
+      const cp2y = startY + dy * 0.35;
+      drawTribSupplyLine(fctx, sx, startY, cp1x, cp1y, cp2x, cp2y, ex, endY, {
+        color: lineColor,
+        glow: lineGlow,
+        width: off === 0 ? 2.1 : 1.5,
+        alpha: vQi < 20 ? 0.65 * flicker : 0.88,
+        dashOffset: isRev ? (t * dashSpeed) : (-t * dashSpeed),
+        beadCount: 2,
+        reverse: !!isRev,
+        time: t + k * 0.27,
+        socketR: off === 0 ? 3.5 : 2.3
+      });
+    }
   }
 
-  // 2. Swirling Spirit Qi Star-Sea Motes
-  const palettes = vQi >= 98
-    ? ['#fef08a', '#7dd3fc', '#e879f9', '#5eead4']
-    : (vQi >= 58
-        ? ['#7dd3fc', '#5eead4', '#c4b5fd', '#bae6fd']
-        : (vQi >= 20
-            ? ['#fcd34d', '#94a3b8', '#7dd3fc', '#cbd5e1']
-            : ['#fb7185', '#64748b', '#94a3b8', '#fda4af']));
-  const speedScale = 0.30 + Math.min(1.25, norm) * 0.95;
-  for (const m of tribQiVfx.motes) {
-    m.angle += m.speed * speedScale * dt;
-    const vis = m.rank <= activeFrac ? 1 : Math.max(0, 1 - (m.rank - activeFrac) * 7.5);
-    if (vis <= 0.02) continue;
-    const rx = mw * (0.46 * m.orbitR + 0.06);
-    const ry = mh * (0.38 * m.orbitR + 0.05);
-    const mx = cx + Math.cos(m.angle) * rx;
-    const my = mh * 0.42 + Math.sin(m.angle) * ry;
-    const tw = 0.55 + 0.45 * Math.sin(tribQiVfx.time * 3.2 + m.twinkle);
-    qctx.save();
-    qctx.globalAlpha = Math.min(0.92, vis * tw * (0.42 + Math.min(1, norm) * 0.52));
-    qctx.fillStyle = palettes[m.paletteIdx];
-    qctx.beginPath();
-    qctx.arc(mx, my, m.size * (0.75 + Math.min(1.15, norm) * 0.35), 0, Math.PI * 2);
-    qctx.fill();
-    qctx.restore();
+  // 2. Central Spirit Qi Orb (天地灵气球)
+  const ox = lay.orbX, oy = lay.orbY;
+  fctx.save();
+  fctx.globalAlpha = flicker;
+
+  // 2a. Wide Outer Halo (extra bright on dissolve hover or recycle surge)
+  const dissolveBright = (hoverAct && hoverAct.type === 'dissolve') ? 0.28 : 0;
+  const haloR = orbR * (pal.haloMul + tribQiVfx.orbSurge * 0.65 + dissolveBright * 0.8);
+  const auraGrad = fctx.createRadialGradient(ox, oy, orbR * 0.2, ox, oy, haloR);
+  auraGrad.addColorStop(0, (hoverAct && hoverAct.type === 'dissolve') ? 'rgba(94, 234, 212, 0.55)' : pal.aura1);
+  auraGrad.addColorStop(0.45, pal.aura2);
+  auraGrad.addColorStop(0.78, pal.aura3);
+  auraGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  fctx.fillStyle = auraGrad;
+  fctx.beginPath();
+  fctx.arc(ox, oy, haloR, 0, Math.PI * 2);
+  fctx.fill();
+
+  // 2b. Rotating Celestial Rings around the orb
+  if (vQi >= 20) {
+    fctx.save();
+    fctx.translate(ox, oy);
+    fctx.rotate(-0.18);
+    fctx.scale(1.68, 0.52);
+    fctx.rotate(t * (vQi >= 100 ? 0.85 : (vQi >= 60 ? 0.52 : 0.24)));
+    fctx.strokeStyle = vQi >= 100 ? 'rgba(253, 224, 71, 0.52)' : (vQi >= 60 ? 'rgba(94, 234, 212, 0.42)' : 'rgba(251, 191, 36, 0.28)');
+    fctx.lineWidth = vQi >= 100 ? 1.8 : 1.3;
+    fctx.setLineDash([10, 7]);
+    fctx.beginPath();
+    fctx.arc(0, 0, orbR * 1.18, 0, Math.PI * 2);
+    fctx.stroke();
+    fctx.setLineDash([]);
+    fctx.restore();
+
+    if (vQi >= 60) {
+      fctx.save();
+      fctx.translate(ox, oy);
+      fctx.rotate(0.24);
+      fctx.scale(1.88, 0.44);
+      fctx.rotate(-t * (vQi >= 100 ? 0.62 : 0.36));
+      fctx.strokeStyle = vQi >= 100 ? 'rgba(192, 132, 252, 0.48)' : 'rgba(56, 189, 248, 0.34)';
+      fctx.lineWidth = 1.3;
+      fctx.setLineDash([6, 9]);
+      fctx.beginPath();
+      fctx.arc(0, 0, orbR * 1.24, 0, Math.PI * 2);
+      fctx.stroke();
+      fctx.setLineDash([]);
+      fctx.restore();
+    }
   }
 
-  // 3. Curved Spirit Absorption & Return Streams
+  // 2c. Back-half Orbiting Spirit Stars
+  const starCount = pal.starCount;
+  const starPositions = [];
+  for (let i = 0; i < starCount; i++) {
+    const os = tribQiVfx.orbStars[i];
+    const ang = os.angle + t * pal.orbitSpeed * os.speedMul;
+    const rx = orbR * os.orbitScale * 1.22;
+    const ry = orbR * os.orbitScale * os.ecc;
+    const lx = Math.cos(ang) * rx;
+    const ly = Math.sin(ang) * ry;
+    const ct = Math.cos(os.tilt), stTilt = Math.sin(os.tilt);
+    const sx = ox + lx * ct - ly * stTilt;
+    const sy = oy + lx * stTilt + ly * ct;
+    const depth = Math.sin(ang); // <0 behind orb, >=0 in front
+    starPositions.push({ sx, sy, depth, size: os.size * altarScale, col: pal.starCols[i % pal.starCols.length], phase: os.phase });
+  }
+
+  for (const sp of starPositions) {
+    if (sp.depth >= 0) continue;
+    const tw = 0.65 + 0.35 * Math.sin(t * 5 + sp.phase);
+    fctx.save();
+    fctx.globalAlpha = 0.48 * tw * flicker;
+    fctx.fillStyle = sp.col;
+    fctx.beginPath();
+    fctx.arc(sp.sx, sp.sy, sp.size * 0.82, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.restore();
+  }
+
+  // 2d. Solid 3D Luminous Orb Body
+  const bodyGrad = fctx.createRadialGradient(
+    ox - orbR * 0.28, oy - orbR * 0.28, orbR * 0.08,
+    ox, oy, orbR
+  );
+  bodyGrad.addColorStop(0, pal.core);
+  bodyGrad.addColorStop(0.32, pal.inner);
+  bodyGrad.addColorStop(0.72, pal.mid);
+  bodyGrad.addColorStop(1, pal.rim);
+  fctx.fillStyle = bodyGrad;
+  fctx.beginPath();
+  fctx.arc(ox, oy, orbR, 0, Math.PI * 2);
+  fctx.fill();
+
+  // Crisp bright rim & inner crescent sheen
+  fctx.strokeStyle = (hoverAct && hoverAct.type === 'dissolve') ? 'rgba(153, 246, 228, 0.92)' : pal.inner;
+  fctx.lineWidth = vQi >= 60 ? 1.8 : 1.1;
+  fctx.globalAlpha = (vQi >= 20 ? 0.72 : 0.45) * flicker;
+  fctx.beginPath();
+  fctx.arc(ox, oy, orbR - 0.6, 0, Math.PI * 2);
+  fctx.stroke();
+
+  if (vQi >= 20) {
+    fctx.save();
+    fctx.translate(ox, oy);
+    fctx.rotate(t * (vQi >= 100 ? 1.2 : 0.65));
+    fctx.globalAlpha = 0.36;
+    fctx.strokeStyle = '#ffffff';
+    fctx.lineWidth = Math.max(1.2, orbR * 0.08);
+    fctx.lineCap = 'round';
+    fctx.beginPath();
+    fctx.arc(0, 0, orbR * 0.64, -0.7, 0.9);
+    fctx.stroke();
+    fctx.beginPath();
+    fctx.arc(0, 0, orbR * 0.42, 2.1, 3.5);
+    fctx.stroke();
+    fctx.restore();
+  }
+
+  // 2e. Front-half Orbiting Spirit Stars
+  for (const sp of starPositions) {
+    if (sp.depth < 0) continue;
+    const tw = 0.70 + 0.30 * Math.sin(t * 5.2 + sp.phase);
+    fctx.save();
+    fctx.globalAlpha = 0.35 * tw * flicker;
+    fctx.fillStyle = sp.col;
+    fctx.beginPath();
+    fctx.arc(sp.sx, sp.sy, sp.size * 2.1, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.globalAlpha = 0.96 * tw * flicker;
+    fctx.fillStyle = sp.col;
+    fctx.beginPath();
+    fctx.arc(sp.sx, sp.sy, sp.size, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.fillStyle = '#ffffff';
+    fctx.beginPath();
+    fctx.arc(sp.sx, sp.sy, sp.size * 0.48, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.restore();
+  }
+  fctx.restore();
+
+  // 3. Unoccluded Top-Layer Flying Spirit Streams
   for (let i = tribQiVfx.streams.length - 1; i >= 0; i--) {
     const s = tribQiVfx.streams[i];
     s.t += dt / s.dur;
@@ -3192,24 +3687,33 @@ function drawTribQiCanvas(dt) {
     const u = 1 - s.t;
     const px = u * u * s.sx + 2 * u * s.t * s.cx + s.t * s.t * s.tx;
     const py = u * u * s.sy + 2 * u * s.t * s.cy + s.t * s.t * s.ty;
-    const tPrev = Math.max(0, s.t - 0.11);
+    const tPrev = Math.max(0, s.t - 0.13);
     const uPrev = 1 - tPrev;
     const tx0 = uPrev * uPrev * s.sx + 2 * uPrev * tPrev * s.cx + tPrev * tPrev * s.tx;
     const ty0 = uPrev * uPrev * s.sy + 2 * uPrev * tPrev * s.cy + tPrev * tPrev * s.ty;
-    qctx.save();
-    qctx.strokeStyle = s.color;
-    qctx.lineWidth = s.size;
-    qctx.lineCap = 'round';
-    qctx.globalAlpha = Math.sin(s.t * Math.PI) * 0.92;
-    qctx.beginPath();
-    qctx.moveTo(tx0, ty0);
-    qctx.lineTo(px, py);
-    qctx.stroke();
-    qctx.fillStyle = '#ffffff';
-    qctx.beginPath();
-    qctx.arc(px, py, s.size * 0.65, 0, Math.PI * 2);
-    qctx.fill();
-    qctx.restore();
+    const segAlpha = Math.sin(s.t * Math.PI);
+    fctx.save();
+    fctx.lineCap = 'round';
+    fctx.strokeStyle = s.color;
+    fctx.lineWidth = s.size * 2.2;
+    fctx.globalAlpha = segAlpha * 0.32;
+    fctx.beginPath();
+    fctx.moveTo(tx0, ty0);
+    fctx.lineTo(px, py);
+    fctx.stroke();
+
+    fctx.lineWidth = s.size;
+    fctx.globalAlpha = segAlpha * 0.96;
+    fctx.beginPath();
+    fctx.moveTo(tx0, ty0);
+    fctx.lineTo(px, py);
+    fctx.stroke();
+
+    fctx.fillStyle = '#ffffff';
+    fctx.beginPath();
+    fctx.arc(px, py, s.size * 0.72, 0, Math.PI * 2);
+    fctx.fill();
+    fctx.restore();
   }
 
   // 4. Upgrade / Leap / Dissolve Shock-Rings
@@ -3219,14 +3723,14 @@ function drawTribQiCanvas(dt) {
     if (rg.life <= 0) { tribQiVfx.rings.splice(i, 1); continue; }
     const p = 1 - rg.life / rg.maxLife;
     const curR = rg.r + (rg.maxR - rg.r) * (1 - Math.pow(1 - p, 2.2));
-    qctx.save();
-    qctx.globalAlpha = (1 - p) * 0.90;
-    qctx.strokeStyle = rg.color;
-    qctx.lineWidth = rg.width * (1 - p * 0.45);
-    qctx.beginPath();
-    qctx.arc(rg.x, rg.y, curR, 0, Math.PI * 2);
-    qctx.stroke();
-    qctx.restore();
+    fctx.save();
+    fctx.globalAlpha = (1 - p) * 0.92;
+    fctx.strokeStyle = rg.color;
+    fctx.lineWidth = rg.width * (1 - p * 0.45);
+    fctx.beginPath();
+    fctx.arc(rg.x, rg.y, curR, 0, Math.PI * 2);
+    fctx.stroke();
+    fctx.restore();
   }
 
   // 5. Radial Sparks & Shattered Crystal Shards
@@ -3239,44 +3743,116 @@ function drawTribQiCanvas(dt) {
     sp.vx *= 0.93;
     sp.vy = sp.vy * 0.93 + (sp.shard ? 180 * dt : -18 * dt);
     sp.rot += sp.vrot * dt;
-    qctx.save();
-    qctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
-    qctx.translate(sp.x, sp.y);
-    qctx.rotate(sp.rot);
-    qctx.fillStyle = sp.color;
+    fctx.save();
+    fctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+    fctx.translate(sp.x, sp.y);
+    fctx.rotate(sp.rot);
+    fctx.fillStyle = sp.color;
     if (sp.shard) {
-      qctx.beginPath();
-      qctx.moveTo(0, -sp.r * 1.4);
-      qctx.lineTo(sp.r, sp.r * 0.8);
-      qctx.lineTo(-sp.r * 0.9, sp.r * 1.1);
-      qctx.closePath();
-      qctx.fill();
+      fctx.beginPath();
+      fctx.moveTo(0, -sp.r * 1.4);
+      fctx.lineTo(sp.r, sp.r * 0.8);
+      fctx.lineTo(-sp.r * 0.9, sp.r * 1.1);
+      fctx.closePath();
+      fctx.fill();
     } else {
-      qctx.beginPath();
-      qctx.arc(0, 0, sp.r, 0, Math.PI * 2);
-      qctx.fill();
+      fctx.beginPath();
+      fctx.arc(0, 0, sp.r, 0, Math.PI * 2);
+      fctx.fill();
     }
-    qctx.restore();
+    fctx.restore();
   }
 
-  // 6. Floating Enlightenment / Tier / Return Callouts
+  // 6. Floating Callouts (minimal, paren-free)
   for (let i = tribQiVfx.banners.length - 1; i >= 0; i--) {
     const bn = tribQiVfx.banners[i];
     bn.life -= dt;
     if (bn.life <= 0) { tribQiVfx.banners.splice(i, 1); continue; }
     bn.y += bn.vy * dt;
-    qctx.save();
-    qctx.globalAlpha = Math.min(1, (bn.life / bn.maxLife) * 1.35);
-    qctx.font = '900 13.5px sans-serif';
-    qctx.textAlign = 'center';
-    qctx.textBaseline = 'middle';
-    qctx.lineWidth = 3.5;
-    qctx.strokeStyle = 'rgba(9, 12, 24, 0.95)';
-    qctx.strokeText(bn.text, bn.x, bn.y);
-    qctx.fillStyle = bn.color;
-    qctx.fillText(bn.text, bn.x, bn.y);
-    qctx.restore();
+    fctx.save();
+    fctx.globalAlpha = Math.min(1, (bn.life / bn.maxLife) * 1.35);
+    fctx.font = '900 13.5px sans-serif';
+    fctx.textAlign = 'center';
+    fctx.textBaseline = 'middle';
+    fctx.lineWidth = 3.5;
+    fctx.strokeStyle = 'rgba(9, 12, 24, 0.95)';
+    fctx.strokeText(bn.text, bn.x, bn.y);
+    fctx.fillStyle = bn.color;
+    fctx.fillText(bn.text, bn.x, bn.y);
+    fctx.restore();
   }
+}
+
+function setTribHoverPreview(idx, actType) {
+  if (state !== 'trib_refine' || !tribRefineState || !player || !tribRefineGrid) return;
+  const st = tribRefineState;
+  const cardsEls = tribRefineGrid.children;
+
+  // Clear previous card hover highlight
+  for (let i = 0; i < cardsEls.length; i++) {
+    cardsEls[i].classList.remove('hover-refine', 'hover-dissolve');
+  }
+
+  if (idx === null || !actType) {
+    st.hoverAction = null;
+    st.hoverPreviewQi = null;
+    // Restore active pulse or clear delta spans
+    const now = performance.now();
+    st.cards.forEach((c, j) => {
+      const cardEl = cardsEls[j];
+      if (!cardEl) return;
+      const deltaEl = cardEl.querySelector('.refine-rate-delta');
+      if (!deltaEl) return;
+      if (c.ratePulse && now < c.ratePulse.until && c.ratePulse.delta !== 0) {
+        deltaEl.textContent = c.ratePulse.delta > 0 ? `↑${c.ratePulse.delta}%` : `↓${Math.abs(c.ratePulse.delta)}%`;
+        deltaEl.className = `refine-rate-delta ${c.ratePulse.delta > 0 ? 'pulse-up' : 'pulse-down'}`;
+      } else {
+        deltaEl.textContent = '';
+        deltaEl.className = 'refine-rate-delta';
+      }
+    });
+    return;
+  }
+
+  const src = st.cards[idx];
+  if (!src || !src.alive || src.tierIdx >= 4) return;
+  const curTier = TRIB_REFINE_TIERS[src.tierIdx];
+  const previewQi = actType === 'dissolve'
+    ? Math.min(TRIB_QI_MAX, st.spiritQi + (curTier.refundQi || 12))
+    : Math.max(0, st.spiritQi - (curTier.costNext || 0));
+
+  st.hoverAction = { idx, type: actType };
+  st.hoverPreviewQi = previewQi;
+
+  if (cardsEls[idx]) {
+    cardsEls[idx].classList.add(actType === 'dissolve' ? 'hover-dissolve' : 'hover-refine');
+  }
+
+  const luck = player.luck || 0;
+  st.cards.forEach((c, j) => {
+    const cardEl = cardsEls[j];
+    if (!cardEl) return;
+    const deltaEl = cardEl.querySelector('.refine-rate-delta');
+    if (!deltaEl) return;
+    if (j === idx || !c.alive || c.tierIdx >= 4) {
+      deltaEl.textContent = '';
+      deltaEl.className = 'refine-rate-delta';
+      return;
+    }
+    const curPct = getTribRefineChancePct(c.tierIdx, st.spiritQi, luck, st.tribNum);
+    const nextPct = getTribRefineChancePct(c.tierIdx, previewQi, luck, st.tribNum);
+    const diff = nextPct - curPct;
+    if (diff > 0) {
+      deltaEl.textContent = `↑${diff}%`;
+      deltaEl.className = 'refine-rate-delta delta-up';
+    } else if (diff < 0) {
+      deltaEl.textContent = `↓${Math.abs(diff)}%`;
+      deltaEl.className = 'refine-rate-delta delta-down';
+    } else {
+      deltaEl.textContent = '';
+      deltaEl.className = 'refine-rate-delta';
+    }
+  });
 }
 
 function openTribRefine(flawless = false, tribNumOverride = null) {
@@ -3311,7 +3887,8 @@ function openTribRefine(flawless = false, tribNumOverride = null) {
     shattered: false,
     dissolved: false,
     leaped: false,
-    animState: ''
+    animState: '',
+    ratePulse: null
   }));
 
   const initQi = flawless ? TRIB_QI_FLAWLESS : TRIB_QI_BASE;
@@ -3321,6 +3898,9 @@ function openTribRefine(flawless = false, tribNumOverride = null) {
     tribNum: tNum,
     spiritQi: initQi,
     visualQi: initQi,
+    orbDisplayQi: initQi,
+    hoverAction: null,
+    hoverPreviewQi: null,
     justDissolved: false,
     realmName: getDetailedRealmName(),
     cards: picked
@@ -3328,6 +3908,11 @@ function openTribRefine(flawless = false, tribNumOverride = null) {
   initTribQiStarfield();
   renderTribRefineUI();
   tribRefineOverlay.classList.remove('hidden');
+  markTribQiLayoutDirty();
+  requestAnimationFrame(() => {
+    refreshTribQiLayout();
+    drawTribQiCanvas(0.016);
+  });
 }
 
 function renderTribRefineUI() {
@@ -3336,25 +3921,21 @@ function renderTribRefineUI() {
   const qi = st.spiritQi;
   const aliveCards = st.cards.filter((c) => c.alive);
   const aliveCount = aliveCards.length;
+  const now = performance.now();
 
-  if (tribRefineCrown) {
-    tribRefineCrown.classList.toggle('flawless', !!st.flawless);
-    const daoBonusTag = st.tribNum >= 2 ? ' · 高境道基加持' : '';
-    tribRefineCrown.textContent = st.flawless
-      ? `✨ 无伤圆满破劫 · 天降浩瀚灵气${daoBonusTag} ✨`
-      : `⚡ 大境突破（第2/2步）· 引天地灵气淬骨${daoBonusTag} ⚡`;
-  }
   if (tribRefineTitle) {
-    tribRefineTitle.textContent = `🌟 晋升【${st.realmName}】· 天地灵气淬体`;
+    tribRefineTitle.textContent = `🌟 晋升【${st.realmName}】· 灵气淬体`;
   }
   if (tribQiMood) {
-    const mood = getTribQiMood(qi);
-    tribQiMood.className = `trib-qi-mood ${mood.cls}${st.justDissolved ? ' pulse-surge' : ''}`;
+    const mood = getTribQiMood(qi, !!st.flawless);
+    const flwCls = (st.flawless && qi >= 100) ? ' flawless' : '';
+    tribQiMood.className = `trib-qi-mood ${mood.cls}${flwCls}${st.justDissolved ? ' pulse-surge' : ''}`;
     tribQiMood.textContent = mood.label;
   }
 
   tribRefineGrid.innerHTML = '';
   const pipNames = ['凡', '精', '极', '圣', '神'];
+  let hasActivePulse = false;
 
   st.cards.forEach((c, idx) => {
     const cardEl = document.createElement('div');
@@ -3365,12 +3946,8 @@ function renderTribRefineUI() {
       c.animState = '';
       cardEl.className = `trib-refine-card ${c.shattered ? 'is-shattered' : 'is-dissolved'}${animCls}`;
       cardEl.innerHTML = c.shattered
-        ? `<div class="refine-dead-ico">💥</div>
-           <div class="refine-dead-title">${rt.name} · 淬体崩碎</div>
-           <div class="refine-dead-sub">冲击【${TRIB_REFINE_TIERS[Math.min(4, c.tierIdx + 1)].name}】失败，灵胚已化为飞灰</div>`
-        : `<div class="refine-dead-ico">🌌</div>
-           <div class="refine-dead-title">${rt.name}（${curTier.name}）· 散灵归天</div>
-           <div class="refine-dead-sub">灵骨本源已倒灌天地星海，助场上灵骨冲击高阶</div>`;
+        ? `<div class="refine-dead-ico">💥</div><div class="refine-dead-title">淬体崩碎</div>`
+        : `<div class="refine-dead-ico">♻️</div><div class="refine-dead-title">已回收灵气</div>`;
       tribRefineGrid.appendChild(cardEl);
       return;
     }
@@ -3397,39 +3974,43 @@ function renderTribRefineUI() {
     const isDivineNow = c.tierIdx === 4;
     const dpCls = isDivineNow ? 'unlocked' : (alreadyHasDiv ? 'owned' : '');
     const dpHead = isDivineNow
-      ? (alreadyHasDiv ? '🌟 五阶神品（3.20x 属性）' : '🌟 神品机制已觉醒！')
-      : (alreadyHasDiv ? '🔒 5阶神品机制（本局已觉醒，再升享3.2x属性）' : '🔥 冲上 5阶·神品 额外觉醒');
+      ? '🌟 神品已觉醒'
+      : (alreadyHasDiv ? '🔒 神品已激活' : '🔥 5阶·神品觉醒');
 
     let refineBtnHtml = '';
     if (isDivineNow) {
-      refineBtnHtml = `<button type="button" class="btn-refine-up maxed-divine" disabled>✨ 已臻五阶神品极境</button>`;
+      refineBtnHtml = `<button type="button" class="btn-refine-up maxed-divine" disabled>✨ 五阶神品极境</button>`;
     } else {
       const chancePct = getTribRefineChancePct(c.tierIdx, qi, player.luck || 0, st.tribNum);
       const rateCls = chancePct >= 62 ? '' : (chancePct >= 35 ? 'mid' : 'low');
-      const boostCls = st.justDissolved ? ' rate-boosted' : '';
       const toDivCls = c.tierIdx === 3 ? ' to-divine' : '';
-      refineBtnHtml = `<button type="button" class="btn-refine-up${toDivCls}" data-act="refine">
+      let deltaHtml = '';
+      let boostCls = '';
+      if (c.ratePulse && now < c.ratePulse.until && c.ratePulse.delta !== 0) {
+        hasActivePulse = true;
+        const d = c.ratePulse.delta;
+        deltaHtml = d > 0 ? `↑${d}%` : `↓${Math.abs(d)}%`;
+        boostCls = d > 0 ? ' rate-boosted' : '';
+      }
+      const deltaCls = deltaHtml ? (c.ratePulse.delta > 0 ? ' pulse-up' : ' pulse-down') : '';
+      refineBtnHtml = `<button type="button" class="btn-refine-up${toDivCls}" data-act="refine" data-idx="${idx}">
         <span>⚡ 引灵淬体 ➔ ${nextTier.name}</span>
-        <span class="refine-rate-pill ${rateCls}${boostCls}">成率 ${chancePct}%</span>
+        <span class="refine-rate-pill ${rateCls}${boostCls}"><span class="refine-rate-num">${chancePct}%</span><span class="refine-rate-delta${deltaCls}">${deltaHtml}</span></span>
       </button>`;
     }
 
     let dissolveBtnHtml = '';
-    if (isDivineNow) {
-      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve" disabled>🔒 神品灵骨 · 不可散灵</button>`;
-    } else if (aliveCount < 2) {
-      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve" disabled>🔒 场上孤本 · 留存出关</button>`;
+    if (isDivineNow || aliveCount < 2) {
+      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve" disabled><span>♻️ 回收灵气</span></button>`;
     } else {
       const richCls = c.tierIdx >= 2 ? ' rich' : '';
-      const disText = c.tierIdx === 3
-        ? '♻️ 散圣归元 · 助冲神品'
-        : (c.tierIdx === 2 ? '♻️ 散极归元 · 反哺灵海' : '♻️ 归还灵气 · 滋养天地');
-      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve${richCls}" data-act="dissolve">${disText}</button>`;
+      const stars = '✦'.repeat(Math.min(4, Math.max(1, c.tierIdx + 1)));
+      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve${richCls}" data-act="dissolve" data-idx="${idx}"><span>♻️ 回收灵气</span><span class="dissolve-stars">${stars}</span></button>`;
     }
 
     cardEl.className = `trib-refine-card ${curTier.css}${animCls}`;
     cardEl.innerHTML = `
-      ${showLeapTag ? '<span class="refine-leap-tag">⚡顿悟跳阶</span>' : ''}
+      ${showLeapTag ? '<span class="refine-leap-tag">⚡跳阶</span>' : ''}
       <div class="refine-step-pips">${pipsHtml}</div>
       <div class="root-emblem">${rt.svg}</div>
       <div class="root-card-title">${rt.name}</div>
@@ -3446,23 +4027,68 @@ function renderTribRefineUI() {
     `;
 
     const btnUp = cardEl.querySelector('[data-act="refine"]');
-    if (btnUp) btnUp.addEventListener('click', () => refineTribCard(idx));
+    if (btnUp) {
+      btnUp.addEventListener('click', () => refineTribCard(idx));
+      btnUp.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        setTribHoverPreview(idx, 'refine');
+      });
+      btnUp.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        setTribHoverPreview(null, null);
+      });
+    }
     const btnDis = cardEl.querySelector('[data-act="dissolve"]');
-    if (btnDis) btnDis.addEventListener('click', () => dissolveTribCard(idx));
+    if (btnDis) {
+      btnDis.addEventListener('click', () => dissolveTribCard(idx));
+      btnDis.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        setTribHoverPreview(idx, 'dissolve');
+      });
+      btnDis.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        setTribHoverPreview(null, null);
+      });
+    }
 
     tribRefineGrid.appendChild(cardEl);
   });
 
   if (btnTribClaimAll) {
     if (aliveCount > 0) {
-      const summary = aliveCards.map((c) => TRIB_REFINE_TIERS[c.tierIdx].name).join(' · ');
       btnTribClaimAll.classList.remove('ash-mode');
-      btnTribClaimAll.textContent = `✨ 全部吸收 · 破境出关（收走 ${aliveCount} 枚：${summary}）`;
+      btnTribClaimAll.textContent = '✨ 全部吸收 · 出关';
     } else {
       btnTribClaimAll.classList.add('ash-mode');
-      btnTribClaimAll.textContent = '⚱️ 吞纳灵灰 · 调息出关（回复 15% 气血）';
+      btnTribClaimAll.textContent = '⚱️ 调息出关';
     }
   }
+
+  if (tribRatePulseClearTimer) {
+    clearTimeout(tribRatePulseClearTimer);
+    tribRatePulseClearTimer = null;
+  }
+  if (hasActivePulse) {
+    tribRatePulseClearTimer = setTimeout(() => {
+      tribRatePulseClearTimer = null;
+      if (state !== 'trib_refine' || !tribRefineState || !tribRefineGrid) return;
+      if (tribRefineState.hoverAction) return;
+      const tNow = performance.now();
+      tribRefineState.cards.forEach((c, j) => {
+        if (c.ratePulse && tNow >= c.ratePulse.until) {
+          c.ratePulse = null;
+          const cardEl = tribRefineGrid.children[j];
+          const deltaEl = cardEl && cardEl.querySelector('.refine-rate-delta');
+          if (deltaEl) {
+            deltaEl.textContent = '';
+            deltaEl.className = 'refine-rate-delta';
+          }
+        }
+      });
+    }, 1280);
+  }
+
+  markTribQiLayoutDirty();
 }
 
 function refineTribCard(idx) {
@@ -3474,15 +4100,22 @@ function refineTribCard(idx) {
   const pt = getTribCardCenterInModal(idx);
   const curTier = TRIB_REFINE_TIERS[c.tierIdx];
   const qBefore = st.spiritQi;
-  const chancePct = getTribRefineChancePct(c.tierIdx, qBefore, player.luck || 0, st.tribNum);
+  const luck = player.luck || 0;
+  const oldPcts = st.cards.map((card) =>
+    (card.alive && card.tierIdx < 4) ? getTribRefineChancePct(card.tierIdx, qBefore, luck, st.tribNum) : null
+  );
+  const chancePct = getTribRefineChancePct(c.tierIdx, qBefore, luck, st.tribNum);
   st.spiritQi = Math.max(0, qBefore - curTier.costNext);
   st.justDissolved = false;
+  st.hoverAction = null;
+  st.hoverPreviewQi = null;
+  tribQiVfx.orbDrain = 1.0;
 
-  spawnTribRefineStreams(pt.w * 0.5, pt.h * 0.20, pt.x, pt.y, 24, ['#7dd3fc', '#fde047', '#e879f9', '#5eead4'], 0.20, 0.34);
+  spawnTribRefineStreams(pt.orbX, pt.orbY, pt.x, pt.y, 26, ['#7dd3fc', '#fde047', '#e879f9', '#5eead4'], 0.20, 0.36, 0.85);
 
   const ok = Math.random() * 100 < chancePct;
   if (ok) {
-    const leapProb = 0.06 + Math.min(0.04, Math.max(0, player.luck || 0) * 0.003);
+    const leapProb = 0.06 + Math.min(0.04, Math.max(0, luck) * 0.003);
     const canLeap = qBefore >= 95 && (c.tierIdx === 0 || c.tierIdx === 1);
     const leaped = canLeap && Math.random() < leapProb;
     c.tierIdx = Math.min(4, c.tierIdx + (leaped ? 2 : 1));
@@ -3496,7 +4129,7 @@ function refineTribCard(idx) {
         { x: pt.x, y: pt.y, r: 10, maxR: 120, color: '#e879f9', width: 2.8, life: 0.44, maxLife: 0.44 }
       );
       spawnTribCardBurst(pt.x, pt.y, ['#fde047', '#e879f9', '#7dd3fc', '#ffffff'], 36, 215, false);
-      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 36, vy: -34, text: `⚡ 福缘顿悟 · 直跃${TRIB_REFINE_TIERS[c.tierIdx].name}！`, color: '#fef08a', life: 1.05, maxLife: 1.05 });
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 34, vy: -32, text: `⚡ 跳阶 · ${TRIB_REFINE_TIERS[c.tierIdx].name}`, color: '#fef08a', life: 1.0, maxLife: 1.0 });
       SFX.evolve();
     } else if (c.tierIdx === 4) {
       tribQiVfx.rings.push(
@@ -3504,12 +4137,12 @@ function refineTribCard(idx) {
         { x: pt.x, y: pt.y, r: 12, maxR: 140, color: '#fde047', width: 3.2, life: 0.48, maxLife: 0.48 }
       );
       spawnTribCardBurst(pt.x, pt.y, ['#fb7185', '#fde047', '#ffffff', '#f43f5e'], 46, 245, false);
-      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 36, vy: -32, text: '🌟 逆天成神 · 五阶神品！', color: '#fef08a', life: 1.15, maxLife: 1.15 });
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 34, vy: -30, text: '🌟 神品觉醒', color: '#fef08a', life: 1.1, maxLife: 1.1 });
       SFX.evolve();
     } else {
       tribQiVfx.rings.push({ x: pt.x, y: pt.y, r: 14, maxR: 122, color: tCol, width: 3.0, life: 0.40, maxLife: 0.40 });
       spawnTribCardBurst(pt.x, pt.y, [tCol, '#ffffff', '#fef08a'], 22, 165, false);
-      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 30, vy: -28, text: `✦ 晋升${TRIB_REFINE_TIERS[c.tierIdx].name}`, color: tCol, life: 0.78, maxLife: 0.78 });
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 28, vy: -26, text: `✦ ${TRIB_REFINE_TIERS[c.tierIdx].name}`, color: tCol, life: 0.78, maxLife: 0.78 });
       if (c.tierIdx >= 3) SFX.evolve();
       else SFX.levelup();
     }
@@ -3519,9 +4152,22 @@ function refineTribCard(idx) {
     c.animState = 'destroyed';
     tribQiVfx.rings.push({ x: pt.x, y: pt.y, r: 12, maxR: 118, color: '#fb7185', width: 3.2, life: 0.36, maxLife: 0.36 });
     spawnTribCardBurst(pt.x, pt.y, ['#fb7185', '#f43f5e', '#94a3b8', '#475569'], 28, 195, true);
-    tribQiVfx.banners.push({ x: pt.x, y: pt.y - 26, vy: -22, text: '💥 灵胚崩碎', color: '#fda4af', life: 0.80, maxLife: 0.80 });
+    tribQiVfx.banners.push({ x: pt.x, y: pt.y - 26, vy: -22, text: '💥 淬体崩碎', color: '#fda4af', life: 0.80, maxLife: 0.80 });
     SFX.shieldBreak();
   }
+
+  // Record rate delta pulse on other alive cards
+  const pulseUntil = performance.now() + 1250;
+  st.cards.forEach((card, j) => {
+    if (j === idx || !card.alive || card.tierIdx >= 4 || oldPcts[j] === null) {
+      card.ratePulse = null;
+      return;
+    }
+    const newPct = getTribRefineChancePct(card.tierIdx, st.spiritQi, luck, st.tribNum);
+    const diff = newPct - oldPcts[j];
+    card.ratePulse = diff !== 0 ? { delta: diff, until: pulseUntil } : null;
+  });
+
   renderTribRefineUI();
 }
 
@@ -3535,23 +4181,50 @@ function dissolveTribCard(idx) {
   const pt = getTribCardCenterInModal(idx);
   const curTier = TRIB_REFINE_TIERS[c.tierIdx];
   const refund = curTier.refundQi || 12;
+  const qBefore = st.spiritQi;
+  const luck = player.luck || 0;
+  const oldPcts = st.cards.map((card) =>
+    (card.alive && card.tierIdx < 4) ? getTribRefineChancePct(card.tierIdx, qBefore, luck, st.tribNum) : null
+  );
+
   c.alive = false;
   c.dissolved = true;
   st.spiritQi = Math.min(TRIB_QI_MAX, st.spiritQi + refund);
   st.justDissolved = true;
+  st.hoverAction = null;
+  st.hoverPreviewQi = null;
+  tribQiVfx.orbSurge = 1.0;
 
-  const streamCnt = Math.min(64, Math.round(16 + refund * 1.05));
+  const streamCntByTier = [18, 28, 42, 56];
+  const streamCnt = streamCntByTier[Math.min(3, Math.max(0, c.tierIdx))] || 20;
   const streamCols = c.tierIdx >= 2
-    ? ['#fde047', '#5eead4', '#e879f9', '#7dd3fc']
-    : ['#5eead4', '#7dd3fc', '#bae6fd'];
-  spawnTribRefineStreams(pt.x, pt.y, pt.w * 0.5, pt.h * 0.18, streamCnt, streamCols, 0.32, 0.54);
-  tribQiVfx.rings.push({ x: pt.w * 0.5, y: pt.h * 0.20, r: 16, maxR: 150, color: c.tierIdx >= 2 ? '#fde047' : '#5eead4', width: 3.0, life: 0.48, maxLife: 0.48 });
+    ? ['#fde047', '#5eead4', '#99f6e4', '#7dd3fc']
+    : ['#5eead4', '#7dd3fc', '#fde047'];
+  spawnTribRefineStreams(pt.x, pt.y, pt.orbX, pt.orbY, streamCnt, streamCols, 0.28, 0.50, 0.9);
+  tribQiVfx.rings.push(
+    { x: pt.orbX, y: pt.orbY, r: 16, maxR: 138, color: c.tierIdx >= 2 ? '#fde047' : '#5eead4', width: 3.4, life: 0.50, maxLife: 0.50 },
+    { x: pt.orbX, y: pt.orbY, r: 10, maxR: 96, color: '#99f6e4', width: 2.2, life: 0.42, maxLife: 0.42 }
+  );
+  spawnTribCardBurst(pt.orbX, pt.orbY, ['#5eead4', '#fde047', '#ffffff'], 16 + c.tierIdx * 6, 145, false);
   tribQiVfx.banners.push({
-    x: pt.x, y: pt.y - 28, vy: -28,
-    text: c.tierIdx >= 2 ? `🌌 散${curTier.name}归元 · 天地灵气暴涨！` : '🌌 灵气归天 · 滋养场上灵骨',
+    x: pt.x, y: pt.y - 24, vy: -28,
+    text: '♻️ 灵气回流',
     color: c.tierIdx >= 2 ? '#fef08a' : '#5eead4',
-    life: 0.95, maxLife: 0.95
+    life: 0.85, maxLife: 0.85
   });
+
+  // Record rate delta pulse on other alive cards
+  const pulseUntil = performance.now() + 1250;
+  st.cards.forEach((card, j) => {
+    if (j === idx || !card.alive || card.tierIdx >= 4 || oldPcts[j] === null) {
+      card.ratePulse = null;
+      return;
+    }
+    const newPct = getTribRefineChancePct(card.tierIdx, st.spiritQi, luck, st.tribNum);
+    const diff = newPct - oldPcts[j];
+    card.ratePulse = diff !== 0 ? { delta: diff, until: pulseUntil } : null;
+  });
+
   if (c.tierIdx >= 2) SFX.evolve();
   else SFX.gem(5);
   renderTribRefineUI();
@@ -7691,7 +8364,7 @@ function buildLeaderboardPayload(boardType = 'ascend', victory = false) {
     }
   }
   return {
-    version: GAME_VERSION,
+    version: LB_SEASON_VERSION,
     boardType,
     difficulty: getDiff().id,
     sect: p ? p.sect : selectedSect,
@@ -7712,7 +8385,7 @@ function buildLeaderboardPayload(boardType = 'ascend', victory = false) {
 async function submitAndShowOverRank(boardType, isVictory) {
   if (!overLbRankPill) return;
   const boardName = boardType === 'endless' ? '无尽仙尊榜' : '飞升竞速榜';
-  overLbRankPill.textContent = `🌐 ${GAME_VERSION} ${boardName}同步中…`;
+  overLbRankPill.textContent = `🌐 ${LB_SEASON_VERSION} ${boardName}同步中…`;
   let payload = lastSubmittedLbPayload;
   if (!(player && player.ascendLbSubmitted && boardType === 'ascend')) {
     payload = buildLeaderboardPayload(boardType, isVictory);
@@ -7720,13 +8393,13 @@ async function submitAndShowOverRank(boardType, isVictory) {
     await GameStorage.submitLeaderboardRun(payload);
   }
   const diffId = getDiff().id;
-  const res = await GameStorage.fetchLeaderboard({ version: GAME_VERSION, boardType, difficulty: diffId });
+  const res = await GameStorage.fetchLeaderboard({ version: LB_SEASON_VERSION, boardType, difficulty: diffId });
   const myIdx = res.rows.findIndex((r) => r.isMe);
   const srcTag = res.source === 'cloud' ? '🌐 全服' : '💻 本机';
   if (myIdx >= 0) {
-    overLbRankPill.textContent = `${srcTag} ${GAME_VERSION} ${boardName}：第 ${myIdx + 1} 名！`;
+    overLbRankPill.textContent = `${srcTag} ${LB_SEASON_VERSION} ${boardName}：第 ${myIdx + 1} 名！`;
   } else {
-    overLbRankPill.textContent = `${srcTag} ${GAME_VERSION} ${boardName}：点击下方查看天骄榜`;
+    overLbRankPill.textContent = `${srcTag} ${LB_SEASON_VERSION} ${boardName}：点击下方查看天骄榜`;
   }
 }
 
@@ -7742,7 +8415,7 @@ async function openLeaderboardModal(prefBoard = null) {
     pointerDrag.active = false;
   }
   lbViewState.returnState = state;
-  lbViewState.version = GAME_VERSION;
+  lbViewState.version = LB_SEASON_VERSION;
   lbViewState.difficulty = getDiff().id;
   if (prefBoard) lbViewState.boardType = prefBoard;
   else if (player && player.endlessMode) lbViewState.boardType = 'endless';
@@ -7753,11 +8426,11 @@ async function openLeaderboardModal(prefBoard = null) {
   leaderboardOverlay.classList.remove('hidden');
 
   if (lbVersionSelect) {
-    lbVersionSelect.innerHTML = `<option value="${GAME_VERSION}">${GAME_VERSION} (当前版本)</option>`;
-    GameStorage.fetchLeaderboardVersions(GAME_VERSION).then((vers) => {
+    lbVersionSelect.innerHTML = `<option value="${LB_SEASON_VERSION}">${LB_SEASON_VERSION} (当前版本)</option>`;
+    GameStorage.fetchLeaderboardVersions(LB_SEASON_VERSION).then((vers) => {
       if (!lbVersionSelect) return;
       lbVersionSelect.innerHTML = vers.map((v) =>
-        `<option value="${escapeHtml(v)}"${v === lbViewState.version ? ' selected' : ''}>${escapeHtml(v)}${v === GAME_VERSION ? ' (当前版本)' : ' (历史归档)'}</option>`
+        `<option value="${escapeHtml(v)}"${v === lbViewState.version ? ' selected' : ''}>${escapeHtml(v)}${v === LB_SEASON_VERSION ? ' (当前版本)' : ' (历史归档)'}</option>`
       ).join('');
     });
   }
@@ -7865,7 +8538,7 @@ if (btnCloseLeaderboard) btnCloseLeaderboard.addEventListener('click', closeLead
 if (btnLbRefresh) btnLbRefresh.addEventListener('click', () => refreshLeaderboardUI());
 if (lbVersionSelect) {
   lbVersionSelect.addEventListener('change', () => {
-    lbViewState.version = lbVersionSelect.value || GAME_VERSION;
+    lbViewState.version = lbVersionSelect.value || LB_SEASON_VERSION;
     refreshLeaderboardUI();
   });
 }
@@ -7933,6 +8606,7 @@ function updateDynamicQuality(frameMs, dt) {
 window.__NAILONG_DEBUG__ = {
   getMetrics: () => ({
     version: typeof GAME_VERSION === 'string' ? GAME_VERSION : '',
+    leaderboardVersion: LB_SEASON_VERSION,
     state, scene, viewW, viewH, dpr, worldZoom, worldViewW, worldViewH,
     perfQualityTier, emaFrameMs: +emaFrameMs.toFixed(2),
     enemiesCount: enemies.length, obstaclesCount: obstacles.length,
@@ -7944,6 +8618,47 @@ window.__NAILONG_DEBUG__ = {
   // Local test-only triggers (never submit to cloud leaderboard)
   openLevelUpPreview: (mode = 'root') => { if (player) openLevelUp(mode); },
   openTribRefinePreview: (flawless = true) => { if (player) openTribRefine(flawless, 1); },
+  getTribRefineSnapshot: () => tribRefineState ? {
+    spiritQi: tribRefineState.spiritQi,
+    visualQi: +tribRefineState.visualQi.toFixed(1),
+    flawless: tribRefineState.flawless,
+    hoverAction: tribRefineState.hoverAction,
+    hoverPreviewQi: tribRefineState.hoverPreviewQi,
+    cards: tribRefineState.cards.map((c) => ({ id: c.root.id, name: c.root.name, tierIdx: c.tierIdx, alive: c.alive, shattered: c.shattered, dissolved: c.dissolved, leaped: c.leaped })),
+    layout: tribQiLayout
+  } : null,
+  setTribRefineStateForTest: (opts = {}) => {
+    if (!tribRefineState) return;
+    if (typeof opts.spiritQi === 'number') {
+      tribRefineState.spiritQi = opts.spiritQi;
+      tribRefineState.visualQi = opts.spiritQi;
+      tribRefineState.orbDisplayQi = opts.spiritQi;
+    }
+    if (Array.isArray(opts.cards)) {
+      opts.cards.forEach((patch, i) => {
+        if (!tribRefineState.cards[i] || !patch) return;
+        Object.assign(tribRefineState.cards[i], patch);
+      });
+    }
+    renderTribRefineUI();
+    refreshTribQiLayout();
+    drawTribQiCanvas(0.016);
+  },
+  spawnTribVfxPreview: (mode = 'refine', idx = 1) => {
+    if (!tribRefineState) return;
+    const pt = getTribCardCenterInModal(idx);
+    if (mode === 'dissolve') {
+      tribQiVfx.orbSurge = 0.85;
+      spawnTribRefineStreams(pt.x, pt.y, pt.orbX, pt.orbY, 44, ['#fde047', '#5eead4', '#99f6e4', '#7dd3fc'], 0.35, 0.55, 0.9);
+      tribQiVfx.rings.push({ x: pt.orbX, y: pt.orbY, r: 18, maxR: 120, color: '#5eead4', width: 3.4, life: 0.45, maxLife: 0.45 });
+    } else {
+      tribQiVfx.orbDrain = 0.7;
+      spawnTribRefineStreams(pt.orbX, pt.orbY, pt.x, pt.y, 30, ['#7dd3fc', '#fde047', '#e879f9', '#5eead4'], 0.30, 0.48, 0.85);
+      tribQiVfx.rings.push({ x: pt.x, y: pt.y, r: 14, maxR: 110, color: '#fde047', width: 3.2, life: 0.42, maxLife: 0.42 });
+    }
+    drawTribQiCanvas(0.14);
+  },
+  buildLeaderboardPayloadPreview: (boardType = 'ascend', victory = false) => buildLeaderboardPayload(boardType, victory),
   triggerDashNow: () => { if (player && state === 'playing') triggerDash(); },
   openAscensionPreview: () => {
     if (!player) return;

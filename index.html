@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>奶蛙修仙传 v4.7.0 · 双道孔合道</title>
-<link rel="stylesheet" href="./css/style.css?v=4.7.0" />
+<title>奶蛙修仙传 v4.7.1 · 双道孔合道</title>
+<link rel="stylesheet" href="./css/style.css?v=4.7.1" />
 </head>
 <body>
 <div class="game-shell app-state-start" id="gameShell">
   <div class="top-bar">
     <div class="title-group">
       <span class="title-badge">奶蛙修仙传 · 双道孔合道</span>
-      <span class="ver-pill" id="verBadge">v4.7.0</span>
+      <span class="ver-pill" id="verBadge">v4.7.1</span>
       <span class="realm-pill mobile-realm-pill" id="realmBadge">炼气前期</span>
       <span class="diff-pill diff-normal" id="diffBadge">筑基修仙</span>
       <span class="scene-pill" id="sceneBadge">无限灵域</span>
@@ -128,7 +128,7 @@
     <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
       <div class="modal-box start-modal">
-        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.7.0</span></div>
+        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.7.1</span></div>
         <div class="modal-sub start-sub">
           <b>逢偶数级</b>淬炼 7 大根骨（凡/精/极/圣） · <b>逢奇数级破境</b>必出宗门功法、<b>流派质变分支</b>与<b>宗门秘传</b> · <b>每 8 级圆满</b>渡大天劫（元婴破境开辅修并赠初始法宝）！<br/>
           操作：<span class="kbd">WASD</span> / 方向键 或 拖拽移动 · <span class="kbd">Space</span> 冲刺 · <span class="kbd">T</span> 引动渡劫 · 升级按 <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> 选卡
@@ -198,26 +198,24 @@
       </div>
     </div>
 
-    <!-- Major Realm Spirit Qi Refining Overlay v2 (Flex-Column 固定头部 + 滚动卡牌区 + 吸底出关按钮) -->
+    <!-- Major Realm Spirit Qi Refining Overlay v3 (顶置灵气球 + 供灵连线 + 极简无括号视觉语言) -->
     <div class="overlay hidden" id="tribRefineOverlay">
       <div class="modal-box trib-refine-modal" id="tribRefineModal">
         <canvas class="trib-qi-canvas" id="tribQiCanvas"></canvas>
         <div class="trib-refine-content">
           <div class="trib-refine-header">
             <div class="trib-refine-head-row">
-              <span class="trib-refine-crown" id="tribRefineCrown">⚡ 大境突破 · 引灵淬骨</span>
-              <span class="trib-qi-mood mood-vast" id="tribQiMood">🌌 天地灵气：浩瀚如海</span>
+              <span class="trib-qi-mood mood-vast" id="tribQiMood">🌌 天地灵气 · 浩瀚</span>
             </div>
-            <div class="modal-title" id="tribRefineTitle">🌟 晋升【筑基前期】· 天地灵气淬体</div>
-            <div class="modal-sub trib-refine-sub" id="tribRefineSub">
-              淬体汲取天地灵气（灵气渐薄后高阶更难突破）；可将高阶根骨<b>【归还灵气】</b>滋养主卡冲击<b>神品</b>，出关时场上存活根骨<b>全部吸收</b>！
-            </div>
+            <div class="modal-title" id="tribRefineTitle">🌟 晋升【筑基前期】· 灵气淬体</div>
           </div>
+          <div class="trib-qi-altar" id="tribQiAltar" aria-hidden="true"></div>
           <div class="trib-refine-grid" id="tribRefineGrid"></div>
           <div class="trib-refine-footer">
-            <button type="button" class="primary-btn trib-claim-all-btn" id="btnTribClaimAll">✨ 全部吸收 · 破境出关（收走 3 枚灵骨）</button>
+            <button type="button" class="primary-btn trib-claim-all-btn" id="btnTribClaimAll">✨ 全部吸收 · 出关</button>
           </div>
         </div>
+        <canvas class="trib-qi-fx-canvas" id="tribQiFxCanvas"></canvas>
       </div>
     </div>
 
@@ -347,11 +345,11 @@
   </div>
 </div>
 
-<script src="./js/storage.js?v=4.7.0"></script>
-<script src="./js/audio.js?v=4.7.0"></script>
-<script src="./js/sprites.js?v=4.7.0"></script>
-<script src="./js/data.js?v=4.7.0"></script>
-<script src="./js/renderer.js?v=4.7.0"></script>
-<script src="./js/game.js?v=4.7.0"></script>
+<script src="./js/storage.js?v=4.7.1"></script>
+<script src="./js/audio.js?v=4.7.1"></script>
+<script src="./js/sprites.js?v=4.7.1"></script>
+<script src="./js/data.js?v=4.7.1"></script>
+<script src="./js/renderer.js?v=4.7.1"></script>
+<script src="./js/game.js?v=4.7.1"></script>
 </body>
 </html>

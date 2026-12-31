@@ -1,5 +1,5 @@
 /* ============================================================================
- * 奶蛙修仙传 v4.7.0 · 双道孔合道 - 全局界面、移动端全套适配与构筑卡片样式表
+ * 奶蛙修仙传 v4.7.1 · 双道孔合道 - 全局界面、移动端全套适配与构筑卡片样式表
  * ============================================================================ */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1507,6 +1507,15 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   z-index: 0;
   border-radius: inherit;
 }
+.trib-qi-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+  border-radius: inherit;
+}
 .trib-refine-content {
   position: relative;
   z-index: 1;
@@ -1523,43 +1532,33 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
-.trib-refine-crown {
-  display: inline-flex;
-  align-items: center;
-  padding: 3.5px 14px;
-  border-radius: 999px;
-  background: rgba(168, 85, 247, 0.22);
-  border: 1px solid rgba(216, 180, 254, 0.65);
-  color: #f3e8ff;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.8px;
-}
-.trib-refine-crown.flawless {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(234, 179, 8, 0.34));
-  border-color: #fde047;
-  color: #fef08a;
-  box-shadow: 0 0 18px rgba(250, 204, 21, 0.38);
+#tribRefineTitle {
+  margin-bottom: 2px;
 }
 .trib-qi-mood {
   display: inline-flex;
   align-items: center;
-  padding: 3.5px 14px;
+  padding: 3.5px 15px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 12.2px;
   font-weight: 900;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
   transition: background 0.28s, border-color 0.28s, color 0.28s, box-shadow 0.28s, transform 0.22s;
 }
 .trib-qi-mood.mood-vast {
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.28), rgba(234, 179, 8, 0.24));
-  border: 1px solid rgba(253, 224, 71, 0.82);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.30), rgba(234, 179, 8, 0.26));
+  border: 1px solid rgba(253, 224, 71, 0.85);
   color: #fef08a;
-  box-shadow: 0 0 18px rgba(192, 132, 252, 0.42);
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.45);
+}
+.trib-qi-mood.mood-vast.flawless {
+  background: linear-gradient(90deg, rgba(234, 179, 8, 0.34), rgba(192, 132, 252, 0.34), rgba(56, 189, 248, 0.28));
+  border-color: #fde047;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.52);
 }
 .trib-qi-mood.mood-abundant {
   background: rgba(16, 185, 129, 0.22);
@@ -1586,11 +1585,12 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   animation: qiMoodSurge 0.44s ease-out;
 }
 
-.trib-refine-sub {
-  margin-bottom: 12px;
-  font-size: 12.2px;
-  line-height: 1.52;
-  color: #cbd5e1;
+.trib-qi-altar {
+  position: relative;
+  height: 100px;
+  flex-shrink: 0;
+  pointer-events: none;
+  margin: 2px 0 4px;
 }
 
 .trib-refine-grid {
@@ -1694,24 +1694,31 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   pointer-events: none;
 }
 
+.trib-refine-card.hover-refine {
+  box-shadow: 0 0 28px rgba(253, 224, 71, 0.34), inset 0 0 16px rgba(56, 189, 248, 0.12);
+}
+.trib-refine-card.hover-dissolve {
+  border-color: rgba(94, 234, 212, 0.85);
+  box-shadow: 0 0 28px rgba(45, 212, 191, 0.36), inset 0 0 16px rgba(94, 234, 212, 0.14);
+}
+
 .trib-refine-card.is-shattered {
   border-color: rgba(244, 63, 94, 0.26);
   background: repeating-linear-gradient(135deg, rgba(24, 14, 24, 0.76) 0 10px, rgba(13, 16, 26, 0.80) 10px 20px);
   justify-content: center;
-  min-height: 288px;
+  min-height: 274px;
   opacity: 0.74;
 }
 .trib-refine-card.is-dissolved {
   border-color: rgba(45, 212, 191, 0.32);
   background: radial-gradient(circle at 50% 35%, rgba(45, 212, 191, 0.14), rgba(11, 18, 32, 0.80));
   justify-content: center;
-  min-height: 288px;
+  min-height: 274px;
   opacity: 0.80;
 }
-.refine-dead-ico { font-size: 32px; line-height: 1; margin-bottom: 4px; }
-.refine-dead-title { font-size: 14px; font-weight: 900; color: #fda4af; }
+.refine-dead-ico { font-size: 34px; line-height: 1; margin-bottom: 4px; }
+.refine-dead-title { font-size: 14.5px; font-weight: 900; color: #fda4af; letter-spacing: 0.5px; }
 .trib-refine-card.is-dissolved .refine-dead-title { color: #5eead4; }
-.refine-dead-sub { font-size: 11.5px; color: #94a3b8; line-height: 1.45; max-width: 210px; }
 
 .refine-step-pips {
   width: 100%;
@@ -1830,31 +1837,70 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   color: #fef08a;
 }
 .refine-rate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 1.5px 8px;
   border-radius: 999px;
-  font-size: 11.2px;
+  font-size: 11.4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: rgba(10, 15, 28, 0.82);
+  background: rgba(10, 15, 28, 0.84);
   color: #4ade80;
-  transition: transform 0.18s, color 0.18s;
+  transition: transform 0.18s, color 0.18s, box-shadow 0.18s;
+  white-space: nowrap;
 }
 .refine-rate-pill.mid { color: #fde047; }
 .refine-rate-pill.low { color: #fb7185; }
 .refine-rate-pill.rate-boosted {
-  animation: qiMoodSurge 0.42s ease-out;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+}
+.refine-rate-delta {
+  font-size: 10.6px;
+  font-weight: 900;
+  letter-spacing: -0.2px;
+}
+.refine-rate-delta:empty { display: none; }
+.refine-rate-delta.delta-up {
+  color: #5eead4;
+  text-shadow: 0 0 8px rgba(94, 234, 212, 0.72);
+}
+.refine-rate-delta.delta-down {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.55);
+}
+@keyframes rateDeltaPulse {
+  0%   { opacity: 0; transform: translateY(2px) scale(0.88); }
+  14%  { opacity: 1; transform: translateY(0) scale(1.14); }
+  32%  { opacity: 1; transform: translateY(0) scale(1); }
+  76%  { opacity: 0.96; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-2px) scale(0.95); }
+}
+.refine-rate-delta.pulse-up {
+  color: #4ade80;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+  animation: rateDeltaPulse 1.25s ease-out forwards;
+}
+.refine-rate-delta.pulse-down {
+  color: #fbbf24;
+  text-shadow: 0 0 9px rgba(251, 191, 36, 0.72);
+  animation: rateDeltaPulse 1.25s ease-out forwards;
 }
 
 .btn-refine-dissolve {
   width: 100%;
-  padding: 6.5px 10px;
+  padding: 6.5px 11px;
   border-radius: 8px;
   border: 1px solid rgba(45, 212, 191, 0.48);
   background: rgba(15, 118, 110, 0.24);
   color: #5eead4;
-  font-size: 11.5px;
+  font-size: 11.6px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.12s;
   white-space: nowrap;
 }
 .btn-refine-dissolve.rich {
@@ -1867,6 +1913,7 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   background: rgba(20, 184, 166, 0.40);
   border-color: #99f6e4;
   color: #ecfeff;
+  transform: translateY(-1px);
 }
 .btn-refine-dissolve:disabled {
   background: rgba(15, 23, 42, 0.55);
@@ -1874,6 +1921,17 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   color: #64748b;
   cursor: not-allowed;
   box-shadow: none;
+  justify-content: center;
+}
+.dissolve-stars {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #99f6e4;
+  text-shadow: 0 0 6px rgba(94, 234, 212, 0.65);
+}
+.btn-refine-dissolve.rich .dissolve-stars {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(253, 224, 71, 0.72);
 }
 
 .trib-refine-footer {
@@ -2485,18 +2543,17 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   .skill-hero-name { font-size: 14px; }
   .level-actions .ctrl-btn { min-height: 44px; flex: 1; }
 
-  /* 天地灵气淬体弹窗：固定头 + 滚动卡区 + 吸底主按钮，杜绝软锁截断 */
+  /* 天地灵气淬体 3.0 弹窗：固定头 + 独立灵气球舞台 + 滚动卡区 + 吸底主按钮 */
   .modal-box.trib-refine-modal {
     padding: 10px 10px 10px;
-    height: min(94%, 760px);
+    height: min(94%, 780px);
   }
-  .trib-refine-head-row { gap: 6px; margin-bottom: 4px; }
-  .trib-refine-crown,
-  .trib-qi-mood { font-size: 10.5px; padding: 2.5px 9px; }
-  .trib-refine-sub { font-size: 10.8px; margin-bottom: 6px; line-height: 1.38; }
+  .trib-refine-head-row { gap: 6px; margin-bottom: 3px; }
+  .trib-qi-mood { font-size: 10.8px; padding: 2.5px 10px; }
+  .trib-qi-altar { height: 76px; margin: 0 0 2px; }
   .trib-refine-card { padding: 9px 10px; gap: 5px; }
   .trib-refine-card.is-shattered,
-  .trib-refine-card.is-dissolved { min-height: 112px; }
+  .trib-refine-card.is-dissolved { min-height: 92px; }
   .root-emblem { width: 40px; height: 40px; }
   .root-emblem svg { width: 28px; height: 28px; }
   .btn-refine-up,
@@ -2631,12 +2688,23 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   .trib-refine-modal {
     height: 96% !important;
   }
+  .trib-refine-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+  .trib-refine-head-row { margin-bottom: 0; }
+  #tribRefineTitle { font-size: 13.5px; margin-bottom: 0; white-space: nowrap; }
+  .trib-qi-altar { height: 68px; margin: 0; }
   .trib-refine-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 7px;
   }
-  .trib-refine-sub { display: none; }
   .trib-refine-card { padding: 7px 7px; gap: 4px; }
+  .trib-refine-card.is-shattered,
+  .trib-refine-card.is-dissolved { min-height: 164px; }
   .trib-refine-card .root-emblem { width: 32px; height: 32px; }
   .trib-refine-card .root-emblem svg { width: 22px; height: 22px; }
   .trib-refine-card .divine-perk-box { padding: 4px 6px; }

@@ -236,10 +236,11 @@ const GameStorage = (() => {
       return { submitted: false, reason: 'not_endless' };
     }
 
+    const defaultLbVer = (typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : 'v4.7.0';
     const row = {
       player_hash: getPlayerHash(),
       player_name: getPlayerName(),
-      version: String(payload.version || 'v4.5.0').slice(0, 16),
+      version: String(payload.version || defaultLbVer).slice(0, 16),
       board_type: boardType,
       difficulty: payload.difficulty || 'normal',
       sect: payload.sect || 'sword',
@@ -278,7 +279,7 @@ const GameStorage = (() => {
     return { submitted: true, isLocalBest, cloudOk, row };
   }
 
-  async function fetchLeaderboard({ version = 'v4.5.0', boardType = 'ascend', difficulty = 'normal' } = {}) {
+  async function fetchLeaderboard({ version = (typeof LEADERBOARD_VERSION === 'string' ? LEADERBOARD_VERSION : 'v4.7.0'), boardType = 'ascend', difficulty = 'normal' } = {}) {
     const localMatches = getLocalLbRows().filter((r) =>
       r.version === version && r.board_type === boardType && r.difficulty === difficulty
     );
@@ -307,7 +308,7 @@ const GameStorage = (() => {
     }
   }
 
-  async function fetchLeaderboardVersions(currentVer = 'v4.5.0') {
+  async function fetchLeaderboardVersions(currentVer = (typeof LEADERBOARD_VERSION === 'string' ? LEADERBOARD_VERSION : 'v4.7.0')) {
     const set = new Set([currentVer]);
     for (const r of getLocalLbRows()) {
       if (r.version) set.add(r.version);

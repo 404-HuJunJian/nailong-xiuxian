@@ -3,7 +3,8 @@
 // 距离单位统一约定：1 米 = 20 像素 (PIXEL_PER_METER = 20)
 // ============================================================================
 
-const GAME_VERSION = 'v4.7.0';
+const GAME_VERSION = 'v4.7.1';
+const LEADERBOARD_VERSION = 'v4.7.0';
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);
@@ -159,12 +160,12 @@ function getTribRealmRefineBonus(tribNum = 1) {
   return Math.min(0.19, 0.13 + (tribNum - 6) * 0.015);
 }
 
-function getTribQiMood(spiritQi) {
+function getTribQiMood(spiritQi, flawless = false) {
   const q = Math.max(0, spiritQi || 0);
-  if (q >= 100) return { id: 'vast',     label: '🌌 天地灵气：浩瀚如海', cls: 'mood-vast' };
-  if (q >= 60)  return { id: 'abundant', label: '🌊 天地灵气：充盈流转', cls: 'mood-abundant' };
-  if (q >= 20)  return { id: 'thin',     label: '🌫️ 天地灵气：渐趋稀薄', cls: 'mood-thin' };
-  return               { id: 'depleted', label: '🌑 天地灵气：几近枯竭', cls: 'mood-depleted' };
+  if (q >= 100) return { id: 'vast',     label: flawless ? '✨ 天地灵气 · 浩瀚' : '🌌 天地灵气 · 浩瀚', cls: 'mood-vast' };
+  if (q >= 60)  return { id: 'abundant', label: '🌊 天地灵气 · 充盈', cls: 'mood-abundant' };
+  if (q >= 20)  return { id: 'thin',     label: '🌫️ 天地灵气 · 稀薄', cls: 'mood-thin' };
+  return               { id: 'depleted', label: '🌑 天地灵气 · 枯竭', cls: 'mood-depleted' };
 }
 
 function getTribRefineChancePct(tierIdx, spiritQi, luckVal = 0, tribNum = 1) {
@@ -255,7 +256,7 @@ const ROOTS = {
   },
   shafa: {
     id: 'shafa', name: '杀伐根骨', short: '杀伐', icon: '💥',
-    divineDesc: '所有发射类技能每次齐射数 +1，召唤物上限 +1（单发基础伤害 -15%）',
+    divineDesc: '所有发射类技能每次齐射数 +1，召唤物上限 +1，单发基础伤害 -15%',
     svg: `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M24 6l2.4 7.6L34 16l-7.6 2.4L24 26l-2.4-7.6L14 16l7.6-2.4L24 6z" fill="rgba(250,204,21,0.32)" stroke="#fde047" stroke-width="1.6" stroke-linejoin="round"/>
       <path d="M11 37l24-24 4-2-2 4-24 24-3 1 1-3z" fill="#fda4af" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round"/>
