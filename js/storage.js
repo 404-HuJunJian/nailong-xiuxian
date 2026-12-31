@@ -1,6 +1,6 @@
 // ============================================================================
 // 数据存储与 Supabase 云端分版本排行榜适配层 (Storage & Versioned Cloud Leaderboard)
-// 支持：1) 按版本号独立分榜 (v4.5.0 等)  2) 飞升竞速榜 / 无尽仙尊榜 + 三难度独立排行
+// 支持：1) 按主次版本号独立分榜 (v4.7 / v4.6 / v4.5 等，自动无损兼容历史 .0 记录)  2) 飞升竞速榜 / 无尽仙尊榜 + 三难度独立排行
 //       3) Supabase REST 云端实时排行 + localStorage 本地容灾双兜底
 // ============================================================================
 
@@ -145,6 +145,26 @@ const GameStorage = (() => {
   }
 
   // === 分版本双模式仙界金榜排序与去重核心 ===
+  function normalizeLbVersion(ver) {
+    const s = String(ver || '').trim();
+    const m = s.match(/^v?(\d+\.\d+)(?:\.\d+)*$/i);
+    return m ? `v${m[1]}` : (s || 'v4.7');
+  }
+
+  function compareVersionsDesc(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const diff = (pb[i] || 0) - (pa[i] || 0);
+      if (diff !== 0) return diff;
+    }
+    return String(b || '').localeCompare(String(a || ''));
+  }
+
+  function getDefaultLbVersion() {
+    return normalizeLbVersion((typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : 'v4.7');
+  }
   function compareLeaderboardRows(a, b, boardType) {
     if (boardType === 'endless') {
       if ((b.tribulations || 0) !== (a.tribulations || 0)) return (b.tribulations || 0) - (a.tribulations || 0);
@@ -191,24 +211,29 @@ const GameStorage = (() => {
   function saveLocalLbRow(entry) {
     try {
       const list = getLocalLbRows();
+      const canonVer = normalizeLbVersion(entry.version);
+      const normalizedEntry = Object.assign({}, entry, { version: canonVer });
       const idx = list.findIndex((x) =>
-        x.player_hash === entry.player_hash
-        && x.version === entry.version
-        && x.board_type === entry.board_type
-        && x.difficulty === entry.difficulty
+        x.player_hash === normalizedEntry.player_hash
+        && normalizeLbVersion(x.version) === canonVer
+        && x.board_type === normalizedEntry.board_type
+        && x.difficulty === normalizedEntry.difficulty
       );
       let isNewBest = false;
       if (idx < 0) {
-        list.push(entry);
+        list.push(normalizedEntry);
         isNewBest = true;
       } else {
-        const cmp = compareLeaderboardRows(entry, list[idx], entry.board_type);
+        const cmp = compareLeaderboardRows(normalizedEntry, list[idx], normalizedEntry.board_type);
         if (cmp < 0) {
-          list[idx] = entry;
+          list[idx] = normalizedEntry;
           isNewBest = true;
-        } else if (list[idx].player_name !== entry.player_name) {
-          list[idx].player_name = entry.player_name;
-          isNewBest = true;
+        } else {
+          list[idx].version = canonVer;
+          if (list[idx].player_name !== normalizedEntry.player_name) {
+            list[idx].player_name = normalizedEntry.player_name;
+            isNewBest = true;
+          }
         }
       }
       if (list.length > 80) list.splice(0, list.length - 80);
@@ -236,11 +261,11 @@ const GameStorage = (() => {
       return { submitted: false, reason: 'not_endless' };
     }
 
-    const defaultLbVer = (typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : 'v4.7.0';
+    const defaultLbVer = getDefaultLbVersion();
     const row = {
       player_hash: getPlayerHash(),
       player_name: getPlayerName(),
-      version: String(payload.version || defaultLbVer).slice(0, 16),
+      version: normalizeLbVersion(payload.version || defaultLbVer).slice(0, 16),
       board_type: boardType,
       difficulty: payload.difficulty || 'normal',
       sect: payload.sect || 'sword',
@@ -279,10 +304,11 @@ const GameStorage = (() => {
     return { submitted: true, isLocalBest, cloudOk, row };
   }
 
-  async function fetchLeaderboard({ version = (typeof LEADERBOARD_VERSION === 'string' ? LEADERBOARD_VERSION : 'v4.7.0'), boardType = 'ascend', difficulty = 'normal' } = {}) {
-    const localMatches = getLocalLbRows().filter((r) =>
-      r.version === version && r.board_type === boardType && r.difficulty === difficulty
-    );
+  async function fetchLeaderboard({ version = getDefaultLbVersion(), boardType = 'ascend', difficulty = 'normal' } = {}) {
+    const canonVer = normalizeLbVersion(version);
+    const localMatches = getLocalLbRows()
+      .filter((r) => normalizeLbVersion(r.version) === canonVer && r.board_type === boardType && r.difficulty === difficulty)
+      .map((r) => Object.assign({}, r, { version: canonVer }));
     if (!SUPABASE_REST_URL || !SUPABASE_KEY) {
       return { source: 'local', rows: dedupeAndRankRows(localMatches, boardType, 30) };
     }
@@ -290,7 +316,7 @@ const GameStorage = (() => {
       ? 'tribulations.desc,kills.desc,time_sec.desc'
       : 'victory.desc,time_sec.asc,flawless_tribs.desc,dps.desc,tribulations.desc,lv.desc,kills.desc';
     const qs = `select=id,player_hash,player_name,version,board_type,difficulty,sect,sub_sect,realm,lv,time_sec,kills,tribulations,flawless_tribs,dps,victory,top_skill,badges,updated_at`
-      + `&version=eq.${encodeURIComponent(version)}`
+      + `&version=in.(${encodeURIComponent(canonVer)},${encodeURIComponent(canonVer + '.0')})`
       + `&board_type=eq.${encodeURIComponent(boardType)}`
       + `&difficulty=eq.${encodeURIComponent(difficulty)}`
       + `&order=${orderClause}&limit=120`;
@@ -301,17 +327,21 @@ const GameStorage = (() => {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const cloudRows = await res.json();
-      const merged = Array.isArray(cloudRows) ? [...cloudRows, ...localMatches] : localMatches;
+      const normalizedCloud = Array.isArray(cloudRows)
+        ? cloudRows.map((r) => Object.assign({}, r, { version: canonVer }))
+        : [];
+      const merged = [...normalizedCloud, ...localMatches];
       return { source: 'cloud', rows: dedupeAndRankRows(merged, boardType, 30) };
     } catch (e) {
       return { source: 'local', error: e.message || 'offline', rows: dedupeAndRankRows(localMatches, boardType, 30) };
     }
   }
 
-  async function fetchLeaderboardVersions(currentVer = (typeof LEADERBOARD_VERSION === 'string' ? LEADERBOARD_VERSION : 'v4.7.0')) {
-    const set = new Set([currentVer]);
+  async function fetchLeaderboardVersions(currentVer = getDefaultLbVersion()) {
+    const canonCurrent = normalizeLbVersion(currentVer);
+    const set = new Set([canonCurrent]);
     for (const r of getLocalLbRows()) {
-      if (r.version) set.add(r.version);
+      if (r && r.version) set.add(normalizeLbVersion(r.version));
     }
     if (SUPABASE_REST_URL && SUPABASE_KEY) {
       try {
@@ -322,16 +352,17 @@ const GameStorage = (() => {
         if (res.ok) {
           const arr = await res.json();
           if (Array.isArray(arr)) {
-            for (const item of arr) if (item && item.version) set.add(item.version);
+            for (const item of arr) if (item && item.version) set.add(normalizeLbVersion(item.version));
           }
         }
       } catch (e) {}
     }
-    const others = [...set].filter((v) => v !== currentVer).sort().reverse();
-    return [currentVer, ...others];
+    const others = [...set].filter((v) => v !== canonCurrent).sort(compareVersionsDesc);
+    return [canonCurrent, ...others];
   }
 
   return {
+    normalizeLbVersion,
     getPlayerHash,
     getPlayerName,
     setPlayerName,

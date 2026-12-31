@@ -475,7 +475,9 @@ let tribWrathTimer = 0, tribWrathRatio = 0, tribWrathBoltTimer = 2.0, tribWrathF
 let tribFlawless = true, lastTribFlawless = false, tribTracksFlawless = false, tribRefineState = null;
 let pendingPostCardRefine = null, tribRefineOpenedAt = 0;
 let swordRainTimer = 6, fireTrailTimer = 0;
-const LB_SEASON_VERSION = (typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : GAME_VERSION;
+const LB_SEASON_VERSION = (typeof normalizeLbVersion === 'function')
+  ? normalizeLbVersion((typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : GAME_VERSION)
+  : ((typeof LEADERBOARD_VERSION === 'string' && LEADERBOARD_VERSION) ? LEADERBOARD_VERSION : GAME_VERSION);
 let lbViewState = { version: LB_SEASON_VERSION, boardType: 'ascend', difficulty: 'normal', returnState: 'start' };
 let lastSubmittedLbPayload = null;
 
@@ -8538,7 +8540,8 @@ if (btnCloseLeaderboard) btnCloseLeaderboard.addEventListener('click', closeLead
 if (btnLbRefresh) btnLbRefresh.addEventListener('click', () => refreshLeaderboardUI());
 if (lbVersionSelect) {
   lbVersionSelect.addEventListener('change', () => {
-    lbViewState.version = lbVersionSelect.value || LB_SEASON_VERSION;
+    const rawVer = lbVersionSelect.value || LB_SEASON_VERSION;
+    lbViewState.version = (typeof normalizeLbVersion === 'function') ? normalizeLbVersion(rawVer) : rawVer;
     refreshLeaderboardUI();
   });
 }

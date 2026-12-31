@@ -4,7 +4,12 @@
 // ============================================================================
 
 const GAME_VERSION = 'v4.7.1';
-const LEADERBOARD_VERSION = 'v4.7.0';
+function normalizeLbVersion(ver) {
+  const s = String(ver || '').trim();
+  const m = s.match(/^v?(\d+\.\d+)(?:\.\d+)*$/i);
+  return m ? `v${m[1]}` : (s || 'v4.7');
+}
+const LEADERBOARD_VERSION = normalizeLbVersion(GAME_VERSION); // 'v4.7.1' -> 'v4.7'
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);
