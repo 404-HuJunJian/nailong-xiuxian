@@ -51,23 +51,47 @@
 
 ## 🖼️ 实机画面与构筑预览
 
-| 秘境激战与灵域生态 | 破境三选一（支持重随仙缘 / 跳过调息） |
+| 秘境激战与灵域生态（镇域妖王实战） | 破境选卡（仙器超武 · 双宗合道 · 功法进阶 · 心法） |
 | :---: | :---: |
-| ![秘境激战画面](screenshots/gameplay-combat.png) | ![升级三选一界面](screenshots/levelup-choice.png) |
+| ![秘境激战画面](screenshots/gameplay-combat.png) | ![破境选卡界面](screenshots/levelup-choice.png) |
 
-### 📊 结算复盘与实时 DPS 伤害构成统计
+### 🌌 大境界招牌 · 天地灵气淬体 2.0（动态星海）
 
-![结算面板与DPS伤害构成统计](screenshots/gameover-dps.png)
+![天地灵气淬体 2.0 动态星海界面](screenshots/spirit-refine.png)
 
-### 🃏 全套构筑卡片体系（根骨 · 本命法宝 · 宗门功法 · 功法进阶 · 心法 · 双宗合道 · 仙器超武）
+### 📱 手机端全适配实机体验（宽阔视野 · 动态青金摇杆 · 双层充能冲刺）
+
+<div align="center">
+  <img src="screenshots/mobile-play.png" width="320" alt="手机端竖屏实机战斗画面（动态跟随虚拟摇杆、双层充能缩地冲刺与右上微缩罗盘）" />
+</div>
+
+### 📊 飞升结算复盘与三栏有效实伤 DPS 统计
+
+![飞升结算面板与三栏DPS伤害构成统计](screenshots/gameover-dps.png)
+
+### 🃏 全套构筑卡片全家福（根骨 · 本命法宝 · 宗门功法 · 功法进阶 · 心法 · 双宗合道 · 仙器超武）
 
 ![全套构筑卡片展示](screenshots/card-showcase.png)
 
-### 👹 秘境妖王与奇遇古阵图鉴
+### 👹 六劫心魔、镇域妖王与奇遇古阵图鉴
 
-| 镇域妖王 | 天劫心魔 | 金甲妖将 | 封印剑冢祭坛 | 缩地传送古阵 | 灵松古木 |
+**⚡ 五大渡劫心魔独立立绘 & 四象镇魔雷柱**
+
+| 金丹 · 赤焰魔猿 | 元婴 · 九幽冥凰 | 化神 · 万劫雷龙 | 渡劫 · 混元魔祖 | 飞升 · 太初神罚 | 四象镇魔雷柱 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="boss_world.png" width="110" alt="镇域妖王" /> | <img src="boss_trib.png" width="110" alt="天劫心魔" /> | <img src="mob_elite.png" width="110" alt="金甲妖将" /> | <img src="terrain_shrine.png" width="110" alt="封印剑冢祭坛" /> | <img src="terrain_portal.png" width="110" alt="缩地传送古阵" /> | <img src="terrain_pine.png" width="110" alt="灵松古木" /> |
+| <img src="boss_trib_ape.png" width="105" alt="金丹心魔·赤焰魔猿" /> | <img src="boss_trib_phoenix.png" width="105" alt="元婴心魔·九幽冥凰" /> | <img src="boss_trib_dragon.png" width="105" alt="化神心魔·万劫雷龙" /> | <img src="boss_trib_ancestor.png" width="105" alt="灭世心魔·混元魔祖" /> | <img src="boss_trib_heaven.png" width="105" alt="天道化身·太初神罚" /> | <img src="trib_pillar.png" width="90" alt="四象镇魔雷柱" /> |
+
+**👑 四大镇域妖王立绘**
+
+| 赤血妖皇 | 幽冥蟾王 | 玄阴蛛后 | 裂空剑魔 |
+| :---: | :---: | :---: | :---: |
+| <img src="boss_world.png" width="115" alt="赤血妖皇" /> | <img src="boss_world_toad.png" width="115" alt="幽冥蟾王" /> | <img src="boss_world_spider.png" width="115" alt="玄阴蛛后" /> | <img src="boss_world_sword.png" width="115" alt="裂空剑魔" /> |
+
+**🌲 秘境精英与奇遇古阵地形**
+
+| 金甲妖将 | 封印剑冢祭坛 | 缩地传送古阵 | 灵松古木 | 上古剑碑 | 灵晶古石 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| <img src="mob_elite.png" width="105" alt="金甲妖将" /> | <img src="terrain_shrine.png" width="105" alt="封印剑冢祭坛" /> | <img src="terrain_portal.png" width="105" alt="缩地传送古阵" /> | <img src="terrain_pine.png" width="105" alt="灵松古木" /> | <img src="terrain_stele.png" width="105" alt="上古剑碑" /> | <img src="terrain_rock.png" width="105" alt="灵晶古石" /> |
 
 ---
 
