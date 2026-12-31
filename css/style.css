@@ -1,21 +1,51 @@
 /* ============================================================================
- * 奶蛙修仙传 v4.4.0 · 双道孔合道 - 全局界面与构筑卡片样式表
+ * 奶蛙修仙传 v4.7.0 · 双道孔合道 - 全局界面、移动端全套适配与构筑卡片样式表
  * ============================================================================ */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
+  overscroll-behavior: none;
   background: #0b1120;
   color: #f8fafc;
   font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input, textarea, select {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
-.game-shell { width: 100%; height: 100%; display: flex; flex-direction: column; }
+.game-shell {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  height: var(--app-h, 100dvh);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 开屏态与局内态顶栏/底层 HUD 可见性隔离 */
+.game-shell.app-state-start .stats-row,
+.game-shell.app-state-start #btnTopLeaderboard,
+.game-shell.app-state-start .hud-top,
+.game-shell.app-state-start .hud-center-stack,
+.game-shell.app-state-start .lol-skill-dock,
+.game-shell.app-state-start .mobile-dash-btn,
+.game-shell.app-state-start .mobile-realm-pill {
+  display: none !important;
+}
+.game-shell.app-state-playing #btnTopLeaderboard {
+  display: none !important;
+}
 
 .top-bar {
   display: flex;
@@ -23,12 +53,14 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 14px;
+  padding: max(7px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 7px max(14px, env(safe-area-inset-left));
   background: #131c31;
   border-bottom: 1px solid #26334d;
   font-size: 13px;
   flex-shrink: 0;
 }
+
+.mobile-realm-pill { display: none; }
 
 .title-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .title-badge { font-weight: 800; font-size: 14px; color: #fef08a; }
@@ -135,9 +167,11 @@ html, body {
 .stage-wrap {
   position: relative;
   flex: 1;
+  min-height: 0;
   width: 100%;
   overflow: hidden;
   background: #0f221b;
+  touch-action: none;
 }
 
 canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
@@ -145,13 +179,14 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .hud-top {
   position: absolute;
   top: 10px;
-  left: 12px;
-  right: 12px;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   pointer-events: none;
   gap: 12px;
+  z-index: 12;
 }
 
 .hud-left {
@@ -165,10 +200,16 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .bar-row { display: flex; align-items: center; gap: 7px; }
 .bar-label { font-size: 11px; font-weight: 700; color: #e2e8f0; text-shadow: 0 1px 3px rgba(0,0,0,0.9); width: 28px; flex-shrink: 0; }
 .bar-track { position: relative; flex: 1; height: 15px; border-radius: 999px; background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(255,255,255,0.2); overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 999px; transition: width 0.1s ease-out; }
+.bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(1);
+  will-change: transform;
+}
 .bar-fill.hp { background: linear-gradient(90deg, #ef4444, #f97316); }
-.bar-fill.xp { background: linear-gradient(90deg, #10b981, #34d399, #fde047); }
-.bar-fill.dash { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+.bar-fill.xp { background: linear-gradient(90deg, #10b981, #34d399, #fde047); transform: scaleX(0); }
 .bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.95); font-family: ui-monospace, monospace; }
 
 .hud-bonds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
@@ -196,7 +237,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   max-width: 36%;
   pointer-events: none;
 }
-.hud-skills { display: none; }
 
 /* 常驻精简实时属性面板（位于右上技能栏下方，默认展开且主体不拦截战斗点击） */
 .hud-stats-panel {
@@ -279,21 +319,27 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .root-chip .rv { color: #7dd3fc; font-family: ui-monospace, monospace; }
 .root-chip.luck { border-color: rgba(250, 204, 21, 0.55); color: #fef08a; }
 .root-chip.luck .rv { color: #fde047; }
-.skill-chip { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 7px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(251, 191, 36, 0.35); color: #fef3c7; font-size: 11px; font-weight: 600; }
-.skill-chip.evolved { border-color: #f43f5e; background: linear-gradient(135deg, rgba(190, 18, 60, 0.55), rgba(126, 34, 206, 0.55)); color: #fff; box-shadow: 0 0 10px rgba(244, 63, 94, 0.45); }
-.skill-chip .lv { color: #fbbf24; font-family: ui-monospace, monospace; }
-.skill-chip-ico { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex-shrink: 0; }
-.skill-chip-ico svg { width: 16px; height: 16px; display: block; }
 .inline-sk-ico { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; }
 .inline-sk-ico svg { width: 15px; height: 15px; display: block; }
 
-/* 顶部居中醒目细分境界横幅 */
-.realm-stage-banner {
+/* 顶部中央单一纵向 Flex 栈：统一排布境界/渡劫按钮/劫云条/Boss血条/突破横幅/Toast，彻底杜绝叠字 */
+.hud-center-stack {
   position: absolute;
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 13;
+  z-index: 18;
+  width: min(460px, 90%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+/* 顶部居中醒目细分境界横幅（PC 端显示，移动端隐藏并由顶栏紧凑展示） */
+.realm-stage-banner {
+  position: relative;
   pointer-events: none;
   display: flex;
   align-items: center;
@@ -304,7 +350,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   border: 1px solid rgba(250, 204, 21, 0.28);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
-  transition: transform 0.2s ease-out;
 }
 .realm-stage-text {
   font-size: 22px;
@@ -322,9 +367,9 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .realm-stage-banner.r-5 .realm-stage-text { color: #f5d0fe; text-shadow: 0 2px 8px #000, 0 0 18px rgba(232, 121, 249, 0.72); }
 .realm-stage-banner.r-6 .realm-stage-text { color: #fef08a; text-shadow: 0 2px 10px #000, 0 0 22px rgba(250, 204, 21, 0.85); }
 @keyframes realmBreakPulse {
-  0%   { transform: translateX(-50%) scale(1); filter: brightness(1); }
-  40%  { transform: translateX(-50%) scale(1.16); filter: brightness(1.35); }
-  100% { transform: translateX(-50%) scale(1); filter: brightness(1); }
+  0%   { transform: scale(1); filter: brightness(1); }
+  40%  { transform: scale(1.16); filter: brightness(1.35); }
+  100% { transform: scale(1); filter: brightness(1); }
 }
 .realm-stage-banner.break-pulse { animation: realmBreakPulse 0.65s ease-out; }
 
@@ -345,24 +390,26 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 }
 .realm-edge-glow.active { animation: realmEdgeFade 2.0s ease-out forwards; }
 
+@keyframes bannerPopIn {
+  0%   { opacity: 0; transform: translateY(-6px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .realm-break-banner {
-  position: absolute;
-  top: 108px;
-  left: 50%;
-  transform: translateX(-50%) scale(0.92);
-  z-index: 16;
+  position: relative;
   pointer-events: none;
-  opacity: 0;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   padding: 7px 26px;
   border-radius: 999px;
   white-space: nowrap;
-  transition: opacity 0.22s ease-out, transform 0.22s ease-out;
 }
-.realm-break-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+.realm-break-banner.show {
+  display: flex;
+  animation: bannerPopIn 0.22s ease-out forwards;
+}
 .realm-break-banner.minor {
   background: linear-gradient(90deg, rgba(10, 24, 34, 0.14), rgba(12, 34, 46, 0.80) 20%, rgba(12, 34, 46, 0.80) 80%, rgba(10, 24, 34, 0.14));
   border: 1px solid rgba(94, 234, 212, 0.55);
@@ -391,7 +438,7 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 /* 底部居中类 LOL 功法冷却技能栏 */
 .lol-skill-dock {
   position: absolute;
-  bottom: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 14;
@@ -503,11 +550,8 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .lol-slot.ready-flash { animation: lolReadyFlash 0.38s ease-out; }
 
 .boss-bar-wrap {
-  position: absolute;
-  top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(440px, 84%);
+  position: relative;
+  width: min(440px, 100%);
   display: none;
   flex-direction: column;
   align-items: center;
@@ -515,11 +559,16 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   pointer-events: none;
 }
 .boss-bar-wrap.active { display: flex; }
-.stage-wrap.trib-pending .boss-bar-wrap { top: 132px; }
-.stage-wrap.trib-pending .banner-toast { top: 176px; }
 .boss-name { font-size: 13px; font-weight: 800; color: #fecaca; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
 .boss-track { position: relative; width: 100%; height: 14px; background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(248, 113, 113, 0.75); border-radius: 999px; overflow: hidden; }
-.boss-fill { height: 100%; background: linear-gradient(90deg, #b91c1c, #e11d48, #f97316); width: 100%; transition: width 0.08s; }
+.boss-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #b91c1c, #e11d48, #f97316);
+  transform-origin: left center;
+  transform: scaleX(1);
+  will-change: transform;
+}
 .boss-hp-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; font-family: ui-monospace, monospace; text-shadow: 0 1px 2px #000; }
 .boss-bar-wrap.trib-boss .boss-name { color: #f5d0fe; }
 .boss-bar-wrap.trib-boss .boss-track { border-color: rgba(216, 180, 254, 0.88); }
@@ -528,34 +577,41 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .boss-shield-row { width: 88%; display: none; align-items: center; gap: 6px; }
 .boss-shield-row.active { display: flex; }
 .boss-shield-track { position: relative; flex: 1; height: 11px; background: rgba(15, 23, 42, 0.9); border: 1px solid #facc15; border-radius: 999px; overflow: hidden; }
-.boss-shield-fill { height: 100%; background: linear-gradient(90deg, #eab308, #fef08a); width: 100%; transition: width 0.08s; }
+.boss-shield-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #eab308, #fef08a);
+  transform-origin: left center;
+  transform: scaleX(1);
+  will-change: transform;
+}
 .boss-shield-txt { font-size: 11px; font-weight: 800; color: #fde047; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 
 .banner-toast {
-  position: absolute;
-  top: 112px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-8px);
-  padding: 8px 18px;
+  position: relative;
+  padding: 7px 16px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.92);
   border: 1px solid rgba(250, 204, 21, 0.75);
   color: #fef08a;
   font-weight: 800;
-  font-size: 14px;
-  opacity: 0;
+  font-size: 13.5px;
+  display: none;
   pointer-events: none;
-  transition: opacity 0.25s, transform 0.25s;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  z-index: 15;
 }
-.banner-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.banner-toast.show {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: bannerPopIn 0.22s ease-out forwards;
+}
 
 .trib-ready-btn {
-  position: absolute;
-  top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
   padding: 8px 20px;
   border-radius: 999px;
   border: 2px solid #f0abfc;
@@ -564,26 +620,24 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
   box-shadow: 0 0 22px rgba(217, 70, 239, 0.72);
-  z-index: 18;
   display: none;
+  max-width: 100%;
   animation: pulsePill 0.85s infinite alternate;
 }
-.trib-ready-btn.show { display: inline-flex; align-items: center; gap: 6px; }
+.trib-ready-btn.show { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .trib-ready-btn:hover { filter: brightness(1.12); }
 
 .wrath-hud-bar {
-  position: absolute;
-  top: 98px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(456px, 90%);
+  position: relative;
+  width: min(456px, 100%);
   padding: 5px 14px 6px;
   border-radius: 10px;
   background: rgba(12, 8, 26, 0.92);
   border: 1px solid rgba(192, 132, 252, 0.55);
   box-shadow: 0 4px 18px rgba(88, 28, 135, 0.45);
-  z-index: 17;
   display: none;
   flex-direction: column;
   gap: 4px;
@@ -603,7 +657,7 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   font-size: 11.5px;
   font-weight: 800;
 }
-.wrath-hud-title { color: #e9d5ff; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.wrath-hud-title { color: #e9d5ff; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wrath-hud-bar.danger .wrath-hud-title { color: #fecdd3; }
 .wrath-hud-meta {
   color: #fde047;
@@ -620,33 +674,102 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   border: 1px solid rgba(192, 132, 252, 0.30);
 }
 .wrath-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #a855f7, #e879f9, #f43f5e, #fde047);
-  transition: width 0.15s linear;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 .mobile-dash-btn {
   position: absolute;
-  right: 22px;
-  bottom: 24px;
-  width: 68px;
-  height: 68px;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  border: 2px solid rgba(56, 189, 248, 0.85);
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.45), rgba(30, 58, 138, 0.8));
+  border: 2px solid rgba(56, 189, 248, 0.88);
+  background: radial-gradient(circle at 38% 32%, rgba(56, 189, 248, 0.42), rgba(15, 23, 42, 0.92));
   color: #e0f2fe;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.15;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
-  z-index: 14;
+  touch-action: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52), 0 0 14px rgba(56, 189, 248, 0.25);
+  z-index: 16;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  padding: 0;
+  transition: transform 0.1s ease-out, border-color 0.16s ease;
+}
+.mobile-dash-btn .dash-cd-ring {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(rgba(7, 11, 22, 0.82) var(--dash-cd-deg, 0deg), transparent 0deg);
+  pointer-events: none;
+}
+.mobile-dash-btn .dash-btn-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.mobile-dash-btn .dash-btn-cd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  font-weight: 900;
+  color: #fef08a;
+  text-shadow: 0 1px 4px #000;
   display: none;
 }
-@media (pointer: coarse) {
-  .mobile-dash-btn { display: flex; align-items: center; justify-content: center; }
+.mobile-dash-btn.on-cd {
+  border-color: rgba(148, 163, 184, 0.50);
+  filter: saturate(0.65);
 }
-.mobile-dash-btn:active { transform: scale(0.92); }
+.mobile-dash-btn.on-cd .dash-btn-label { display: none; }
+.mobile-dash-btn.on-cd .dash-btn-cd { display: block; }
+.mobile-dash-btn .dash-charge-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  border: 1.5px solid #0b1120;
+  color: #0b1120;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+.mobile-dash-btn .dash-charge-badge.hidden { display: none; }
+@keyframes dashReadyRipple {
+  0%   { box-shadow: 0 0 0 0 rgba(103, 232, 249, 0.85), 0 6px 20px rgba(0, 0, 0, 0.5); border-color: #fef08a; }
+  100% { box-shadow: 0 0 0 18px rgba(103, 232, 249, 0), 0 6px 20px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.88); }
+}
+.mobile-dash-btn.ready-ripple {
+  animation: dashReadyRipple 0.45s ease-out;
+}
+@media (pointer: coarse) {
+  .mobile-dash-btn { display: flex; }
+}
+.mobile-dash-btn:active,
+.mobile-dash-btn.pressed { transform: scale(0.91); }
 .over-meta-row {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
   margin: 6px 0 10px; font-size: 11.5px;
@@ -693,6 +816,9 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
   max-height: 94%;
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .modal-box::-webkit-scrollbar { width: 6px; }
 .modal-box::-webkit-scrollbar-track { background: transparent; }
@@ -935,12 +1061,14 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   background: linear-gradient(168deg, var(--sk-bg-top) 0%, var(--sk-bg-bot) 78%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 22px var(--sk-glow), 0 8px 20px rgba(0, 0, 0, 0.42);
 }
-.upgrade-card.sect-skill-card::after {
+.upgrade-card.sect-skill-card.rarity-evolve::after,
+.upgrade-card.sect-skill-card.rarity-immortal::after,
+.trib-refine-card.rarity-divine::after {
   content: "";
   position: absolute;
   inset: 0;
   width: 48%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
   animation: skillCardSheen 3.6s ease-in-out infinite;
   pointer-events: none;
 }
@@ -1084,7 +1212,18 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .card-bond-hint { font-size: 10.8px; padding: 4px 7px; border-radius: 6px; background: rgba(15, 23, 42, 0.55); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); margin-top: auto; }
 .card-bond-hint.unlock { background: rgba(234, 179, 8, 0.18); border-color: rgba(250, 204, 21, 0.65); color: #fef08a; font-weight: 700; }
 
-.pause-bonds { text-align: left; margin: 10px 0 12px; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.pause-bonds {
+  text-align: left;
+  margin: 10px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
 .dmg-stats-panel {
   text-align: left;
   margin: 8px 0 12px;
@@ -1348,7 +1487,10 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .modal-box.trib-refine-modal {
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   max-width: 910px;
+  max-height: 94%;
   border: 1.8px solid rgba(250, 204, 21, 0.82);
   background:
     radial-gradient(circle at 50% -10%, rgba(192, 132, 252, 0.22), transparent 55%),
@@ -1368,6 +1510,14 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .trib-refine-content {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.trib-refine-header {
+  flex-shrink: 0;
 }
 .trib-refine-head-row {
   display: flex;
@@ -1446,8 +1596,17 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .trib-refine-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 12px;
   align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 2px 6px;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 @media (max-width: 720px) {
   .trib-refine-grid { grid-template-columns: 1fr; }
@@ -1718,9 +1877,12 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 }
 
 .trib-refine-footer {
-  margin-top: 13px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
   display: flex;
   justify-content: center;
+  flex-shrink: 0;
 }
 .trib-claim-all-btn {
   margin-top: 0;
@@ -1946,6 +2108,9 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .lb-table-wrap {
   max-height: 335px;
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   border-radius: 10px;
   background: rgba(9, 14, 26, 0.86);
   border: 1px solid rgba(148, 163, 184, 0.22);
@@ -2078,3 +2243,406 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .lb-close-btn { margin-top: 0; padding: 8px 28px; }
 
 .kbd { display: inline-block; padding: 1px 6px; border-radius: 5px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font-family: ui-monospace, monospace; font-size: 11px; }
+
+/* ============================================================================
+ * 移动端（竖屏 + 横屏）与触控性能专项适配 (v4.7.0)
+ * ============================================================================ */
+
+.dmg-cat-block {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 移动端 / 降画质档关闭常驻 HUD backdrop-filter，杜绝每帧 GPU 帧缓冲回读 */
+@media (pointer: coarse), (max-width: 768px) {
+  .hud-left,
+  .hud-stats-panel,
+  .trib-refine-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .hud-left {
+    background: rgba(8, 13, 24, 0.92);
+  }
+}
+.game-shell.low-quality .hud-left,
+.game-shell.low-quality .hud-stats-panel,
+.game-shell.low-quality .overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 统一移动端/小视口：极简单行顶栏、隐藏居中境界横幅与右上属性面板、缩窄底部技能栏并左对齐 */
+@media (max-width: 680px), (max-height: 500px), (pointer: coarse) and (max-width: 920px) {
+  .top-bar {
+    flex-wrap: nowrap;
+    height: calc(34px + env(safe-area-inset-top));
+    min-height: 34px;
+    padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    gap: 5px;
+    font-size: 11px;
+  }
+  .title-group {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .title-badge,
+  .ver-pill,
+  .diff-pill {
+    display: none;
+  }
+  .game-shell.app-state-start .title-badge {
+    display: inline;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game-shell.app-state-start .ver-pill {
+    display: inline-flex;
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  .mobile-realm-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 7px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .scene-pill {
+    display: none;
+  }
+  .stats-row {
+    gap: 7px;
+    font-size: 10.5px;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .stats-row span:nth-child(4) { display: none; }
+  .btn-group {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .top-bar .ctrl-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+    min-height: 26px;
+    white-space: nowrap;
+  }
+
+  /* 移动端隐藏居中占位的境界横幅（已合并至顶栏）及右上实时属性面板（暂停页可看） */
+  .realm-stage-banner,
+  .hud-stats-panel {
+    display: none !important;
+  }
+
+  /* 紧凑左上气血/修为 + 迷你宗门胶囊 */
+  .hud-top {
+    top: 6px;
+    left: max(6px, env(safe-area-inset-left));
+    right: max(6px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  .hud-left {
+    width: 174px;
+    max-width: 50%;
+    padding: 5px 7px;
+    gap: 3.5px;
+    border-radius: 9px;
+  }
+  .bar-row { gap: 4px; }
+  .bar-label { font-size: 9.5px; width: 22px; }
+  .bar-track { height: 12px; }
+  .bar-text { font-size: 9px; }
+  .hud-bonds { gap: 3px; margin-top: 1px; }
+  .bond-chip,
+  .hud-sig-pill {
+    font-size: 9px;
+    padding: 1px 5px;
+  }
+  .hud-roots { display: none; }
+
+  /* 顶部中央单栈紧凑化 */
+  .hud-center-stack {
+    top: 6px;
+    width: min(320px, 60%);
+    gap: 4px;
+  }
+  .trib-ready-btn {
+    padding: 6px 12px;
+    font-size: 11px;
+    min-height: 34px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wrath-hud-bar {
+    padding: 3px 8px 4px;
+    gap: 2px;
+  }
+  .wrath-hud-top { font-size: 10px; }
+  .wrath-hud-meta { font-size: 9.5px; }
+  .boss-name { font-size: 11px; }
+  .trib-flawless-pill { font-size: 9.5px; padding: 1px 6px; }
+  .boss-track { height: 11px; }
+  .boss-hp-num { font-size: 9px; }
+  .banner-toast { font-size: 11.5px; padding: 5px 12px; }
+  .realm-break-banner.minor { padding: 4px 14px; }
+  .realm-break-banner.minor .rbb-title { font-size: 13px; letter-spacing: 1px; }
+  .realm-break-banner.major { padding: 6px 16px; }
+  .realm-break-banner.major .rbb-title { font-size: 15px; letter-spacing: 1.5px; }
+  .realm-break-banner.major .rbb-sub { font-size: 10px; }
+
+  /* 底部技能栏：缩窄为 40x40px、隐藏末尾 Space 冲刺槽、左对齐绝不撞右下冲刺钮 */
+  .lol-skill-dock {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    transform: none;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    max-width: calc(100% - 104px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    overflow: hidden;
+  }
+  .lol-slot {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  .lol-slot.is-dash,
+  .lol-dock-sep {
+    display: none !important;
+  }
+  .lol-slot-icon { width: 24px; height: 24px; transform: translateY(-2px); }
+  .lol-slot-icon svg { width: 22px; height: 22px; }
+  .lol-slot-lv { font-size: 7px; padding: 0 2px; }
+  .lol-slot-name { font-size: 7.5px; padding: 0.5px 1px; }
+  .lol-cd-num { font-size: 11px; top: 7px; bottom: 10px; }
+  .lol-slot-passive,
+  .lol-slot-branch { font-size: 6.5px; padding: 0 2px; }
+
+  /* 移动端弹窗通用触控与吸底护栏 */
+  .overlay {
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .modal-box {
+    padding: 12px 12px 10px;
+    border-radius: 13px;
+    max-height: 96%;
+  }
+  .modal-title { font-size: 16px; margin-bottom: 4px; }
+  .modal-sub { font-size: 11.2px; margin-bottom: 8px; line-height: 1.42; }
+  .primary-btn {
+    min-height: 44px;
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  .ctrl-btn {
+    min-height: 36px;
+  }
+  .modal-sticky-footer,
+  .start-bottom-bar,
+  .level-actions {
+    position: sticky;
+    bottom: -10px;
+    z-index: 6;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.98) 28%);
+    margin: 8px -12px -10px;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+  }
+  .start-bottom-bar {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .start-action-btns {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .start-action-btns .primary-btn {
+    flex: 1;
+    min-width: 150px;
+  }
+  .start-sub { display: none; }
+  #sectPreviewCanvas { height: 122px; }
+  .preview-caption { font-size: 10.5px; min-height: 34px; padding: 5px 7px; }
+  .sect-opt { padding: 7px 8px; min-height: 44px; }
+  .sect-opt .s-title { font-size: 12px; }
+  .sect-opt .s-desc { font-size: 10px; }
+  .diff-opt { padding: 7px 9px; min-height: 44px; }
+  .upgrade-card { padding: 10px 10px; min-height: 44px; }
+  .upgrade-card.sect-skill-card { padding: 0 10px 10px; }
+  .skill-banner { margin: 0 -10px 2px; padding: 5px 10px; }
+  .skill-hero-name { font-size: 14px; }
+  .level-actions .ctrl-btn { min-height: 44px; flex: 1; }
+
+  /* 天地灵气淬体弹窗：固定头 + 滚动卡区 + 吸底主按钮，杜绝软锁截断 */
+  .modal-box.trib-refine-modal {
+    padding: 10px 10px 10px;
+    height: min(94%, 760px);
+  }
+  .trib-refine-head-row { gap: 6px; margin-bottom: 4px; }
+  .trib-refine-crown,
+  .trib-qi-mood { font-size: 10.5px; padding: 2.5px 9px; }
+  .trib-refine-sub { font-size: 10.8px; margin-bottom: 6px; line-height: 1.38; }
+  .trib-refine-card { padding: 9px 10px; gap: 5px; }
+  .trib-refine-card.is-shattered,
+  .trib-refine-card.is-dissolved { min-height: 112px; }
+  .root-emblem { width: 40px; height: 40px; }
+  .root-emblem svg { width: 28px; height: 28px; }
+  .btn-refine-up,
+  .btn-refine-dissolve { min-height: 44px; font-size: 12px; }
+  .trib-refine-footer { margin-top: 6px; padding-top: 6px; }
+  .trib-claim-all-btn {
+    min-width: 0;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  /* 金榜道号行防折字 + 触控热区 */
+  .lb-dao-row { padding: 6px 8px; gap: 6px; }
+  .dao-name-inline {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .dao-name-inline > span,
+  .dao-name-label {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dao-name-input {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    min-height: 36px;
+  }
+  .lb-save-name-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 36px;
+  }
+  .lb-tab,
+  .lb-diff-btn {
+    min-height: 36px;
+  }
+  .lb-table-wrap {
+    max-height: 42vh;
+  }
+}
+
+/* 手机竖屏专属微调 (390x844 等) */
+@media (max-width: 520px) {
+  .hud-center-stack {
+    top: 88px;
+    width: 92%;
+  }
+  .hud-left {
+    width: 186px;
+    max-width: 58%;
+  }
+  .diff-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .diff-opt .d-desc { display: none; }
+  .diff-opt .d-name { text-align: center; font-size: 11.5px; }
+  .start-bottom-bar { flex-direction: column; align-items: stretch; }
+  .start-action-btns { width: 100%; }
+}
+
+/* 手机横屏专属紧凑布局 (844x390 等超矮视口) */
+@media (max-height: 480px) {
+  .top-bar {
+    height: calc(30px + env(safe-area-inset-top));
+    min-height: 30px;
+  }
+  .hud-left {
+    width: 162px;
+    padding: 4px 6px;
+    gap: 2.5px;
+  }
+  .bar-track { height: 11px; }
+  .hud-center-stack {
+    top: 4px;
+    width: min(350px, 48%);
+    gap: 3px;
+  }
+  .mobile-dash-btn {
+    width: 66px;
+    height: 66px;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .lol-skill-dock {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    padding: 3px 5px;
+  }
+  .lol-slot {
+    width: 36px;
+    height: 36px;
+  }
+  .lol-slot-icon { width: 21px; height: 21px; }
+  .lol-slot-icon svg { width: 19px; height: 19px; }
+  .lol-slot-name { display: none; }
+
+  /* 横屏弹窗紧凑化：开屏两栏并排、升级卡横排 3 列、淬体卡横排 3 列可滚 + 吸底按钮 */
+  .modal-box {
+    max-height: 96%;
+    padding: 8px 12px;
+  }
+  .start-sect-layout {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .start-sect-layout .sect-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #sectPreviewCanvas { height: 88px; }
+  .preview-caption { display: none; }
+  .diff-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .diff-opt .d-desc { display: none; }
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px;
+  }
+  .cards-grid.four-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px;
+  }
+  .trib-refine-modal {
+    height: 96% !important;
+  }
+  .trib-refine-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 7px;
+  }
+  .trib-refine-sub { display: none; }
+  .trib-refine-card { padding: 7px 7px; gap: 4px; }
+  .trib-refine-card .root-emblem { width: 32px; height: 32px; }
+  .trib-refine-card .root-emblem svg { width: 22px; height: 22px; }
+  .trib-refine-card .divine-perk-box { padding: 4px 6px; }
+  .trib-refine-card .dp-desc { font-size: 9.5px; line-height: 1.25; }
+  .trib-refine-card .btn-refine-up,
+  .trib-refine-card .btn-refine-dissolve { min-height: 36px; padding: 5px 7px; font-size: 11px; }
+  .trib-claim-all-btn { min-height: 40px; padding: 7px 14px; font-size: 12.5px; }
+  .lb-table-wrap { max-height: 34vh; }
+}

@@ -1,0 +1,14 @@
+{
+  "version": "4.7.0",
+  "extendedSprites": [
+    "boss_trib_ape",
+    "boss_trib_phoenix",
+    "boss_trib_dragon",
+    "boss_trib_ancestor",
+    "boss_trib_heaven",
+    "boss_world_toad",
+    "boss_world_spider",
+    "boss_world_sword",
+    "trib_pillar"
+  ]
+}

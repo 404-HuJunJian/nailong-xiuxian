@@ -2,20 +2,21 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>奶蛙修仙传 v4.6.0 · 双道孔合道</title>
-<link rel="stylesheet" href="./css/style.css?v=4.6.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>奶蛙修仙传 v4.7.0 · 双道孔合道</title>
+<link rel="stylesheet" href="./css/style.css?v=4.7.0" />
 </head>
 <body>
-<div class="game-shell">
+<div class="game-shell app-state-start" id="gameShell">
   <div class="top-bar">
     <div class="title-group">
       <span class="title-badge">奶蛙修仙传 · 双道孔合道</span>
-      <span class="ver-pill" id="verBadge">v4.6.0</span>
+      <span class="ver-pill" id="verBadge">v4.7.0</span>
+      <span class="realm-pill mobile-realm-pill" id="realmBadge">炼气前期</span>
       <span class="diff-pill diff-normal" id="diffBadge">筑基修仙</span>
       <span class="scene-pill" id="sceneBadge">无限灵域</span>
     </div>
-    <div class="stats-row">
+    <div class="stats-row" id="topStatsRow">
       <span>存活 <b id="timeText">00:00</b></span>
       <span>斩妖 <b id="killText">0</b></span>
       <span>等级 <b id="lvText">Lv.1</b></span>
@@ -33,34 +34,26 @@
   <div class="stage-wrap" id="stageWrap">
     <canvas id="gameCanvas"></canvas>
 
-    <div class="hud-top">
+    <div class="hud-top" id="hudTop">
       <div class="hud-left">
         <div class="bar-row">
           <span class="bar-label">气血</span>
           <div class="bar-track">
-            <div class="bar-fill hp" id="hpFill" style="width:100%"></div>
+            <div class="bar-fill hp" id="hpFill"></div>
             <div class="bar-text" id="hpText">120 / 120</div>
           </div>
         </div>
         <div class="bar-row">
           <span class="bar-label">修为</span>
           <div class="bar-track">
-            <div class="bar-fill xp" id="xpFill" style="width:0%"></div>
+            <div class="bar-fill xp" id="xpFill"></div>
             <div class="bar-text" id="xpText">0 / 20</div>
-          </div>
-        </div>
-        <div class="bar-row">
-          <span class="bar-label">身法</span>
-          <div class="bar-track">
-            <div class="bar-fill dash" id="dashFill" style="width:100%"></div>
-            <div class="bar-text" id="dashText">缩地成寸 就绪</div>
           </div>
         </div>
         <div class="hud-bonds" id="bondBar"></div>
         <div class="hud-roots" id="rootBar"></div>
       </div>
       <div class="hud-right">
-        <div class="hud-skills" id="skillBar"></div>
         <div class="hud-stats-panel collapsed hidden" id="statsHudPanel">
           <div class="hud-stats-head">
             <span class="hud-stats-title">📊 实时属性 [Tab]</span>
@@ -70,10 +63,10 @@
             <div class="hud-stat-row"><span class="hud-stat-k">伤害倍率</span><span class="hud-stat-v" id="stDmg">100%</span></div>
             <div class="hud-stat-row"><span class="hud-stat-k">暴击率</span><span class="hud-stat-v" id="stCrit">12%</span></div>
             <div class="hud-stat-row"><span class="hud-stat-k">冷却缩减</span><span class="hud-stat-v" id="stCdr">0%</span></div>
-            <div class="hud-stat-row"><span class="hud-stat-k">移动速度</span><span class="hud-stat-v" id="stSpd">194</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">移动速度</span><span class="hud-stat-v" id="stSpd">9.7米/秒</span></div>
             <div class="hud-stat-row"><span class="hud-stat-k">气血/回血</span><span class="hud-stat-v" id="stHpRegen">120 · +0.6/s</span></div>
             <div class="hud-stat-row"><span class="hud-stat-k">受击减伤</span><span class="hud-stat-v" id="stDr">0%</span></div>
-            <div class="hud-stat-row"><span class="hud-stat-k">拾取/修为</span><span class="hud-stat-v" id="stPickupXp">98 · 100%</span></div>
+            <div class="hud-stat-row"><span class="hud-stat-k">拾取/修为</span><span class="hud-stat-v" id="stPickupXp">4.9米 · 100%</span></div>
             <div class="hud-stat-row"><span class="hud-stat-k">气运值</span><span class="hud-stat-v" id="stLuck">0.0 (38%)</span></div>
           </div>
         </div>
@@ -82,51 +75,65 @@
 
     <div class="realm-edge-glow" id="realmEdgeGlow"></div>
 
-    <div class="realm-stage-banner r-0" id="realmStageBanner">
-      <span class="realm-stage-text" id="realmStageText">炼气前期</span>
+    <!-- Single Vertical Center Stack: eliminates all overlap between Realm, Tribulation Button, Wrath Bar, Boss Bar, Breakthrough Banner & Toast -->
+    <div class="hud-center-stack" id="hudCenterStack">
+      <div class="realm-stage-banner r-0" id="realmStageBanner">
+        <span class="realm-stage-text" id="realmStageText">炼气前期</span>
+      </div>
+
+      <button class="trib-ready-btn" id="btnTriggerTrib">⚡ 境界圆满 · 点击或按 [T] 引动天劫</button>
+
+      <div class="wrath-hud-bar" id="wrathHudBar">
+        <div class="wrath-hud-top">
+          <span class="wrath-hud-title" id="wrathHudTitle">☁️ 劫云凝聚中</span>
+          <span class="wrath-hud-meta" id="wrathHudMeta">压境 +0/3级</span>
+        </div>
+        <div class="wrath-track"><div class="wrath-fill" id="wrathHudFill"></div></div>
+      </div>
+
+      <div class="boss-bar-wrap" id="bossBarWrap">
+        <div class="boss-head-row">
+          <div class="boss-name" id="bossName">【妖王降世】</div>
+          <span class="trib-flawless-pill hidden" id="tribFlawlessPill">✨ 无伤挑战 · 圆满灵气</span>
+        </div>
+        <div class="boss-track">
+          <div class="boss-fill" id="bossFill"></div>
+          <div class="boss-hp-num" id="bossHpNum"></div>
+        </div>
+        <div class="boss-shield-row" id="bossShieldRow">
+          <span class="boss-shield-txt" id="bossShieldTxt">天劫护盾 9.0s</span>
+          <div class="boss-shield-track"><div class="boss-shield-fill" id="bossShieldFill"></div></div>
+        </div>
+      </div>
+
+      <div class="realm-break-banner" id="realmBreakBanner">
+        <div class="rbb-title" id="rbbTitle"></div>
+        <div class="rbb-sub" id="rbbSub"></div>
+      </div>
+
+      <div class="banner-toast" id="bannerToast">渡劫降临！</div>
     </div>
 
-    <div class="realm-break-banner" id="realmBreakBanner">
-      <div class="rbb-title" id="rbbTitle"></div>
-      <div class="rbb-sub" id="rbbSub"></div>
-    </div>
-
-    <div class="boss-bar-wrap" id="bossBarWrap">
-      <div class="boss-head-row">
-        <div class="boss-name" id="bossName">【妖王降世】</div>
-        <span class="trib-flawless-pill hidden" id="tribFlawlessPill">✨ 无伤挑战 · 圆满灵气</span>
-      </div>
-      <div class="boss-track">
-        <div class="boss-fill" id="bossFill"></div>
-        <div class="boss-hp-num" id="bossHpNum"></div>
-      </div>
-      <div class="boss-shield-row" id="bossShieldRow">
-        <span class="boss-shield-txt" id="bossShieldTxt">天劫护盾 9.0s</span>
-        <div class="boss-shield-track"><div class="boss-shield-fill" id="bossShieldFill"></div></div>
-      </div>
-    </div>
-
-    <div class="banner-toast" id="bannerToast">渡劫降临！</div>
-    <button class="trib-ready-btn" id="btnTriggerTrib">⚡ 境界圆满 · 点击或按 [T] 引动天劫</button>
-    <div class="wrath-hud-bar" id="wrathHudBar">
-      <div class="wrath-hud-top">
-        <span class="wrath-hud-title" id="wrathHudTitle">☁️ 劫云凝聚中</span>
-        <span class="wrath-hud-meta" id="wrathHudMeta">压境 +0/3级</span>
-      </div>
-      <div class="wrath-track"><div class="wrath-fill" id="wrathHudFill" style="width:0%"></div></div>
-    </div>
     <div class="lol-skill-dock hidden" id="lolSkillDock"></div>
-    <button class="mobile-dash-btn" id="btnDash">缩地<br/>冲刺</button>
+
+    <button type="button" class="mobile-dash-btn" id="btnDash" aria-label="缩地冲刺">
+      <span class="dash-cd-ring" id="btnDashRing"></span>
+      <span class="dash-btn-inner">
+        <span class="dash-btn-label" id="btnDashLabel">缩地<br/>冲刺</span>
+        <span class="dash-btn-cd" id="btnDashCd"></span>
+      </span>
+      <span class="dash-charge-badge hidden" id="btnDashCharges">×2</span>
+    </button>
 
     <!-- Start Overlay -->
     <div class="overlay" id="startOverlay">
       <div class="modal-box start-modal">
-        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.6.0</span></div>
-        <div class="modal-sub">
+        <div class="modal-title">奶蛙修仙传 · 双道孔合道与宗门绝活 <span class="ver-pill start-ver-pill" id="startVerBadge">v4.7.0</span></div>
+        <div class="modal-sub start-sub">
           <b>逢偶数级</b>淬炼 7 大根骨（凡/精/极/圣） · <b>逢奇数级破境</b>必出宗门功法、<b>流派质变分支</b>与<b>宗门秘传</b> · <b>每 8 级圆满</b>渡大天劫（元婴破境开辅修并赠初始法宝）！<br/>
           操作：<span class="kbd">WASD</span> / 方向键 或 拖拽移动 · <span class="kbd">Space</span> 冲刺 · <span class="kbd">T</span> 引动渡劫 · 升级按 <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> 选卡
         </div>
-        <div class="section-label">第一步：选择主修宗门（右侧实时演示【本命绝活】与【正道仙器】实机效果）</div>
+        <div class="section-label">第一步：选择主修宗门（实时演示【本命绝活】与【正道仙器】实机效果）</div>
         <div class="start-sect-layout">
           <div class="sect-picker" id="startSectPicker"></div>
           <div class="sect-preview-panel">
@@ -172,13 +179,15 @@
       <div class="modal-box trib-modal" style="max-width:540px;">
         <div class="modal-title" id="tribIntroTitle">⚡ 筑基天劫 · 雷云压顶 ⚡</div>
         <div class="modal-sub" id="tribIntroDesc"></div>
-        <button class="primary-btn trib-btn" id="btnEnterTrib">迎战天劫！</button>
+        <div class="modal-sticky-footer">
+          <button class="primary-btn trib-btn" id="btnEnterTrib">迎战天劫！</button>
+        </div>
       </div>
     </div>
 
     <!-- Level Up Overlay -->
     <div class="overlay hidden" id="levelOverlay">
-      <div class="modal-box" id="levelModalBox">
+      <div class="modal-box level-modal" id="levelModalBox">
         <div class="modal-title" id="levelTitle">✨ 灵气圆满 · 择一仙缘</div>
         <div class="modal-sub" id="levelSub">奶蛙仰天捧肚大笑：「哈哈哈！本蛙又变强啦！」（点击卡片或按 1 / 2 / 3 键选择）</div>
         <div class="cards-grid" id="cardsGrid"></div>
@@ -189,18 +198,20 @@
       </div>
     </div>
 
-    <!-- Major Realm Spirit Qi Refining Overlay v2 (极简动态星海灵气淬体 · 存活全收 / 散灵冲神) -->
+    <!-- Major Realm Spirit Qi Refining Overlay v2 (Flex-Column 固定头部 + 滚动卡牌区 + 吸底出关按钮) -->
     <div class="overlay hidden" id="tribRefineOverlay">
       <div class="modal-box trib-refine-modal" id="tribRefineModal">
         <canvas class="trib-qi-canvas" id="tribQiCanvas"></canvas>
         <div class="trib-refine-content">
-          <div class="trib-refine-head-row">
-            <span class="trib-refine-crown" id="tribRefineCrown">⚡ 大境突破 · 引灵淬骨</span>
-            <span class="trib-qi-mood mood-vast" id="tribQiMood">🌌 天地灵气：浩瀚如海</span>
-          </div>
-          <div class="modal-title" id="tribRefineTitle">🌟 晋升【筑基前期】· 天地灵气淬体</div>
-          <div class="modal-sub trib-refine-sub" id="tribRefineSub">
-            淬体汲取天地灵气（灵气渐薄后高阶更难突破）；可将高阶根骨<b>【归还灵气】</b>滋养主卡冲击<b>神品</b>，出关时场上存活根骨<b>全部吸收</b>！
+          <div class="trib-refine-header">
+            <div class="trib-refine-head-row">
+              <span class="trib-refine-crown" id="tribRefineCrown">⚡ 大境突破 · 引灵淬骨</span>
+              <span class="trib-qi-mood mood-vast" id="tribQiMood">🌌 天地灵气：浩瀚如海</span>
+            </div>
+            <div class="modal-title" id="tribRefineTitle">🌟 晋升【筑基前期】· 天地灵气淬体</div>
+            <div class="modal-sub trib-refine-sub" id="tribRefineSub">
+              淬体汲取天地灵气（灵气渐薄后高阶更难突破）；可将高阶根骨<b>【归还灵气】</b>滋养主卡冲击<b>神品</b>，出关时场上存活根骨<b>全部吸收</b>！
+            </div>
           </div>
           <div class="trib-refine-grid" id="tribRefineGrid"></div>
           <div class="trib-refine-footer">
@@ -212,12 +223,12 @@
 
     <!-- Pause Overlay -->
     <div class="overlay hidden" id="pauseOverlay">
-      <div class="modal-box" style="max-width:560px;">
+      <div class="modal-box pause-modal" style="max-width:560px;">
         <div class="modal-title">☯ 打坐调息 · 道统羁绊与伤害统计</div>
         <div class="modal-sub" style="margin-bottom:8px;">主/辅修宗门的法宝与功法升级会累加羁绊点数（3 / 6 / 10 点解锁质变），7 大通用根骨永久强化基础属性：</div>
         <div class="pause-bonds" id="pauseBonds"></div>
         <div class="dmg-stats-panel" id="pauseDmgStats"></div>
-        <div class="pause-btn-row">
+        <div class="pause-btn-row modal-sticky-footer">
           <button class="primary-btn" id="btnResume">继续修炼</button>
           <button class="primary-btn victory-end-btn" id="btnPauseFinishEndless" style="display:none">🏆 功德圆满 · 飞升结算</button>
         </div>
@@ -280,7 +291,7 @@
           <div class="summary-cell"><div class="k">渡劫成功</div><div class="v" id="sumTrib">0 次</div></div>
         </div>
         <div class="dmg-stats-panel" id="overDmgStats"></div>
-        <div class="over-btn-row">
+        <div class="over-btn-row modal-sticky-footer">
           <button type="button" class="ctrl-btn lb-open-btn" id="btnOverLeaderboard">🏆 查看仙界金榜</button>
           <button class="primary-btn" id="btnRetry">🏠 返回首页</button>
         </div>
@@ -305,7 +316,7 @@
 
         <div class="lb-dao-row">
           <div class="dao-name-inline">
-            <span>🏷️ 我的道号：</span>
+            <span class="dao-name-label">🏷️ 我的道号：</span>
             <input type="text" id="lbDaoNameInput" class="dao-name-input" maxlength="10" placeholder="输入道号(最多10字)" />
             <button type="button" class="ctrl-btn lb-save-name-btn" id="btnLbSaveName">保存道号</button>
           </div>
@@ -328,7 +339,7 @@
           <div class="lb-empty">正在读取仙界玉简…</div>
         </div>
 
-        <div class="lb-footer">
+        <div class="lb-footer modal-sticky-footer">
           <button type="button" class="primary-btn lb-close-btn" id="btnCloseLeaderboard">关闭金榜</button>
         </div>
       </div>
@@ -336,11 +347,11 @@
   </div>
 </div>
 
-<script src="./js/storage.js?v=4.6.0"></script>
-<script src="./js/audio.js?v=4.6.0"></script>
-<script src="./js/sprites.js?v=4.6.0"></script>
-<script src="./js/data.js?v=4.6.0"></script>
-<script src="./js/renderer.js?v=4.6.0"></script>
-<script src="./js/game.js?v=4.6.0"></script>
+<script src="./js/storage.js?v=4.7.0"></script>
+<script src="./js/audio.js?v=4.7.0"></script>
+<script src="./js/sprites.js?v=4.7.0"></script>
+<script src="./js/data.js?v=4.7.0"></script>
+<script src="./js/renderer.js?v=4.7.0"></script>
+<script src="./js/game.js?v=4.7.0"></script>
 </body>
 </html>
