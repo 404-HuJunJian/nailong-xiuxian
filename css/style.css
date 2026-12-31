@@ -1346,18 +1346,41 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .trib-flawless-pill.hidden { display: none; }
 
 .modal-box.trib-refine-modal {
-  max-width: 900px;
+  position: relative;
+  overflow: hidden;
+  max-width: 910px;
   border: 1.8px solid rgba(250, 204, 21, 0.82);
   background:
-    radial-gradient(circle at 50% -8%, rgba(217, 70, 239, 0.20), transparent 52%),
-    radial-gradient(circle at 50% 105%, rgba(56, 189, 248, 0.12), transparent 55%),
-    linear-gradient(180deg, #17152e 0%, #0d1424 100%);
-  box-shadow: 0 0 48px rgba(192, 132, 252, 0.26), 0 24px 60px rgba(0, 0, 0, 0.78);
+    radial-gradient(circle at 50% -10%, rgba(192, 132, 252, 0.22), transparent 55%),
+    radial-gradient(circle at 50% 108%, rgba(56, 189, 248, 0.14), transparent 58%),
+    linear-gradient(180deg, #131129 0%, #0a101f 100%);
+  box-shadow: 0 0 52px rgba(168, 85, 247, 0.28), 0 24px 64px rgba(0, 0, 0, 0.82);
+}
+.trib-qi-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+}
+.trib-refine-content {
+  position: relative;
+  z-index: 1;
+}
+.trib-refine-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
 }
 .trib-refine-crown {
-  display: inline-block;
-  padding: 3px 14px;
-  margin-bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3.5px 14px;
   border-radius: 999px;
   background: rgba(168, 85, 247, 0.22);
   border: 1px solid rgba(216, 180, 254, 0.65);
@@ -1367,120 +1390,57 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   letter-spacing: 0.8px;
 }
 .trib-refine-crown.flawless {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.28), rgba(234, 179, 8, 0.32));
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.30), rgba(234, 179, 8, 0.34));
   border-color: #fde047;
   color: #fef08a;
-  box-shadow: 0 0 18px rgba(250, 204, 21, 0.36);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.38);
 }
-.trib-refine-sub {
-  margin-bottom: 10px;
-  font-size: 12.2px;
-  line-height: 1.5;
-}
-
-.trib-qi-panel {
-  background: rgba(10, 16, 30, 0.88);
-  border: 1px solid rgba(125, 211, 252, 0.35);
-  border-radius: 12px;
-  padding: 10px 14px 14px;
-  margin-bottom: 12px;
-  text-align: left;
-}
-.trib-qi-top {
-  display: flex;
+.trib-qi-mood {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 7px;
-}
-.trib-qi-left {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.trib-qi-label {
-  font-size: 13px;
-  font-weight: 900;
-  color: #7dd3fc;
-}
-.trib-qi-val {
-  font-size: 21px;
-  font-weight: 900;
-  color: #fef08a;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  text-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
-}
-.trib-qi-cap {
-  font-size: 12px;
-  color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-.trib-qi-mod {
-  font-size: 12px;
-  font-weight: 800;
-  padding: 2.5px 10px;
+  padding: 3.5px 14px;
   border-radius: 999px;
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  transition: background 0.28s, border-color 0.28s, color 0.28s, box-shadow 0.28s, transform 0.22s;
 }
-.trib-qi-mod.positive {
-  background: rgba(16, 185, 129, 0.20);
-  border-color: rgba(52, 211, 153, 0.68);
-  color: #6ee7b7;
-}
-.trib-qi-mod.neutral {
-  background: rgba(234, 179, 8, 0.20);
-  border-color: rgba(250, 204, 21, 0.68);
+.trib-qi-mood.mood-vast {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.28), rgba(234, 179, 8, 0.24));
+  border: 1px solid rgba(253, 224, 71, 0.82);
   color: #fef08a;
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.42);
 }
-.trib-qi-mod.negative {
+.trib-qi-mood.mood-abundant {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.72);
+  color: #6ee7b7;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.26);
+}
+.trib-qi-mood.mood-thin {
   background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(251, 191, 36, 0.48);
+  border: 1px solid rgba(251, 191, 36, 0.52);
   color: #fcd34d;
 }
-.trib-qi-mod.depleted {
+.trib-qi-mood.mood-depleted {
   background: rgba(225, 29, 72, 0.20);
-  border-color: rgba(251, 113, 133, 0.58);
+  border: 1px solid rgba(251, 113, 133, 0.58);
   color: #fda4af;
 }
-.trib-qi-track {
-  position: relative;
-  width: 100%;
-  height: 11px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  overflow: visible;
+@keyframes qiMoodSurge {
+  0%   { transform: scale(1); filter: brightness(1); }
+  45%  { transform: scale(1.08); filter: brightness(1.45); }
+  100% { transform: scale(1); filter: brightness(1); }
 }
-.trib-qi-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 45%, #a855f7 75%, #facc15 100%);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+.trib-qi-mood.pulse-surge {
+  animation: qiMoodSurge 0.44s ease-out;
 }
-.trib-qi-tick100 {
-  position: absolute;
-  left: 71.43%;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  background: #fde047;
-  box-shadow: 0 0 6px rgba(250, 204, 21, 0.9);
-  pointer-events: none;
-}
-.trib-qi-tick100 span {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 9.5px;
-  font-weight: 800;
-  color: #fde047;
-  white-space: nowrap;
-  opacity: 0.88;
+
+.trib-refine-sub {
+  margin-bottom: 12px;
+  font-size: 12.2px;
+  line-height: 1.52;
+  color: #cbd5e1;
 }
 
 .trib-refine-grid {
@@ -1503,31 +1463,32 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   align-items: center;
   text-align: center;
   gap: 7px;
-  background: linear-gradient(180deg, rgba(20, 28, 46, 0.95), rgba(13, 19, 33, 0.98));
+  background: linear-gradient(180deg, rgba(20, 28, 48, 0.86), rgba(11, 16, 30, 0.93));
+  backdrop-filter: blur(5px);
   border: 1.5px solid rgba(148, 163, 184, 0.36);
-  transition: transform 0.16s, border-color 0.2s, box-shadow 0.2s;
+  transition: transform 0.16s, border-color 0.22s, box-shadow 0.22s;
 }
 .trib-refine-card.rarity-fine {
-  border-color: rgba(56, 189, 248, 0.68);
-  background: linear-gradient(180deg, rgba(14, 42, 68, 0.95), rgba(13, 20, 35, 0.98));
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.72);
+  background: linear-gradient(180deg, rgba(14, 44, 72, 0.86), rgba(12, 19, 34, 0.93));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
 }
 .trib-refine-card.rarity-epic {
-  border-color: rgba(192, 132, 252, 0.78);
-  background: linear-gradient(180deg, rgba(44, 22, 74, 0.95), rgba(14, 19, 35, 0.98));
-  box-shadow: 0 0 22px rgba(168, 85, 247, 0.24);
+  border-color: rgba(192, 132, 252, 0.82);
+  background: linear-gradient(180deg, rgba(46, 22, 78, 0.88), rgba(13, 18, 34, 0.94));
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.26);
 }
 .trib-refine-card.rarity-saint {
-  border-color: rgba(250, 204, 21, 0.88);
-  background: linear-gradient(180deg, rgba(66, 40, 12, 0.95), rgba(16, 20, 34, 0.98));
-  box-shadow: 0 0 26px rgba(250, 204, 21, 0.28);
+  border-color: rgba(250, 204, 21, 0.90);
+  background: linear-gradient(180deg, rgba(70, 42, 12, 0.88), rgba(15, 19, 33, 0.94));
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.30);
 }
 .trib-refine-card.rarity-divine {
   border: 2px solid #fb7185;
   background:
-    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.26), transparent 58%),
-    linear-gradient(175deg, rgba(96, 18, 44, 0.96) 0%, rgba(30, 17, 46, 0.98) 65%, rgba(14, 18, 32, 0.99) 100%);
-  box-shadow: 0 0 32px rgba(244, 63, 94, 0.42), inset 0 0 18px rgba(250, 204, 21, 0.22);
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.28), transparent 58%),
+    linear-gradient(175deg, rgba(98, 18, 46, 0.92) 0%, rgba(30, 17, 46, 0.95) 65%, rgba(13, 17, 31, 0.97) 100%);
+  box-shadow: 0 0 34px rgba(244, 63, 94, 0.45), inset 0 0 18px rgba(250, 204, 21, 0.24);
 }
 .rarity-divine .root-emblem {
   border-color: #fde047;
@@ -1541,32 +1502,52 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 .rarity-divine .root-stat-v { color: #fecdd3; }
 
 @keyframes refinePop {
-  0%   { transform: scale(0.96); filter: brightness(1.55); }
-  55%  { transform: scale(1.025); }
+  0%   { transform: scale(0.95); filter: brightness(1.65); }
+  55%  { transform: scale(1.03); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes refineLeapFlash {
+  0%   { transform: scale(0.93); filter: brightness(2.0); box-shadow: 0 0 46px rgba(253, 224, 71, 0.95); }
+  45%  { transform: scale(1.045); box-shadow: 0 0 38px rgba(217, 70, 239, 0.85); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 @keyframes refineShake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px) rotate(-1deg); }
-  45% { transform: translateX(6px) rotate(1deg); }
+  20% { transform: translateX(-7px) rotate(-1.2deg); }
+  45% { transform: translateX(7px) rotate(1.2deg); }
   70% { transform: translateX(-4px); }
 }
-.trib-refine-card.just-upgraded { animation: refinePop 0.36s ease-out; }
-.trib-refine-card.just-destroyed { animation: refineShake 0.34s ease-out; }
+.trib-refine-card.just-upgraded { animation: refinePop 0.38s ease-out; }
+.trib-refine-card.just-leaped { animation: refineLeapFlash 0.56s cubic-bezier(0.22, 1, 0.36, 1); }
+.trib-refine-card.just-destroyed { animation: refineShake 0.36s ease-out; }
+
+.refine-leap-tag {
+  position: absolute;
+  top: 34px;
+  right: 8px;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  background: linear-gradient(90deg, rgba(234, 179, 8, 0.92), rgba(217, 70, 239, 0.92));
+  color: #fff;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+  pointer-events: none;
+}
 
 .trib-refine-card.is-shattered {
-  border-color: rgba(244, 63, 94, 0.28);
-  background: repeating-linear-gradient(135deg, rgba(24, 16, 24, 0.92) 0 10px, rgba(15, 18, 28, 0.94) 10px 20px);
+  border-color: rgba(244, 63, 94, 0.26);
+  background: repeating-linear-gradient(135deg, rgba(24, 14, 24, 0.76) 0 10px, rgba(13, 16, 26, 0.80) 10px 20px);
   justify-content: center;
-  min-height: 290px;
-  opacity: 0.72;
+  min-height: 288px;
+  opacity: 0.74;
 }
 .trib-refine-card.is-dissolved {
-  border-color: rgba(45, 212, 191, 0.30);
-  background: linear-gradient(180deg, rgba(13, 38, 44, 0.78), rgba(12, 19, 32, 0.90));
+  border-color: rgba(45, 212, 191, 0.32);
+  background: radial-gradient(circle at 50% 35%, rgba(45, 212, 191, 0.14), rgba(11, 18, 32, 0.80));
   justify-content: center;
-  min-height: 290px;
-  opacity: 0.78;
+  min-height: 288px;
+  opacity: 0.80;
 }
 .refine-dead-ico { font-size: 32px; line-height: 1; margin-bottom: 4px; }
 .refine-dead-title { font-size: 14px; font-weight: 900; color: #fda4af; }
@@ -1616,15 +1597,15 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   margin-top: auto;
   padding: 7px 9px;
   border-radius: 9px;
-  background: rgba(15, 20, 36, 0.78);
+  background: rgba(15, 20, 36, 0.80);
   border: 1px dashed rgba(251, 113, 133, 0.40);
   text-align: left;
 }
 .divine-perk-box.unlocked {
   border-style: solid;
   border-color: #fde047;
-  background: linear-gradient(135deg, rgba(159, 18, 57, 0.46), rgba(113, 63, 18, 0.38));
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.28);
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.48), rgba(113, 63, 18, 0.40));
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.30);
 }
 .divine-perk-box.owned {
   border-color: rgba(148, 163, 184, 0.32);
@@ -1654,22 +1635,27 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
 }
 .btn-refine-up {
   width: 100%;
-  padding: 8px 10px;
+  padding: 8.5px 11px;
   border-radius: 8px;
   border: 1px solid rgba(250, 204, 21, 0.72);
   background: linear-gradient(135deg, #7c2d12 0%, #b45309 50%, #a21caf 100%);
   color: #fff;
-  font-size: 12px;
+  font-size: 12.2px;
   font-weight: 900;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  transition: filter 0.14s, transform 0.12s;
+  transition: filter 0.14s, transform 0.12s, box-shadow 0.16s;
+}
+.btn-refine-up.to-divine {
+  border-color: #fde047;
+  background: linear-gradient(135deg, #9f1239 0%, #c2410c 52%, #a21caf 100%);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.36);
 }
 .btn-refine-up:hover:not(:disabled) {
-  filter: brightness(1.15);
+  filter: brightness(1.16);
   transform: translateY(-1px);
 }
 .btn-refine-up:disabled {
@@ -1680,80 +1666,75 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; cursor: crosshair
   justify-content: center;
 }
 .btn-refine-up.maxed-divine {
-  background: linear-gradient(90deg, rgba(190, 18, 60, 0.45), rgba(180, 83, 9, 0.45));
+  background: linear-gradient(90deg, rgba(190, 18, 60, 0.48), rgba(180, 83, 9, 0.48));
   border-color: #fde047;
   color: #fef08a;
 }
 .refine-rate-pill {
-  padding: 1px 7px;
+  padding: 1.5px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 11.2px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: rgba(10, 15, 28, 0.78);
+  background: rgba(10, 15, 28, 0.82);
   color: #4ade80;
+  transition: transform 0.18s, color 0.18s;
 }
 .refine-rate-pill.mid { color: #fde047; }
 .refine-rate-pill.low { color: #fb7185; }
-
-.refine-sub-actions {
-  display: flex;
-  gap: 6px;
-  width: 100%;
+.refine-rate-pill.rate-boosted {
+  animation: qiMoodSurge 0.42s ease-out;
 }
+
 .btn-refine-dissolve {
-  flex: 0 0 auto;
-  padding: 7px 9px;
+  width: 100%;
+  padding: 6.5px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(45, 212, 191, 0.52);
-  background: rgba(15, 118, 110, 0.26);
+  border: 1px solid rgba(45, 212, 191, 0.48);
+  background: rgba(15, 118, 110, 0.24);
   color: #5eead4;
   font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.14s, border-color 0.14s;
+  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
   white-space: nowrap;
 }
-.btn-refine-dissolve:hover {
-  background: rgba(20, 184, 166, 0.38);
-  border-color: #99f6e4;
-}
-.btn-refine-claim {
-  flex: 1 1 auto;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(56, 189, 248, 0.58);
-  background: rgba(14, 116, 144, 0.32);
-  color: #e0f2fe;
-  font-size: 12px;
-  font-weight: 900;
-  cursor: pointer;
-  transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
-}
-.btn-refine-claim:hover {
-  background: rgba(2, 132, 199, 0.50);
-  border-color: #7dd3fc;
-}
-.btn-refine-claim.high-tier {
-  border-color: #fde047;
-  background: linear-gradient(135deg, rgba(202, 138, 4, 0.42), rgba(16, 185, 129, 0.36));
+.btn-refine-dissolve.rich {
+  border-color: rgba(250, 204, 21, 0.68);
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.34), rgba(180, 83, 9, 0.30));
   color: #fef08a;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+  box-shadow: 0 0 12px rgba(45, 212, 191, 0.20);
+}
+.btn-refine-dissolve:hover:not(:disabled) {
+  background: rgba(20, 184, 166, 0.40);
+  border-color: #99f6e4;
+  color: #ecfeff;
+}
+.btn-refine-dissolve:disabled {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #64748b;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
-.trib-refine-empty {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 11px;
-  background: rgba(30, 18, 28, 0.88);
-  border: 1px solid rgba(244, 63, 94, 0.45);
+.trib-refine-footer {
+  margin-top: 13px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
+  justify-content: center;
 }
-.trib-refine-empty.hidden { display: none; }
-.tre-msg { font-size: 13px; font-weight: 800; color: #fecdd3; }
-.trib-ash-btn { margin-top: 0; padding: 9px 22px; font-size: 13.5px; }
+.trib-claim-all-btn {
+  margin-top: 0;
+  min-width: 310px;
+  padding: 11px 28px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.28);
+}
+.trib-claim-all-btn.ash-mode {
+  background: linear-gradient(135deg, #475569 0%, #be123c 100%);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.28);
+}
 
 .root-chip.divine {
   border-color: rgba(251, 113, 133, 0.82);

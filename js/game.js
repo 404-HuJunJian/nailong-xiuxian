@@ -89,15 +89,14 @@ const cardsGrid = document.getElementById('cardsGrid');
 const btnRerollCards = document.getElementById('btnRerollCards');
 const btnSkipLevelUp = document.getElementById('btnSkipLevelUp');
 const tribRefineOverlay = document.getElementById('tribRefineOverlay');
+const tribRefineModal = document.getElementById('tribRefineModal');
+const tribQiCanvas = document.getElementById('tribQiCanvas');
 const tribRefineCrown = document.getElementById('tribRefineCrown');
+const tribQiMood = document.getElementById('tribQiMood');
 const tribRefineTitle = document.getElementById('tribRefineTitle');
 const tribRefineSub = document.getElementById('tribRefineSub');
-const tribQiVal = document.getElementById('tribQiVal');
-const tribQiMod = document.getElementById('tribQiMod');
-const tribQiFill = document.getElementById('tribQiFill');
 const tribRefineGrid = document.getElementById('tribRefineGrid');
-const tribRefineEmpty = document.getElementById('tribRefineEmpty');
-const btnTribAshExit = document.getElementById('btnTribAshExit');
+const btnTribClaimAll = document.getElementById('btnTribClaimAll');
 const pauseOverlay = document.getElementById('pauseOverlay');
 const pauseBonds = document.getElementById('pauseBonds');
 const pauseDmgStats = document.getElementById('pauseDmgStats');
@@ -278,6 +277,7 @@ const WRATH_MAX_SEC = 72;
 const WRATH_MAX_OVER_LV = 3;
 let tribWrathTimer = 0, tribWrathRatio = 0, tribWrathBoltTimer = 2.0, tribWrathFlash = 0, tribWrathWarnStage = 0;
 let tribFlawless = true, lastTribFlawless = false, tribTracksFlawless = false, tribRefineState = null;
+let pendingPostCardRefine = null, tribRefineOpenedAt = 0;
 let swordRainTimer = 6, fireTrailTimer = 0;
 let lbViewState = { version: GAME_VERSION, boardType: 'ascend', difficulty: 'normal', returnState: 'start' };
 let lastSubmittedLbPayload = null;
@@ -300,13 +300,22 @@ function getShafaDmgMult() {
   return hasDivineRoot('shafa') ? 0.85 : 1;
 }
 function calcXpNeed(lv) {
-  // 炼气->筑基 (Lv.1~16) 保持原汁原味的快节奏爽感；金丹期 (Lv.17+) 起平缓爬坡，元婴后趋于 ~1000-1200 稳定平台，彻底消除中后期几千经验卡级！
   if (lv <= 16) {
     return Math.round(14 + lv * 14 + Math.pow(lv, 1.92) * 1.45);
   }
-  const base16 = Math.round(14 + 16 * 14 + Math.pow(16, 1.92) * 1.45);
-  const over = lv - 16;
-  return Math.round(base16 + Math.min(12, over) * 38 + Math.max(0, over - 12) * 10);
+  const base16 = 535;
+  if (lv <= 32) {
+    const o = lv - 16;
+    return Math.round(base16 + o * 42 + Math.pow(o, 1.38) * 3.8);
+  }
+  const base32 = 1381;
+  if (lv <= 48) {
+    const o = lv - 32;
+    return Math.round(base32 + o * 76 + Math.pow(o, 1.42) * 6.8);
+  }
+  const base48 = 2946;
+  const o = lv - 48;
+  return Math.round(base48 + 1100 + o * 340 + Math.pow(o, 1.35) * 38.0);
 }
 function updateTribFlawlessHud() {
   if (!tribFlawlessPill) return;
@@ -317,10 +326,10 @@ function updateTribFlawlessHud() {
   tribFlawlessPill.classList.remove('hidden');
   if (tribFlawless) {
     tribFlawlessPill.classList.remove('broken');
-    tribFlawlessPill.textContent = `✨ 无伤挑战 · 通关获 ${TRIB_QI_FLAWLESS} 圆满灵气`;
+    tribFlawlessPill.textContent = '✨ 无伤挑战 · 通关享圆满灵气';
   } else {
     tribFlawlessPill.classList.add('broken');
-    tribFlawlessPill.textContent = `常规灵气 (${TRIB_QI_BASE}点)`;
+    tribFlawlessPill.textContent = '天地灵气 · 常规基准';
   }
 }
 let pendingBreakVfx = null, realmBreakBannerTimer = 0;
@@ -395,10 +404,12 @@ window.addEventListener('keydown', (e) => {
   }
   if (state === 'trib_refine') {
     if (e.repeat) return;
-    if (tribRefineState && tribRefineState.cards.every((c) => !c.alive)) {
-      if (k === ' ' || k === 'enter' || e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
+    if (performance.now() - tribRefineOpenedAt < 220) return;
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    if (activeTag !== 'BUTTON' && tribRefineState && tribRefineState.cards.every((c) => !c.alive)) {
+      if (k === ' ' || k === 'enter') {
         e.preventDefault();
-        finishTribRefineAsh();
+        claimAllTribCards();
       }
     }
     return;
@@ -541,6 +552,7 @@ function initGame() {
   scene = 'world'; worldSnapshot = null; pendingTribTier = null; tribReadyTier = null;
   tribElapsed = 0; tribMode = ''; tribNodes = []; tribWaveStage = 0;
   tribFlawless = true; lastTribFlawless = false; tribTracksFlawless = false; tribRefineState = null;
+  pendingPostCardRefine = null;
   lastSubmittedLbPayload = null;
   if (startDaoNameInput && startDaoNameInput.value.trim()) {
     GameStorage.setPlayerName(startDaoNameInput.value.trim());
@@ -1002,11 +1014,14 @@ function chooseAscensionEndless() {
   player.detailedRealm = getDetailedRealmName();
   updateHUD();
   showToast('♾️ 踏入【无尽仙域】！可无限冲击仙尊多重天，随时可点顶栏【🏆 飞升结算】！', 3.4);
-  openTribRefine(lastTribFlawless);
+  pendingPostCardRefine = { flawless: lastTribFlawless, tribNum: tribulationsPassed };
+  openLevelUp('trib');
 }
 
 function finishEndlessVictory() {
   if (!player || !player.endlessMode || state === 'gameover' || state === 'start') return;
+  pendingPostCardRefine = null;
+  tribRefineState = null;
   if (pauseOverlay) pauseOverlay.classList.add('hidden');
   if (levelOverlay) levelOverlay.classList.add('hidden');
   if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
@@ -1072,14 +1087,20 @@ function prepareTribulation(tier, forcedReason = '') {
     修为已达<b>${tier.name}</b>巅峰，即将冲击<b>【${tier.nextRealm}】</b>！<br/>
     • <span style="color:#4ade80;font-weight:700;">渡劫前气血已完全刷新至 ${player.maxHp} / ${player.maxHp}！</span><br/>
     • ${modeDescMap[tier.mode] || ''}<br/>
-    • 渡劫成功后<b>再次刷新满血</b>并开启<b>【天地灵气淬体】</b>（<span style="color:#fef08a;font-weight:800;">✨无伤通关获 100 圆满灵气</span>，护盾承伤不破无伤；元婴劫开启辅修道孔）！
+    • 渡劫成功后<b>再次刷新满血</b>，先择 <b>1 项天赐宗门仙缘</b>，再入<b>【天地灵气淬体】</b>（<span style="color:#fef08a;font-weight:800;">✨无伤通关享浩瀚圆满灵气</span>，护盾承伤不破无伤；元婴劫开启辅修道孔）！
   `;
   tribIntroOverlay.classList.remove('hidden');
 }
 
-// 按六重天劫对应玩家实机秒伤精确标定的心魔与雷柱基础血量表 (tNum = 1..6，7+ 进入无尽神罚递增)
-const TRIB_BOSS_HP_TABLE = [0, 2200, 6500, 31000, 54000, 84000, 128000];
-const TRIB_PILLAR_HP_TABLE = [0, 600, 1300, 3200, 5800, 8800, 13500];
+// 按六重天劫对应玩家实机秒伤与减伤精确标定的心魔、雷柱血量与基础伤害表 (tNum = 1..6，7+ 进入无尽神罚递增)
+const TRIB_BOSS_HP_TABLE = [0, 2200, 7200, 33000, 59000, 94000, 145000];
+const TRIB_PILLAR_HP_TABLE = [0, 600, 1450, 3400, 6300, 9800, 15200];
+const TRIB_BOSS_DMG_TABLE = [0, 30, 48, 70, 98, 134, 174];
+
+function getTribBossBaseDmg(tNum) {
+  if (tNum <= 6) return TRIB_BOSS_DMG_TABLE[Math.max(1, tNum)];
+  return Math.round(174 * Math.pow(1.16, Math.min(8, tNum - 6)) * (1 + Math.max(0, tNum - 14) * 0.14));
+}
 
 function getTribBuildScale() {
   const evolvedCnt = Object.keys(player.evolved || {}).length;
@@ -1088,12 +1109,13 @@ function getTribBuildScale() {
 
 function getTribInitialRadius(tNum, mode) {
   if (tNum >= 7) return Math.min(1040, 920 + (tNum - 6) * 30);
-  if (mode === 'capture5' || tNum === 1) return 440;
-  if (mode === 'pillars'  || tNum === 2) return 540;
-  if (mode === 'clones'   || tNum === 3) return 630;
-  if (mode === 'shrink'   || tNum === 4) return 720;
-  if (mode === 'gauntlet' || tNum === 5) return 820;
-  return 920;
+  if (mode === 'capture5') return 440;
+  if (mode === 'pillars')  return 540;
+  if (mode === 'clones')   return 630;
+  if (mode === 'shrink')   return 720;
+  if (mode === 'gauntlet') return 820;
+  if (mode === 'ascension') return 920;
+  return Math.min(920, 440 + Math.max(0, tNum - 1) * 95);
 }
 
 function resolveTribBossArchetype(tier, tNum) {
@@ -1127,7 +1149,7 @@ function spawnTribBossEntity(tier, tNum, opts = {}) {
     shield: 0, maxShield: 0, shieldTimer: 0, shieldTriggered: false,
     cloneSplitDone: false, phaseInvuln: 0, vulnTimer: 0,
     speed: (106 + Math.min(8, tNum) * 8) * (opts.isClone ? 1.06 : 1),
-    dmg: Math.round(25 * (1 + Math.min(6, tNum) * 0.16 + Math.max(0, tNum - 6) * 0.12) * d.tribMult * (opts.isClone ? 0.68 : 1)),
+    dmg: Math.round(getTribBossBaseDmg(tNum) * d.tribMult * (opts.isClone ? 0.68 : 1)),
     xpVal: 0, color: opts.isClone ? '#818cf8' : (archColors[arch] || '#c026d3'),
     hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
     shootCd: opts.isClone ? 2.1 : 1.45, patternIdx: opts.isClone ? 1 : 0,
@@ -1170,7 +1192,7 @@ function spawnTribPillars(tNum) {
       x: px, y: py, anchorX: px, anchorY: py, kind: 'pillar', name: `镇魔雷柱${idx + 1}`,
       isBoss: false, isTribBoss: false, isPillar: true, immobile: true, knockbackImmune: true,
       radius: 26, hp: pHp, maxHp: pHp, shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
-      speed: 0, dmg: Math.round(16 * (1 + Math.max(0, tNum - 2) * 0.2) * d.tribMult), xpVal: 0, color: '#facc15',
+      speed: 0, dmg: Math.round(getTribBossBaseDmg(tNum) * 0.75 * d.tribMult), xpVal: 0, color: '#facc15',
       hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
       shootCd: Math.max(2.0, 2.8 - Math.max(0, tNum - 2) * 0.18) + idx * 0.45, shotIdx: idx, orbitHitCd: 0, facing: 1, animPhase: idx, dead: false
     });
@@ -1297,9 +1319,9 @@ function completeTribulation() {
   tribulationsPassed++;
   player.realmIdx = Math.min(REALM_TIERS.length, player.realmIdx + 1);
   player.realm = tier ? tier.nextRealm : '太初仙尊';
-  player.maxHp += 38;
+  player.maxHp += 26;
   player.hp = player.maxHp;
-  player.dmgMult += 0.14;
+  player.dmgMult += 0.10;
   player.slowTimer = 0;
   player.laughTimer = 2.4;
 
@@ -1354,7 +1376,8 @@ function completeTribulation() {
   if (unlockedYuanying) {
     openSubSectPicker(true);
   } else {
-    openTribRefine(wasFlawless);
+    pendingPostCardRefine = { flawless: wasFlawless, tribNum: tribulationsPassed };
+    openLevelUp('trib');
   }
 }
 
@@ -1636,8 +1659,12 @@ function calcDamage(base, sourceTag = '', targetEnemy = null) {
     if (player.sigState.pillDmgTimer > 0) bonusMult += 0.35;
     if (player.sigState.pillDemonTimer > 0) bonusMult += 0.30;
   }
-  // Soft diminishing returns above 3.1x so 金丹/元婴/化神 scaling stays crisp & rewarding without evaporating Bosses
-  if (bonusMult > 3.1) bonusMult = 3.1 + (bonusMult - 3.1) * 0.60;
+  // Two-stage soft diminishing returns above 3.1x & 4.6x so main run & deep endless scaling stay crisp without evaporating Bosses
+  if (bonusMult > 3.1) {
+    const tier1 = Math.min(bonusMult - 3.1, 1.5) * 0.60;
+    const tier2 = Math.max(0, bonusMult - 4.6) * 0.35;
+    bonusMult = 3.1 + tier1 + tier2;
+  }
   let critC = player.critChance + (getBondTier('sword') >= 1 ? 0.10 : 0);
   if ((sourceTag === 'sword' || sourceTag === 'orbit') && hasSecret('sec_sw_intent')) critC += 0.08;
   // 修复【淬毒剑锋】(poison+sword)：剑招攻击已中毒目标时暴击率额外 +20%（在暴击判定前生效！）
@@ -2143,7 +2170,10 @@ function damageEnemy(e, baseDmg, knockX = 0, knockY = 0, knockForce = 0, sourceT
       const tooClose = poisonPools.some((pp) => Math.hypot(pp.x - e.x, pp.y - e.y) < 115);
       if (poisonPools.length < maxPools && !tooClose) {
         spawnBurst(e.x, e.y, '#ff2e3b', 5, 75);
-        poisonPools.push({ x: e.x, y: e.y, r: 44, delay: 0.85, maxDelay: 0.85, active: false, activeAge: 0, life: 4.2, maxLife: 4.2, tick: 0.25, dmg: Math.max(4, Math.round((6 + elapsed * 0.06) * getDiff().dmgMult)) });
+        const spPoolDmg = tribulationsPassed <= 2
+          ? Math.max(4, Math.round((6 + elapsed * 0.06) * getDiff().dmgMult))
+          : Math.max(8, Math.round(e.dmg * 0.30));
+        poisonPools.push({ x: e.x, y: e.y, r: 44, delay: 0.85, maxDelay: 0.85, active: false, activeAge: 0, life: 4.2, maxLife: 4.2, tick: 0.25, dmg: spPoolDmg });
       }
     }
     else if (e.kind === 'golem' && scene === 'world') {
@@ -2310,11 +2340,18 @@ function makeEnemy(kind, x, y, scaleOverride = 1) {
   const realmHpScale = Math.pow(1.19, Math.min(6, tribulationsPassed)) * (1 + Math.max(0, tribulationsPassed - 6) * 0.24);
   const endlessSec = (player && player.endlessMode) ? Math.max(0, elapsed - (player.endlessStartElapsed || 0)) : 0;
   const endlessHpMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 75, 1.15) * 0.45) : 1;
-  const endlessDmgMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 90, 0.95) * 0.35) : 1;
+  const endlessDmgMult = (player && player.endlessMode) ? (1 + Math.pow(endlessSec / 96, 0.90) * 0.34) : 1;
   const earlyGrace = elapsed < 32 ? (0.74 + (elapsed / 32) * 0.26) : 1.0;
   const hpDiff = (earlyHp + midLateHp) * realmHpScale * endlessHpMult * scaleOverride;
-  const timeDmg = 1.05 + Math.min(effElapsed, 220) / 115 + (effElapsed > 220 ? Math.pow((effElapsed - 220) / 150, 0.82) * 0.92 : 0);
-  const dmgDiff = timeDmg * (1 + tribulationsPassed * 0.15) * endlessDmgMult * earlyGrace * scaleOverride;
+  const t240Base = 1.05 + 220 / 115 + Math.pow(20 / 150, 0.82) * 0.92;
+  const timeDmg = effElapsed <= 240
+    ? (1.05 + Math.min(effElapsed, 220) / 115 + (effElapsed > 220 ? Math.pow((effElapsed - 220) / 150, 0.82) * 0.92 : 0))
+    : (t240Base + Math.pow((effElapsed - 240) / 145, 0.85) * 1.02);
+  const realmDmgScale = 1
+    + Math.min(2, tribulationsPassed) * 0.15
+    + Math.max(0, Math.min(6, tribulationsPassed) - 2) * 0.24
+    + Math.max(0, tribulationsPassed - 6) * 0.20;
+  const dmgDiff = timeDmg * realmDmgScale * endlessDmgMult * earlyGrace * scaleOverride;
   const spdBonus = Math.min(38, tribulationsPassed * 6 + Math.max(0, effElapsed - 85) * 0.085);
   const table = {
     slime:  { radius: 14, hp: 36 * hpDiff,  speed: 75,  dmg: 13 * dmgDiff, xpVal: 4,  color: '#8b5cf6' },
@@ -2330,12 +2367,17 @@ function makeEnemy(kind, x, y, scaleOverride = 1) {
   };
   const sp = table[kind] || table.slime;
   const densNorm = 1 / Math.sqrt(d.density || 1);
+  const xpRealmScale = 1
+    + Math.min(0.45, elapsed / 650)
+    + Math.min(2, tribulationsPassed) * 0.15
+    + Math.max(0, Math.min(5, tribulationsPassed) - 2) * 0.08
+    + Math.max(0, tribulationsPassed - 5) * 0.03;
   return {
     x, y, kind, isBoss: false, isTribBoss: false, radius: sp.radius,
     hp: Math.max(12, Math.round(sp.hp * d.hpMult)), maxHp: Math.max(12, Math.round(sp.hp * d.hpMult)),
     shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
     speed: sp.speed + spdBonus + Math.random() * 10, dmg: Math.max(5, Math.round(sp.dmg * d.dmgMult)),
-    xpVal: Math.max(4, Math.round(sp.xpVal * (1 + Math.min(0.65, elapsed / 650) + tribulationsPassed * 0.16) * densNorm)), color: sp.color, hitFlash: 0, stun: 0,
+    xpVal: Math.max(4, Math.round(sp.xpVal * xpRealmScale * densNorm)), color: sp.color, hitFlash: 0, stun: 0,
     burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
     shootCd: 1.5 + Math.random() * 1.3,
     chargeState: 0, chargeTimer: 2.2 + Math.random() * 1.4, chargeDirX: 0, chargeDirY: 0,
@@ -2411,13 +2453,16 @@ function spawnWorldEnemy(isBoss = false) {
     const wbBuildScale = 0.86 + Math.max(0, getTotalSkillLevels() - 6) * 0.018 + Object.keys(player.evolved || {}).length * 0.10;
     const hp = Math.round(baseWbHp * wbBuildScale * d.hpMult);
     const firstWorldDmgMult = (worldBossCount === 1 && d.id !== 'hell') ? 0.88 : 1.0;
-    const wbDmgScale = 1 + Math.min(6, worldBossCount) * 0.18 + Math.max(0, worldBossCount - 6) * 0.10;
+    const WB_DMG_TABLE = [0, 30, 50, 74, 102, 134, 168];
+    const baseWbDmg = worldBossCount <= 6
+      ? WB_DMG_TABLE[worldBossCount]
+      : Math.round(168 * Math.pow(1.15, Math.min(8, worldBossCount - 6)) * (1 + Math.max(0, worldBossCount - 14) * 0.12));
     enemies.push({
       x, y, kind: 'world_boss', name: bName, isBoss: true, isTribBoss: false,
       isFirstWorldBoss: worldBossCount === 1,
       radius: 34, hp, maxHp: hp, shield: 0, maxShield: 0, shieldTimer: 0, vulnTimer: 0,
       speed: 92 + Math.min(48, worldBossCount * 5 + tribulationsPassed * 4),
-      dmg: Math.round(26 * wbDmgScale * d.dmgMult * firstWorldDmgMult), xpVal: 65 + worldBossCount * 22,
+      dmg: Math.round(baseWbDmg * d.dmgMult * firstWorldDmgMult), xpVal: 65 + worldBossCount * 22,
       color: '#e11d48', hitFlash: 0, stun: 0, burnStacks: 0, poisonTimer: 0, poisonDps: 0, poisonTick: 0.4,
       shootCd: (worldBossCount === 1 && d.id !== 'hell') ? 2.4 : 1.8, orbitHitCd: 0, facing: 1, animPhase: 0, dead: false
     });
@@ -2496,6 +2541,14 @@ function openSubSectPicker(fromTrib = false) {
   subSectOverlay.classList.remove('hidden');
 }
 
+function consumePendingPostCardRefine() {
+  if (!pendingPostCardRefine) return false;
+  const req = pendingPostCardRefine;
+  pendingPostCardRefine = null;
+  openTribRefine(req.flawless, req.tribNum);
+  return true;
+}
+
 function selectLevelUpChoice(index) {
   if (state !== 'levelup') return;
   if (index < 0 || index >= currentLevelUpChoices.length) return;
@@ -2539,12 +2592,13 @@ function selectLevelUpChoice(index) {
     applySkill(item.sk.id);
   }
   levelOverlay.classList.add('hidden');
+  updateHUD();
+  renderSkillAndBondBar();
+  if (consumePendingPostCardRefine()) return;
   if (btnPause) btnPause.style.display = '';
   if (btnRestart) btnRestart.style.display = '';
   state = 'playing';
   grantPostChoiceGrace(1.35);
-  updateHUD();
-  renderSkillAndBondBar();
   flushPendingBreakVfx();
 }
 
@@ -2576,38 +2630,316 @@ function activateDivineRoot(rootId) {
   return true;
 }
 
-function openTribRefine(flawless = false) {
+// ============================================================================
+// 大境界天地灵气淬体 v2 · 极简动态星海与散灵冲神系统
+// ============================================================================
+let tribQiVfx = { motes: [], streams: [], sparks: [], rings: [], banners: [], time: 0 };
+
+function initTribQiStarfield() {
+  const motes = [];
+  const count = 112;
+  for (let i = 0; i < count; i++) {
+    motes.push({
+      rank: i / count,
+      orbitR: 0.06 + Math.pow(Math.random(), 0.78) * 0.56,
+      angle: Math.random() * Math.PI * 2,
+      speed: (0.18 + Math.random() * 0.36) * (i % 5 === 0 ? -0.75 : 1),
+      size: 1.1 + Math.random() * 2.4,
+      twinkle: Math.random() * Math.PI * 2,
+      paletteIdx: i % 4
+    });
+  }
+  tribQiVfx = { motes, streams: [], sparks: [], rings: [], banners: [], time: 0 };
+}
+
+function getTribCardCenterInModal(idx) {
+  if (!tribRefineModal || !tribRefineGrid) return { x: 450, y: 270, w: 900, h: 520 };
+  const mr = tribRefineModal.getBoundingClientRect();
+  const mw = Math.max(320, mr.width || 880);
+  const mh = Math.max(280, mr.height || 520);
+  const cardEl = tribRefineGrid.children[idx];
+  if (!cardEl) return { x: mw * 0.5, y: mh * 0.56, w: mw, h: mh };
+  const cr = cardEl.getBoundingClientRect();
+  return {
+    x: (cr.left - mr.left) + cr.width * 0.5,
+    y: (cr.top - mr.top) + cr.height * 0.42,
+    w: mw,
+    h: mh
+  };
+}
+
+function spawnTribRefineStreams(fromX, fromY, toX, toY, count, colors, durMin = 0.28, durMax = 0.44) {
+  for (let i = 0; i < count; i++) {
+    const spreadA = Math.random() * Math.PI * 2;
+    const spreadR = 16 + Math.random() * 110;
+    const sx = fromX + Math.cos(spreadA) * spreadR;
+    const sy = fromY + Math.sin(spreadA) * spreadR * 0.55;
+    const midX = (sx + toX) * 0.5 + (Math.random() - 0.5) * 140;
+    const midY = (sy + toY) * 0.5 + (Math.random() - 0.5) * 95;
+    const dur = durMin + Math.random() * (durMax - durMin);
+    tribQiVfx.streams.push({
+      sx, sy, cx: midX, cy: midY, tx: toX + (Math.random() - 0.5) * 26, ty: toY + (Math.random() - 0.5) * 26,
+      t: -Math.random() * 0.08, dur,
+      size: 2.0 + Math.random() * 2.4,
+      color: colors[i % colors.length]
+    });
+  }
+}
+
+function spawnTribCardBurst(x, y, colors, count, speed, isShard = false) {
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const sp = (0.35 + Math.random() * 0.85) * speed;
+    const life = (isShard ? 0.45 : 0.52) + Math.random() * 0.25;
+    tribQiVfx.sparks.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - (isShard ? 15 : 28),
+      r: isShard ? (2.6 + Math.random() * 3.4) : (1.8 + Math.random() * 2.6),
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 11,
+      shard: isShard,
+      color: colors[i % colors.length],
+      life, maxLife: life
+    });
+  }
+}
+
+function drawTribQiCanvas(dt) {
+  if (!tribQiCanvas || !tribRefineModal || !tribRefineState) return;
+  const mw = Math.max(300, tribRefineModal.clientWidth || 880);
+  const mh = Math.max(260, tribRefineModal.clientHeight || 520);
+  const pxRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.floor(mw * pxRatio), targetH = Math.floor(mh * pxRatio);
+  if (tribQiCanvas.width !== targetW || tribQiCanvas.height !== targetH) {
+    tribQiCanvas.width = targetW;
+    tribQiCanvas.height = targetH;
+  }
+  const qctx = tribQiCanvas.getContext('2d');
+  if (!qctx) return;
+  qctx.setTransform(pxRatio, 0, 0, pxRatio, 0, 0);
+  qctx.clearRect(0, 0, mw, mh);
+
+  const st = tribRefineState;
+  st.visualQi = (typeof st.visualQi === 'number')
+    ? (st.visualQi + (st.spiritQi - st.visualQi) * Math.min(1, dt * 5.6))
+    : st.spiritQi;
+  tribQiVfx.time += dt;
+
+  const vQi = Math.max(0, st.visualQi);
+  const norm = Math.min(1.28, vQi / 100); // 0 ~ 1.28 (130+ flawless)
+  const activeFrac = Math.max(0.08, Math.min(1, Math.pow(Math.min(1, vQi / 105), 0.78)));
+  const cx = mw * 0.5, cy = mh * 0.23;
+
+  // 1. Central Spirit Nebula Glow (shrinks and dims visibly as Spirit Qi is consumed!)
+  const nebR = Math.max(90, Math.min(mw, mh) * (0.22 + norm * 0.36));
+  const nebGrad = qctx.createRadialGradient(cx, cy, 4, cx, cy, nebR);
+  if (vQi >= 98) {
+    nebGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.20 * Math.min(1.2, norm)).toFixed(3)})`);
+    nebGrad.addColorStop(0.38, 'rgba(192, 132, 252, 0.17)');
+    nebGrad.addColorStop(0.74, 'rgba(56, 189, 248, 0.09)');
+    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  } else if (vQi >= 58) {
+    nebGrad.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+    nebGrad.addColorStop(0.48, 'rgba(45, 212, 191, 0.11)');
+    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  } else if (vQi >= 20) {
+    nebGrad.addColorStop(0, 'rgba(251, 191, 36, 0.11)');
+    nebGrad.addColorStop(0.55, 'rgba(148, 163, 184, 0.05)');
+    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  } else {
+    nebGrad.addColorStop(0, 'rgba(244, 63, 94, 0.07)');
+    nebGrad.addColorStop(1, 'rgba(10, 16, 31, 0)');
+  }
+  qctx.fillStyle = nebGrad;
+  qctx.fillRect(0, 0, mw, mh);
+
+  // Subtle spirit formation rings in upper vortex when Qi is abundant/vast
+  if (vQi >= 32) {
+    qctx.save();
+    qctx.translate(cx, cy);
+    qctx.scale(1.55, 0.56);
+    qctx.rotate(tribQiVfx.time * (0.14 + norm * 0.16));
+    qctx.strokeStyle = vQi >= 98 ? 'rgba(253, 224, 71, 0.18)' : 'rgba(56, 189, 248, 0.13)';
+    qctx.lineWidth = 1.3;
+    qctx.setLineDash([12, 10]);
+    qctx.beginPath();
+    qctx.arc(0, 0, 74 + norm * 52, 0, Math.PI * 2);
+    qctx.stroke();
+    qctx.setLineDash([]);
+    qctx.restore();
+  }
+
+  // 2. Swirling Spirit Qi Star-Sea Motes
+  const palettes = vQi >= 98
+    ? ['#fef08a', '#7dd3fc', '#e879f9', '#5eead4']
+    : (vQi >= 58
+        ? ['#7dd3fc', '#5eead4', '#c4b5fd', '#bae6fd']
+        : (vQi >= 20
+            ? ['#fcd34d', '#94a3b8', '#7dd3fc', '#cbd5e1']
+            : ['#fb7185', '#64748b', '#94a3b8', '#fda4af']));
+  const speedScale = 0.30 + Math.min(1.25, norm) * 0.95;
+  for (const m of tribQiVfx.motes) {
+    m.angle += m.speed * speedScale * dt;
+    const vis = m.rank <= activeFrac ? 1 : Math.max(0, 1 - (m.rank - activeFrac) * 7.5);
+    if (vis <= 0.02) continue;
+    const rx = mw * (0.46 * m.orbitR + 0.06);
+    const ry = mh * (0.38 * m.orbitR + 0.05);
+    const mx = cx + Math.cos(m.angle) * rx;
+    const my = mh * 0.42 + Math.sin(m.angle) * ry;
+    const tw = 0.55 + 0.45 * Math.sin(tribQiVfx.time * 3.2 + m.twinkle);
+    qctx.save();
+    qctx.globalAlpha = Math.min(0.92, vis * tw * (0.42 + Math.min(1, norm) * 0.52));
+    qctx.fillStyle = palettes[m.paletteIdx];
+    qctx.beginPath();
+    qctx.arc(mx, my, m.size * (0.75 + Math.min(1.15, norm) * 0.35), 0, Math.PI * 2);
+    qctx.fill();
+    qctx.restore();
+  }
+
+  // 3. Curved Spirit Absorption & Return Streams
+  for (let i = tribQiVfx.streams.length - 1; i >= 0; i--) {
+    const s = tribQiVfx.streams[i];
+    s.t += dt / s.dur;
+    if (s.t < 0) continue;
+    if (s.t >= 1) { tribQiVfx.streams.splice(i, 1); continue; }
+    const u = 1 - s.t;
+    const px = u * u * s.sx + 2 * u * s.t * s.cx + s.t * s.t * s.tx;
+    const py = u * u * s.sy + 2 * u * s.t * s.cy + s.t * s.t * s.ty;
+    const tPrev = Math.max(0, s.t - 0.11);
+    const uPrev = 1 - tPrev;
+    const tx0 = uPrev * uPrev * s.sx + 2 * uPrev * tPrev * s.cx + tPrev * tPrev * s.tx;
+    const ty0 = uPrev * uPrev * s.sy + 2 * uPrev * tPrev * s.cy + tPrev * tPrev * s.ty;
+    qctx.save();
+    qctx.strokeStyle = s.color;
+    qctx.lineWidth = s.size;
+    qctx.lineCap = 'round';
+    qctx.globalAlpha = Math.sin(s.t * Math.PI) * 0.92;
+    qctx.beginPath();
+    qctx.moveTo(tx0, ty0);
+    qctx.lineTo(px, py);
+    qctx.stroke();
+    qctx.fillStyle = '#ffffff';
+    qctx.beginPath();
+    qctx.arc(px, py, s.size * 0.65, 0, Math.PI * 2);
+    qctx.fill();
+    qctx.restore();
+  }
+
+  // 4. Upgrade / Leap / Dissolve Shock-Rings
+  for (let i = tribQiVfx.rings.length - 1; i >= 0; i--) {
+    const rg = tribQiVfx.rings[i];
+    rg.life -= dt;
+    if (rg.life <= 0) { tribQiVfx.rings.splice(i, 1); continue; }
+    const p = 1 - rg.life / rg.maxLife;
+    const curR = rg.r + (rg.maxR - rg.r) * (1 - Math.pow(1 - p, 2.2));
+    qctx.save();
+    qctx.globalAlpha = (1 - p) * 0.90;
+    qctx.strokeStyle = rg.color;
+    qctx.lineWidth = rg.width * (1 - p * 0.45);
+    qctx.beginPath();
+    qctx.arc(rg.x, rg.y, curR, 0, Math.PI * 2);
+    qctx.stroke();
+    qctx.restore();
+  }
+
+  // 5. Radial Sparks & Shattered Crystal Shards
+  for (let i = tribQiVfx.sparks.length - 1; i >= 0; i--) {
+    const sp = tribQiVfx.sparks[i];
+    sp.life -= dt;
+    if (sp.life <= 0) { tribQiVfx.sparks.splice(i, 1); continue; }
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.vx *= 0.93;
+    sp.vy = sp.vy * 0.93 + (sp.shard ? 180 * dt : -18 * dt);
+    sp.rot += sp.vrot * dt;
+    qctx.save();
+    qctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+    qctx.translate(sp.x, sp.y);
+    qctx.rotate(sp.rot);
+    qctx.fillStyle = sp.color;
+    if (sp.shard) {
+      qctx.beginPath();
+      qctx.moveTo(0, -sp.r * 1.4);
+      qctx.lineTo(sp.r, sp.r * 0.8);
+      qctx.lineTo(-sp.r * 0.9, sp.r * 1.1);
+      qctx.closePath();
+      qctx.fill();
+    } else {
+      qctx.beginPath();
+      qctx.arc(0, 0, sp.r, 0, Math.PI * 2);
+      qctx.fill();
+    }
+    qctx.restore();
+  }
+
+  // 6. Floating Enlightenment / Tier / Return Callouts
+  for (let i = tribQiVfx.banners.length - 1; i >= 0; i--) {
+    const bn = tribQiVfx.banners[i];
+    bn.life -= dt;
+    if (bn.life <= 0) { tribQiVfx.banners.splice(i, 1); continue; }
+    bn.y += bn.vy * dt;
+    qctx.save();
+    qctx.globalAlpha = Math.min(1, (bn.life / bn.maxLife) * 1.35);
+    qctx.font = '900 13.5px sans-serif';
+    qctx.textAlign = 'center';
+    qctx.textBaseline = 'middle';
+    qctx.lineWidth = 3.5;
+    qctx.strokeStyle = 'rgba(9, 12, 24, 0.95)';
+    qctx.strokeText(bn.text, bn.x, bn.y);
+    qctx.fillStyle = bn.color;
+    qctx.fillText(bn.text, bn.x, bn.y);
+    qctx.restore();
+  }
+}
+
+function openTribRefine(flawless = false, tribNumOverride = null) {
   if (!player || !tribRefineOverlay) {
     openLevelUp('breakthrough');
     return;
   }
   pointerDrag.active = false;
   state = 'trib_refine';
+  tribRefineOpenedAt = performance.now();
   player.laughTimer = 2.4;
   if (flawless) SFX.evolve();
   else SFX.levelup();
 
-  // 随机抽取 3 种互不重复的 1阶·凡品 根骨胚子摆上淬体天坛
-  const pool = [...ROOT_LIST];
-  const picked = [];
-  while (picked.length < 3 && pool.length > 0) {
-    const idx = Math.floor(Math.random() * pool.length);
-    const rt = pool.splice(idx, 1)[0];
-    picked.push({
-      root: rt,
-      tierIdx: 0,
-      alive: true,
-      shattered: false,
-      dissolved: false,
-      animState: ''
-    });
+  // 抽取 3 张互不重复的 1阶·凡品 根骨胚子，且保底至少 1 张核心战斗根骨（杀伐/灵韵/长生/护道）
+  const combatPool = ROOT_LIST.filter((r) => TRIB_CORE_COMBAT_ROOTS.includes(r.id));
+  const guaranteed = combatPool[Math.floor(Math.random() * combatPool.length)];
+  const restPool = ROOT_LIST.filter((r) => r.id !== guaranteed.id);
+  const rawRoots = [guaranteed];
+  while (rawRoots.length < 3 && restPool.length > 0) {
+    const idx = Math.floor(Math.random() * restPool.length);
+    rawRoots.push(restPool.splice(idx, 1)[0]);
   }
+  for (let i = rawRoots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = rawRoots[i]; rawRoots[i] = rawRoots[j]; rawRoots[j] = tmp;
+  }
+  const picked = rawRoots.map((rt) => ({
+    root: rt,
+    tierIdx: 0,
+    alive: true,
+    shattered: false,
+    dissolved: false,
+    leaped: false,
+    animState: ''
+  }));
+
+  const initQi = flawless ? TRIB_QI_FLAWLESS : TRIB_QI_BASE;
+  const tNum = tribNumOverride || Math.max(1, tribulationsPassed || 1);
   tribRefineState = {
     flawless: !!flawless,
-    spiritQi: flawless ? TRIB_QI_FLAWLESS : TRIB_QI_BASE,
+    tribNum: tNum,
+    spiritQi: initQi,
+    visualQi: initQi,
+    justDissolved: false,
     realmName: getDetailedRealmName(),
     cards: picked
   };
+  initTribQiStarfield();
   renderTribRefineUI();
   tribRefineOverlay.classList.remove('hidden');
 }
@@ -2621,33 +2953,18 @@ function renderTribRefineUI() {
 
   if (tribRefineCrown) {
     tribRefineCrown.classList.toggle('flawless', !!st.flawless);
+    const daoBonusTag = st.tribNum >= 2 ? ' · 高境道基加持' : '';
     tribRefineCrown.textContent = st.flawless
-      ? `✨ 无伤破劫 · 天降圆满灵气 (${TRIB_QI_FLAWLESS}点) ✨`
-      : `⚡ 大境初成 · 引天地灵气淬骨 (${TRIB_QI_BASE}点) ⚡`;
+      ? `✨ 无伤圆满破劫 · 天降浩瀚灵气${daoBonusTag} ✨`
+      : `⚡ 大境突破（第2/2步）· 引天地灵气淬骨${daoBonusTag} ⚡`;
   }
   if (tribRefineTitle) {
     tribRefineTitle.textContent = `🌟 晋升【${st.realmName}】· 天地灵气淬体`;
   }
-  if (tribQiVal) tribQiVal.textContent = `${qi}`;
-  if (tribQiFill) tribQiFill.style.width = `${Math.max(0, Math.min(100, (qi / TRIB_QI_MAX) * 100)).toFixed(1)}%`;
-
-  if (tribQiMod) {
-    const qiDiffPct = Math.round((qi - 100) * 0.4);
-    const luckPct = Math.min(5, +((player.luck || 0) * 0.5).toFixed(1));
-    const luckTxt = luckPct > 0 ? ` · 气运 +${luckPct}%` : '';
-    if (qi > 100) {
-      tribQiMod.className = 'trib-qi-mod positive';
-      tribQiMod.textContent = `灵气充盈 · 全场成功率 +${qiDiffPct}%${luckTxt}`;
-    } else if (qi === 100) {
-      tribQiMod.className = 'trib-qi-mod neutral';
-      tribQiMod.textContent = `圆满基准 · 全场成功率 ±0%${luckTxt}`;
-    } else if (qi >= 45) {
-      tribQiMod.className = 'trib-qi-mod negative';
-      tribQiMod.textContent = `灵气渐薄 · 全场成功率 ${qiDiffPct}%${luckTxt}`;
-    } else {
-      tribQiMod.className = 'trib-qi-mod depleted';
-      tribQiMod.textContent = `灵气濒竭 · 全场成功率 ${qiDiffPct}%${luckTxt}`;
-    }
+  if (tribQiMood) {
+    const mood = getTribQiMood(qi);
+    tribQiMood.className = `trib-qi-mood ${mood.cls}${st.justDissolved ? ' pulse-surge' : ''}`;
+    tribQiMood.textContent = mood.label;
   }
 
   tribRefineGrid.innerHTML = '';
@@ -2665,14 +2982,17 @@ function renderTribRefineUI() {
         ? `<div class="refine-dead-ico">💥</div>
            <div class="refine-dead-title">${rt.name} · 淬体崩碎</div>
            <div class="refine-dead-sub">冲击【${TRIB_REFINE_TIERS[Math.min(4, c.tierIdx + 1)].name}】失败，灵胚已化为飞灰</div>`
-        : `<div class="refine-dead-ico">♻️</div>
-           <div class="refine-dead-title">${rt.name} · 已化气归元</div>
-           <div class="refine-dead-sub">已化为 +${TRIB_QI_DISSOLVE_GAIN} 点天地灵气滋养场上灵胚</div>`;
+        : `<div class="refine-dead-ico">🌌</div>
+           <div class="refine-dead-title">${rt.name}（${curTier.name}）· 散灵归天</div>
+           <div class="refine-dead-sub">灵骨本源已倒灌天地星海，助场上灵骨冲击高阶</div>`;
       tribRefineGrid.appendChild(cardEl);
       return;
     }
 
-    const animCls = c.animState === 'upgraded' ? ' just-upgraded' : '';
+    const animCls = c.animState === 'leaped'
+      ? ' just-leaped'
+      : (c.animState === 'upgraded' ? ' just-upgraded' : '');
+    const showLeapTag = c.leaped;
     c.animState = '';
     const nextTier = c.tierIdx < 4 ? TRIB_REFINE_TIERS[c.tierIdx + 1] : null;
     const curStats = rt.stats(curTier);
@@ -2692,27 +3012,38 @@ function renderTribRefineUI() {
     const dpCls = isDivineNow ? 'unlocked' : (alreadyHasDiv ? 'owned' : '');
     const dpHead = isDivineNow
       ? (alreadyHasDiv ? '🌟 五阶神品（3.20x 属性）' : '🌟 神品机制已觉醒！')
-      : (alreadyHasDiv ? '🔒 5阶神品机制（本局已觉醒，再升仅享3.2x属性）' : '🔥 冲上 5阶·神品 额外觉醒');
+      : (alreadyHasDiv ? '🔒 5阶神品机制（本局已觉醒，再升享3.2x属性）' : '🔥 冲上 5阶·神品 额外觉醒');
 
     let refineBtnHtml = '';
     if (isDivineNow) {
       refineBtnHtml = `<button type="button" class="btn-refine-up maxed-divine" disabled>✨ 已臻五阶神品极境</button>`;
-    } else if (qi < curTier.costNext) {
-      refineBtnHtml = `<button type="button" class="btn-refine-up" disabled>灵气不足（升${nextTier.name}需 ${curTier.costNext} 灵气）</button>`;
     } else {
-      const chancePct = getTribRefineChancePct(c.tierIdx, qi, player.luck || 0);
-      const rateCls = chancePct >= 62 ? '' : (chancePct >= 38 ? 'mid' : 'low');
-      refineBtnHtml = `<button type="button" class="btn-refine-up" data-act="refine">
-        <span>⚡ 淬体升${nextTier.name} · 耗${curTier.costNext}气</span>
-        <span class="refine-rate-pill ${rateCls}">成率 ${chancePct}%</span>
+      const chancePct = getTribRefineChancePct(c.tierIdx, qi, player.luck || 0, st.tribNum);
+      const rateCls = chancePct >= 62 ? '' : (chancePct >= 35 ? 'mid' : 'low');
+      const boostCls = st.justDissolved ? ' rate-boosted' : '';
+      const toDivCls = c.tierIdx === 3 ? ' to-divine' : '';
+      refineBtnHtml = `<button type="button" class="btn-refine-up${toDivCls}" data-act="refine">
+        <span>⚡ 引灵淬体 ➔ ${nextTier.name}</span>
+        <span class="refine-rate-pill ${rateCls}${boostCls}">成率 ${chancePct}%</span>
       </button>`;
     }
 
-    const canDissolve = c.tierIdx === 0 && aliveCount >= 2;
-    const claimCls = c.tierIdx >= 2 ? ' high-tier' : '';
+    let dissolveBtnHtml = '';
+    if (isDivineNow) {
+      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve" disabled>🔒 神品灵骨 · 不可散灵</button>`;
+    } else if (aliveCount < 2) {
+      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve" disabled>🔒 场上孤本 · 留存出关</button>`;
+    } else {
+      const richCls = c.tierIdx >= 2 ? ' rich' : '';
+      const disText = c.tierIdx === 3
+        ? '♻️ 散圣归元 · 助冲神品'
+        : (c.tierIdx === 2 ? '♻️ 散极归元 · 反哺灵海' : '♻️ 归还灵气 · 滋养天地');
+      dissolveBtnHtml = `<button type="button" class="btn-refine-dissolve${richCls}" data-act="dissolve">${disText}</button>`;
+    }
 
     cardEl.className = `trib-refine-card ${curTier.css}${animCls}`;
     cardEl.innerHTML = `
+      ${showLeapTag ? '<span class="refine-leap-tag">⚡顿悟跳阶</span>' : ''}
       <div class="refine-step-pips">${pipsHtml}</div>
       <div class="root-emblem">${rt.svg}</div>
       <div class="root-card-title">${rt.name}</div>
@@ -2724,10 +3055,7 @@ function renderTribRefineUI() {
       </div>
       <div class="refine-actions">
         ${refineBtnHtml}
-        <div class="refine-sub-actions">
-          ${canDissolve ? `<button type="button" class="btn-refine-dissolve" data-act="dissolve" title="主动销毁此凡品根骨，回补 +${TRIB_QI_DISSOLVE_GAIN} 点天地灵气">♻️ 化气 +${TRIB_QI_DISSOLVE_GAIN}</button>` : ''}
-          <button type="button" class="btn-refine-claim${claimCls}" data-act="claim">🌟 吸收（${curTier.name}）</button>
-        </div>
+        ${dissolveBtnHtml}
       </div>
     `;
 
@@ -2735,35 +3063,76 @@ function renderTribRefineUI() {
     if (btnUp) btnUp.addEventListener('click', () => refineTribCard(idx));
     const btnDis = cardEl.querySelector('[data-act="dissolve"]');
     if (btnDis) btnDis.addEventListener('click', () => dissolveTribCard(idx));
-    const btnClm = cardEl.querySelector('[data-act="claim"]');
-    if (btnClm) btnClm.addEventListener('click', () => claimTribCard(idx));
 
     tribRefineGrid.appendChild(cardEl);
   });
 
-  if (tribRefineEmpty) {
-    tribRefineEmpty.classList.toggle('hidden', aliveCount > 0);
+  if (btnTribClaimAll) {
+    if (aliveCount > 0) {
+      const summary = aliveCards.map((c) => TRIB_REFINE_TIERS[c.tierIdx].name).join(' · ');
+      btnTribClaimAll.classList.remove('ash-mode');
+      btnTribClaimAll.textContent = `✨ 全部吸收 · 破境出关（收走 ${aliveCount} 枚：${summary}）`;
+    } else {
+      btnTribClaimAll.classList.add('ash-mode');
+      btnTribClaimAll.textContent = '⚱️ 吞纳灵灰 · 调息出关（回复 15% 气血）';
+    }
   }
 }
 
 function refineTribCard(idx) {
   if (state !== 'trib_refine' || !tribRefineState || !player) return;
-  const c = tribRefineState.cards[idx];
+  const st = tribRefineState;
+  const c = st.cards[idx];
   if (!c || !c.alive || c.tierIdx >= 4) return;
+  const pt = getTribCardCenterInModal(idx);
   const curTier = TRIB_REFINE_TIERS[c.tierIdx];
-  if (tribRefineState.spiritQi < curTier.costNext) return;
-  const chancePct = getTribRefineChancePct(c.tierIdx, tribRefineState.spiritQi, player.luck || 0);
-  tribRefineState.spiritQi = Math.max(0, tribRefineState.spiritQi - curTier.costNext);
+  const qBefore = st.spiritQi;
+  const chancePct = getTribRefineChancePct(c.tierIdx, qBefore, player.luck || 0, st.tribNum);
+  st.spiritQi = Math.max(0, qBefore - curTier.costNext);
+  st.justDissolved = false;
+
+  spawnTribRefineStreams(pt.w * 0.5, pt.h * 0.20, pt.x, pt.y, 24, ['#7dd3fc', '#fde047', '#e879f9', '#5eead4'], 0.20, 0.34);
+
   const ok = Math.random() * 100 < chancePct;
   if (ok) {
-    c.tierIdx++;
-    c.animState = 'upgraded';
-    if (c.tierIdx >= 3) SFX.evolve();
-    else SFX.levelup();
+    const leapProb = 0.06 + Math.min(0.04, Math.max(0, player.luck || 0) * 0.003);
+    const canLeap = qBefore >= 95 && (c.tierIdx === 0 || c.tierIdx === 1);
+    const leaped = canLeap && Math.random() < leapProb;
+    c.tierIdx = Math.min(4, c.tierIdx + (leaped ? 2 : 1));
+    c.leaped = leaped;
+    c.animState = leaped ? 'leaped' : 'upgraded';
+    const tierColMap = ['#94a3b8', '#38bdf8', '#c084fc', '#fde047', '#fb7185'];
+    const tCol = tierColMap[c.tierIdx] || '#fde047';
+    if (leaped) {
+      tribQiVfx.rings.push(
+        { x: pt.x, y: pt.y, r: 16, maxR: 155, color: '#fde047', width: 4.0, life: 0.52, maxLife: 0.52 },
+        { x: pt.x, y: pt.y, r: 10, maxR: 120, color: '#e879f9', width: 2.8, life: 0.44, maxLife: 0.44 }
+      );
+      spawnTribCardBurst(pt.x, pt.y, ['#fde047', '#e879f9', '#7dd3fc', '#ffffff'], 36, 215, false);
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 36, vy: -34, text: `⚡ 福缘顿悟 · 直跃${TRIB_REFINE_TIERS[c.tierIdx].name}！`, color: '#fef08a', life: 1.05, maxLife: 1.05 });
+      SFX.evolve();
+    } else if (c.tierIdx === 4) {
+      tribQiVfx.rings.push(
+        { x: pt.x, y: pt.y, r: 18, maxR: 185, color: '#fb7185', width: 4.6, life: 0.58, maxLife: 0.58 },
+        { x: pt.x, y: pt.y, r: 12, maxR: 140, color: '#fde047', width: 3.2, life: 0.48, maxLife: 0.48 }
+      );
+      spawnTribCardBurst(pt.x, pt.y, ['#fb7185', '#fde047', '#ffffff', '#f43f5e'], 46, 245, false);
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 36, vy: -32, text: '🌟 逆天成神 · 五阶神品！', color: '#fef08a', life: 1.15, maxLife: 1.15 });
+      SFX.evolve();
+    } else {
+      tribQiVfx.rings.push({ x: pt.x, y: pt.y, r: 14, maxR: 122, color: tCol, width: 3.0, life: 0.40, maxLife: 0.40 });
+      spawnTribCardBurst(pt.x, pt.y, [tCol, '#ffffff', '#fef08a'], 22, 165, false);
+      tribQiVfx.banners.push({ x: pt.x, y: pt.y - 30, vy: -28, text: `✦ 晋升${TRIB_REFINE_TIERS[c.tierIdx].name}`, color: tCol, life: 0.78, maxLife: 0.78 });
+      if (c.tierIdx >= 3) SFX.evolve();
+      else SFX.levelup();
+    }
   } else {
     c.alive = false;
     c.shattered = true;
     c.animState = 'destroyed';
+    tribQiVfx.rings.push({ x: pt.x, y: pt.y, r: 12, maxR: 118, color: '#fb7185', width: 3.2, life: 0.36, maxLife: 0.36 });
+    spawnTribCardBurst(pt.x, pt.y, ['#fb7185', '#f43f5e', '#94a3b8', '#475569'], 28, 195, true);
+    tribQiVfx.banners.push({ x: pt.x, y: pt.y - 26, vy: -22, text: '💥 灵胚崩碎', color: '#fda4af', life: 0.80, maxLife: 0.80 });
     SFX.shieldBreak();
   }
   renderTribRefineUI();
@@ -2771,27 +3140,71 @@ function refineTribCard(idx) {
 
 function dissolveTribCard(idx) {
   if (state !== 'trib_refine' || !tribRefineState || !player) return;
-  const aliveCount = tribRefineState.cards.filter((x) => x.alive).length;
-  const c = tribRefineState.cards[idx];
-  if (!c || !c.alive || c.tierIdx !== 0 || aliveCount < 2) return;
+  const st = tribRefineState;
+  const aliveCount = st.cards.filter((x) => x.alive).length;
+  const c = st.cards[idx];
+  if (!c || !c.alive || c.tierIdx >= 4 || aliveCount < 2) return;
+  const pt = getTribCardCenterInModal(idx);
+  const curTier = TRIB_REFINE_TIERS[c.tierIdx];
+  const refund = curTier.refundQi || 12;
   c.alive = false;
   c.dissolved = true;
-  tribRefineState.spiritQi = Math.min(TRIB_QI_MAX, tribRefineState.spiritQi + TRIB_QI_DISSOLVE_GAIN);
-  SFX.gem(4);
+  st.spiritQi = Math.min(TRIB_QI_MAX, st.spiritQi + refund);
+  st.justDissolved = true;
+
+  const streamCnt = Math.min(64, Math.round(16 + refund * 1.05));
+  const streamCols = c.tierIdx >= 2
+    ? ['#fde047', '#5eead4', '#e879f9', '#7dd3fc']
+    : ['#5eead4', '#7dd3fc', '#bae6fd'];
+  spawnTribRefineStreams(pt.x, pt.y, pt.w * 0.5, pt.h * 0.18, streamCnt, streamCols, 0.32, 0.54);
+  tribQiVfx.rings.push({ x: pt.w * 0.5, y: pt.h * 0.20, r: 16, maxR: 150, color: c.tierIdx >= 2 ? '#fde047' : '#5eead4', width: 3.0, life: 0.48, maxLife: 0.48 });
+  tribQiVfx.banners.push({
+    x: pt.x, y: pt.y - 28, vy: -28,
+    text: c.tierIdx >= 2 ? `🌌 散${curTier.name}归元 · 天地灵气暴涨！` : '🌌 灵气归天 · 滋养场上灵骨',
+    color: c.tierIdx >= 2 ? '#fef08a' : '#5eead4',
+    life: 0.95, maxLife: 0.95
+  });
+  if (c.tierIdx >= 2) SFX.evolve();
+  else SFX.gem(5);
   renderTribRefineUI();
 }
 
-function claimTribCard(idx) {
+function claimAllTribCards() {
   if (state !== 'trib_refine' || !tribRefineState || !player) return;
-  const c = tribRefineState.cards[idx];
-  if (!c || !c.alive) return;
-  const tier = TRIB_REFINE_TIERS[c.tierIdx];
-  applyRoot(c.root.id, tier);
-  let awakenedDivine = false;
-  if (c.tierIdx === 4) {
-    awakenedDivine = activateDivineRoot(c.root.id);
+  const aliveCards = tribRefineState.cards.filter((c) => c.alive);
+  if (aliveCards.length === 0) {
+    const heal = Math.max(10, Math.round(player.maxHp * 0.15));
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    tribRefineState = null;
+    if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
+    if (btnPause) btnPause.style.display = '';
+    if (btnRestart) btnRestart.style.display = '';
+    state = 'playing';
+    grantPostChoiceGrace(1.5);
+    addFloatText(player.x, player.y - 36, `吞灰调息+${heal}`, '#94a3b8', 15);
+    updateHUD();
+    flushPendingBreakVfx();
+    showToast('💨 三胚尽碎！奶蛙吞纳炉中余灵回复 15% 气血，重整道心再战！', 2.8);
+    return;
+  }
+
+  let hasDivine = false;
+  let awakenedNames = [];
+  const gainedLabels = [];
+  for (const c of aliveCards) {
+    const tier = TRIB_REFINE_TIERS[c.tierIdx];
+    applyRoot(c.root.id, tier);
+    gainedLabels.push(`${tier.name}·${c.root.short}`);
+    if (c.tierIdx === 4) {
+      hasDivine = true;
+      if (activateDivineRoot(c.root.id)) {
+        awakenedNames.push(c.root.name);
+      }
+    }
+  }
+  if (hasDivine) {
     SFX.evolve();
-    addShockwave({ x: player.x, y: player.y, r: 18, maxR: 220, life: 0.55, maxLife: 0.55, color: '#fb7185' });
+    addShockwave({ x: player.x, y: player.y, r: 18, maxR: 230, life: 0.56, maxLife: 0.56, color: '#fb7185' });
   } else {
     SFX.levelup();
   }
@@ -2804,31 +3217,13 @@ function claimTribCard(idx) {
   updateHUD();
   renderSkillAndBondBar();
   flushPendingBreakVfx();
-  if (c.tierIdx === 4) {
-    showToast(awakenedDivine
-      ? `🌟 逆天成神！吸收【神品·${c.root.name}】并觉醒神品专属机制！`
-      : `🌟 吸收【神品·${c.root.name}】（3.20倍属性加成）！`, 3.2);
+  if (awakenedNames.length > 0) {
+    showToast(`🌟 逆天成神！吸收【${gainedLabels.join(' / ')}】，觉醒【${awakenedNames.join('、')}】神品机制！`, 3.4);
   } else {
-    showToast(`✨ 破境功成！吸收【${tier.name}·${c.root.name}】（${tier.mult.toFixed(2)}x）！`, 2.6);
+    showToast(`✨ 淬体出关！尽收【${gainedLabels.join(' / ')}】入体！`, 2.8);
   }
 }
-
-function finishTribRefineAsh() {
-  if (state !== 'trib_refine' || !player) return;
-  const heal = Math.max(10, Math.round(player.maxHp * 0.15));
-  player.hp = Math.min(player.maxHp, player.hp + heal);
-  tribRefineState = null;
-  if (tribRefineOverlay) tribRefineOverlay.classList.add('hidden');
-  if (btnPause) btnPause.style.display = '';
-  if (btnRestart) btnRestart.style.display = '';
-  state = 'playing';
-  grantPostChoiceGrace(1.5);
-  addFloatText(player.x, player.y - 36, `吞灰调息+${heal}`, '#94a3b8', 15);
-  updateHUD();
-  flushPendingBreakVfx();
-  showToast('💨 三胚尽碎！奶蛙吞下一把炉灰回复 15% 气血，重整旗鼓继续修炼！', 2.8);
-}
-if (btnTribAshExit) btnTribAshExit.addEventListener('click', finishTribRefineAsh);
+if (btnTribClaimAll) btnTribClaimAll.addEventListener('click', claimAllTribCards);
 
 let lastLevelUpMode = 'root';
 if (btnRerollCards) btnRerollCards.addEventListener('click', () => {
@@ -2843,12 +3238,13 @@ if (btnSkipLevelUp) btnSkipLevelUp.addEventListener('click', () => {
   player.hp = Math.min(player.maxHp, player.hp + heal);
   currentLevelUpChoices = [];
   levelOverlay.classList.add('hidden');
+  addFloatText(player.x, player.y - 34, `调息+${heal}`, '#4ade80', 15);
+  updateHUD();
+  if (consumePendingPostCardRefine()) return;
   if (btnPause) btnPause.style.display = '';
   if (btnRestart) btnRestart.style.display = '';
   state = 'playing';
   grantPostChoiceGrace(1.35);
-  addFloatText(player.x, player.y - 34, `调息+${heal}`, '#4ade80', 15);
-  updateHUD();
 });
 
 function openLevelUp(modeOrChest = 'root', fromTrib = false) {
@@ -2964,9 +3360,11 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
 
   if (choices.length === 0) {
     currentLevelUpChoices = [];
-    player.hp = player.maxHp; player.dmgMult += 0.14; state = 'playing';
+    player.hp = player.maxHp; player.dmgMult += 0.10;
+    if (consumePendingPostCardRefine()) return;
+    state = 'playing';
     grantPostChoiceGrace(1.35);
-    showToast('✨ 根骨功法圆满！全伤害 +14%，气血回满！', 2.2); return;
+    showToast('✨ 根骨功法圆满！全伤害 +10%，气血回满！', 2.2); return;
   }
 
   currentLevelUpChoices = choices;
@@ -2974,7 +3372,9 @@ function openLevelUp(modeOrChest = 'root', fromTrib = false) {
 
   const quote = LAUGH_QUOTES[Math.floor(Math.random() * LAUGH_QUOTES.length)];
   if (mode === 'trib') {
-    levelTitle.textContent = `⚡ 渡劫大捷 · 天赐仙缘（${getDetailedRealmName()}）`;
+    levelTitle.textContent = pendingPostCardRefine
+      ? `⚡ 渡劫大捷（第1/2步 · 天赐宗门仙缘 · ${getDetailedRealmName()}）`
+      : `⚡ 渡劫大捷 · 天赐仙缘（${getDetailedRealmName()}）`;
   } else if (mode === 'chest') {
     levelTitle.textContent = '🎁 妖王仙缘宝箱 · 宗门秘传';
   } else if (mode === 'breakthrough') {
@@ -3385,7 +3785,9 @@ function updateStatsHudPanel() {
     if (player.sigState.pillDmgTimer > 0) { effDmg += 0.35; dmgBuffed = true; }
     if (player.sigState.pillDemonTimer > 0) { effDmg += 0.30; dmgBuffed = true; }
   }
-  if (effDmg > 3.1) effDmg = 3.1 + (effDmg - 3.1) * 0.60;
+  if (effDmg > 3.1) {
+    effDmg = 3.1 + Math.min(effDmg - 3.1, 1.5) * 0.60 + Math.max(0, effDmg - 4.6) * 0.35;
+  }
   setStat(stEls.dmg, `${Math.round(effDmg * 100)}%`, dmgBuffed ? 'buffed' : '');
 
   // 2. Effective Crit Chance
@@ -4956,11 +5358,11 @@ function update(dt) {
         tribNodes.crossPulseStage = isSecond ? 2 : 1;
         const cDelay = 1.05 + d.lightningDelayAdd;
         telegraphs.push({
-          kind: 'laser_beams', x: 0, y: 0,
+          kind: 'laser_beams', heavy: true, x: 0, y: 0,
           angles: isSecond ? [Math.PI / 4, (3 * Math.PI) / 4] : [0, Math.PI / 2],
           len: tribArenaRadius + 16, halfW: 20,
           delay: cDelay, maxDelay: cDelay,
-          dmg: Math.round((24 + pressureTier * 4) * d.tribMult),
+          dmg: Math.round(30 * 1.38 * (1 + (pressureTier - 1) * 0.05) * d.tribMult),
           cause: '被五行雷阵十字雷脉正面贯体！'
         });
         showToast(isSecond ? '⚡ 五行震荡！【斜十字雷脉】即将扫过雷坛！' : '⚡ 五行激荡！【正十字雷脉】即将扫过雷坛！', 2.0);
@@ -4972,7 +5374,7 @@ function update(dt) {
         const diffExtra = d.id === 'hell' ? 1 : (d.id === 'casual' ? -1 : 0);
         const strikeCount = Math.max(3, Math.min(8, 3 + pressureTier + diffExtra));
         const lDelay = Math.max(0.74, 1.04 - pressureTier * 0.06) + d.lightningDelayAdd;
-        const lDmg = Math.round((22 + pressureTier * 4.5) * d.tribMult);
+        const lDmg = Math.round((22 + pressureTier * 3.5) * d.tribMult);
         const lRadius = 40 + Math.min(10, pressureTier * 2);
         const nodeCd = d.id === 'hell' ? 1.20 : 1.55;
         const playerNode = tribNodes.find((n) => !n.done && Math.hypot(player.x - n.x, player.y - n.y) < n.r + 12);
@@ -5073,7 +5475,7 @@ function update(dt) {
             tx = Math.cos(a) * rr; ty = Math.sin(a) * rr;
           }
           if (activeDonut && Math.hypot(tx - activeDonut.x, ty - activeDonut.y) < activeDonut.innerR + 46) continue;
-          telegraphs.push({ x: tx, y: ty, r: 46 + tNum * 2.2, delay: lDelay, maxDelay: lDelay, kind: 'lightning', dmg: Math.round(26 * (1 + tNum * 0.14) * d.tribMult) });
+          telegraphs.push({ x: tx, y: ty, r: 46 + tNum * 2.2, delay: lDelay, maxDelay: lDelay, kind: 'lightning', dmg: Math.round(getTribBossBaseDmg(tNum) * 0.90 * d.tribMult) });
         }
         tribLightningTimer = Math.max(1.25, (2.15 - tNum * 0.12) / Math.max(0.75, d.tribMult));
       }
@@ -5136,33 +5538,35 @@ function update(dt) {
         const sDist = Math.hypot(player.x - tg.x, player.y - tg.y);
         if (sDist < tg.r + player.radius - 5) { hurtPlayer(tg.dmg, tg.cause || '被心魔裂地跳劈正面重创！'); if (state !== 'playing') return; }
         else if (sDist < tg.r + player.radius + 42) tryThunderGraze();
+        const baseD = tg.baseDmg || Math.round(tg.dmg / 1.42);
         if (tg.afterMode === 'ape_lava') {
           for (let k = 0; k < 10; k++) {
             const a = (k / 10) * Math.PI * 2 + 0.15;
-            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 7, dmg: Math.round(tg.dmg * 0.65), color: '#fb923c', life: 3.2 });
+            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 7, dmg: Math.round(baseD * 0.68), color: '#fb923c', life: 3.2 });
           }
           if (poisonPools.length < 7) {
-            poisonPools.push({ x: tg.x, y: tg.y, r: 60, delay: 0.20, maxDelay: 0.20, active: false, activeAge: 0, life: 4.5, maxLife: 4.5, tick: 0.25, dmg: Math.max(8, Math.round(tg.dmg * 0.38)) });
+            poisonPools.push({ x: tg.x, y: tg.y, r: 60, delay: 0.20, maxDelay: 0.20, active: false, activeAge: 0, life: 4.5, maxLife: 4.5, tick: 0.25, dmg: Math.max(8, Math.round(baseD * 0.45)) });
           }
         } else if (tg.afterMode === 'ancestor_halberd') {
           for (let k = 0; k < 8; k++) {
             const a = (k / 8) * Math.PI * 2;
-            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 7.5, dmg: Math.round(tg.dmg * 0.68), color: '#f43f5e', life: 3.4 });
-            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 172, vy: Math.sin(a) * 172, r: 6.5, dmg: Math.round(tg.dmg * 0.62), color: '#fb7185', life: 3.6 });
+            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 7.5, dmg: Math.round(baseD * 0.68), color: '#f43f5e', life: 3.4 });
+            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * 172, vy: Math.sin(a) * 172, r: 6.5, dmg: Math.round(baseD * 0.62), color: '#fb7185', life: 3.6 });
           }
         } else if (tg.afterMode === 'heaven_nova') {
           for (let k = 0; k < 14; k++) {
             const a = (k / 14) * Math.PI * 2;
             const sp = k % 2 === 0 ? 235 : 170;
-            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, dmg: Math.round(tg.dmg * 0.68), color: '#fde047', life: 3.6 });
+            enemyBullets.push({ x: tg.x + Math.cos(a) * 28, y: tg.y + Math.sin(a) * 28, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, dmg: Math.round(baseD * 0.68), color: '#fde047', life: 3.6 });
           }
         }
         if (tg.nextDonut) {
+          const donutMult = tg.nextDonutMult || 1.45;
           telegraphs.push({
-            kind: 'donut', x: tg.x, y: tg.y,
-            innerR: tg.nextDonutInnerR || 162, outerR: tg.nextDonutOuterR || 345,
+            kind: 'donut', heavy: true, x: tg.x, y: tg.y,
+            innerR: tg.nextDonutInnerR || 164, outerR: tg.nextDonutOuterR || 345,
             delay: tg.nextDonutDelay || 0.95, maxDelay: tg.nextDonutDelay || 0.95,
-            dmg: Math.round(tg.dmg * 1.16), cause: tg.cause || '被心魔阴阳外劫环吞噬！'
+            dmg: Math.round(baseD * donutMult), cause: tg.cause || '被心魔阴阳外劫环吞噬！'
           });
         }
       } else if (tg.kind === 'donut') {
@@ -5957,7 +6361,7 @@ function update(dt) {
         showToast('⚡ 未能破盾！心魔引爆天雷并回复气血！', 2.4);
         SFX.tribStart();
         for (let k = 0; k < 4; k++) {
-          telegraphs.push({ x: player.x + (Math.random() - 0.5) * 160, y: player.y + (Math.random() - 0.5) * 160, r: 54, delay: 0.85 + d.lightningDelayAdd, maxDelay: 0.85 + d.lightningDelayAdd, kind: 'lightning', dmg: Math.round(e.dmg * 1.05) });
+          telegraphs.push({ x: player.x + (Math.random() - 0.5) * 160, y: player.y + (Math.random() - 0.5) * 160, r: 54, delay: 0.85 + d.lightningDelayAdd, maxDelay: 0.85 + d.lightningDelayAdd, kind: 'lightning', dmg: Math.round(e.dmg * 1.20) });
         }
       }
     }
@@ -5988,14 +6392,15 @@ function update(dt) {
       if (e.shootCd <= 0) {
         e.shotIdx = (e.shotIdx || 0) + 1;
         const baseA = Math.atan2(pdy, pdx);
-        for (let s = -1; s <= 1; s++) enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + s * 0.32) * 175, vy: Math.sin(baseA + s * 0.32) * 175, r: 5.5, dmg: 14, color: '#facc15', life: 3.4 });
+        const pBulletDmg = Math.max(10, Math.round(e.dmg * 0.68));
+        for (let s = -1; s <= 1; s++) enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + s * 0.32) * 175, vy: Math.sin(baseA + s * 0.32) * 175, r: 5.5, dmg: pBulletDmg, color: '#facc15', life: 3.4 });
         if (e.shotIdx % 2 === 0 && pdist < 420) {
           const pDelay = 0.92 + d.lightningDelayAdd;
-          telegraphs.push({ x: player.x + (Math.random() - 0.5) * 60, y: player.y + (Math.random() - 0.5) * 60, r: 44, delay: pDelay, maxDelay: pDelay, kind: 'lightning', dmg: Math.max(14, Math.round(e.dmg * 0.85)), cause: '被镇魔雷柱引雷击中！' });
+          telegraphs.push({ x: player.x + (Math.random() - 0.5) * 60, y: player.y + (Math.random() - 0.5) * 60, r: 44, delay: pDelay, maxDelay: pDelay, kind: 'lightning', dmg: Math.max(14, Math.round(e.dmg * 1.00)), cause: '被镇魔雷柱引雷击中！' });
         }
         e.shootCd = 3.2;
       }
-      if (pdist < e.radius + player.radius - 3) { hurtPlayer(e.dmg, '触碰镇魔雷柱遭雷击！'); if (state !== 'playing') return; }
+      if (pdist < e.radius + player.radius - 3) { hurtPlayer(Math.max(12, Math.round(e.dmg * 0.85)), '触碰镇魔雷柱遭雷击！'); if (state !== 'playing') return; }
       continue;
     }
 
@@ -6048,7 +6453,7 @@ function update(dt) {
             const spd = bq.spd || 235;
             for (let k = 0; k < cnt; k++) {
               const a = aimA + (k - (cnt - 1) / 2) * (bq.spread || 0.16);
-              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 6.5, dmg: Math.round(e.dmg * 0.72), color: bq.color || '#fb923c', life: 3.3 });
+              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 6.5, dmg: Math.round(e.dmg * (bq.dmgMult || 0.78)), color: bq.color || '#fb923c', life: 3.3 });
             }
             SFX.hit();
           }
@@ -6068,7 +6473,7 @@ function update(dt) {
           const col = arch === 'phoenix' ? '#e879f9' : (arch === 'heaven' ? '#fde047' : '#fb7185');
           for (let k = 0; k < arms; k++) {
             const a = e.channelAng + (k / arms) * Math.PI * 2;
-            enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 6, dmg: Math.round(e.dmg * 0.66), color: col, life: 3.6 });
+            enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 6, dmg: Math.round(e.dmg * 0.65), color: col, life: 3.6 });
           }
         }
       } else if (e.leapTimer > 0) {
@@ -6092,12 +6497,12 @@ function update(dt) {
             e.chargeTrailTick = 0.16;
             const pAng = Math.atan2(e.chargeDirY, e.chargeDirX) + Math.PI * 0.5;
             for (const s of [-1, 1]) {
-              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(pAng) * 155 * s, vy: Math.sin(pAng) * 155 * s, r: 5.5, dmg: Math.round(e.dmg * 0.62), color: '#fb923c', life: 2.6 });
+              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(pAng) * 155 * s, vy: Math.sin(pAng) * 155 * s, r: 5.5, dmg: Math.round(e.dmg * 0.65), color: '#fb923c', life: 2.6 });
             }
           } else if (arch === 'phoenix' && poisonPools.length < 7) {
             // 九幽冥凰凤翔掠空留下九幽瘴火池！
             e.chargeTrailTick = 0.24;
-            poisonPools.push({ x: e.x, y: e.y, r: 46, delay: 0.45, maxDelay: 0.45, active: false, activeAge: 0, life: 3.6, maxLife: 3.6, tick: 0.25, dmg: Math.max(8, Math.round(e.dmg * 0.40)) });
+            poisonPools.push({ x: e.x, y: e.y, r: 46, delay: 0.45, maxDelay: 0.45, active: false, activeAge: 0, life: 3.6, maxLife: 3.6, tick: 0.25, dmg: Math.max(8, Math.round(e.dmg * 0.45)) });
           } else {
             e.chargeTrailTick = 9;
           }
@@ -6143,7 +6548,7 @@ function update(dt) {
           if (e.patternIdx === 0) {
             for (let k = -2; k <= 2; k++) {
               const a = baseA + k * 0.20;
-              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, r: 6, dmg: Math.round(e.dmg * 0.72), color: '#c084fc', life: 3.2 });
+              enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, r: 6, dmg: Math.round(e.dmg * 0.68), color: '#c084fc', life: 3.2 });
             }
           } else {
             for (let k = 0; k < 8; k++) {
@@ -6153,33 +6558,34 @@ function update(dt) {
           }
           e.shootCd = enrage ? 1.85 : 2.35;
         } else {
-          // Helper to schedule Boss Leap Slam clamped cleanly inside arena
+          // Helper to schedule Boss Leap Slam (🔴 Heavy 1.42x~1.45x, carrying baseDmg to prevent double-multiplication on afterMode/nextDonut)
           const startBossLeap = (slamR, slamDelay, afterMode, causeTxt, extraOpts = {}) => {
             let tx = player.x + player.vx * 0.24, ty = player.y + player.vy * 0.24;
             const td = Math.hypot(tx, ty), lim = Math.max(60, tribArenaRadius - slamR * 0.65);
             if (td > lim) { tx = (tx / td) * lim; ty = (ty / td) * lim; }
             e.leapStartX = e.x; e.leapStartY = e.y;
             e.leapTimer = slamDelay; e.leapDur = slamDelay;
+            const slamMult = extraOpts.slamMult || 1.42;
             telegraphs.push(Object.assign({
-              kind: 'boss_slam', x: tx, y: ty, r: slamR,
+              kind: 'boss_slam', heavy: true, x: tx, y: ty, r: slamR,
               delay: slamDelay, maxDelay: slamDelay,
-              dmg: Math.round(e.dmg * 1.08), bossRef: e, afterMode, cause: causeTxt
+              baseDmg: e.dmg, dmg: Math.round(e.dmg * slamMult), bossRef: e, afterMode, cause: causeTxt
             }, extraOpts));
           };
 
           if (arch === 'ape') {
-            // 🔥 金丹心魔·赤焰魔猿：1.撼地熔岩跳劈  2.赤焰三连怒喷  3.熔火四连追猎爆  4.重拳火环压制
+            // 🔥 金丹心魔·赤焰魔猿：1.撼地熔岩跳劈(🔴1.42x)  2.赤焰三连怒喷(🟡0.78x)  3.熔火四连追猎爆(🟡1.00x)  4.重拳火环压制(🟢0.68x)
             const move = e.skillIdx % 4;
             e.skillIdx++;
             if (move === 0) {
-              startBossLeap(enrage ? 106 : 96, 0.90 + d.lightningDelayAdd, 'ape_lava', '被赤焰魔猿【撼地跳劈】砸中！');
-              addFloatText(e.x, e.y - 46, '🔥 撼地跳劈!', '#fb923c', 14);
+              startBossLeap(enrage ? 106 : 96, 0.90 + d.lightningDelayAdd, 'ape_lava', '被赤焰魔猿【撼地跳劈】砸中！', { slamMult: 1.42 });
+              addFloatText(e.x, e.y - 46, '🔥 ⚠撼地跳劈!', '#fde047', 14);
               e.shootCd = enrage ? 2.0 : 2.4;
             } else if (move === 1) {
               e.burstQueue.push(
-                { delay: 0.01, cnt: 5, spd: 220, spread: 0.17, angOffset: 0, color: '#fb923c' },
-                { delay: 0.24, cnt: 6, spd: 235, spread: 0.16, angOffset: 0.07, color: '#f97316' },
-                { delay: 0.48, cnt: enrage ? 8 : 7, spd: 250, spread: 0.15, angOffset: -0.05, color: '#fb7185' }
+                { delay: 0.01, cnt: 5, spd: 220, spread: 0.17, angOffset: 0, dmgMult: 0.78, color: '#fb923c' },
+                { delay: 0.24, cnt: 6, spd: 235, spread: 0.16, angOffset: 0.07, dmgMult: 0.78, color: '#f97316' },
+                { delay: 0.48, cnt: enrage ? 8 : 7, spd: 250, spread: 0.15, angOffset: -0.05, dmgMult: 0.78, color: '#fb7185' }
               );
               addFloatText(e.x, e.y - 46, '🔥 赤焰三连喷!', '#fb923c', 13);
               e.shootCd = enrage ? 1.75 : 2.15;
@@ -6191,19 +6597,19 @@ function update(dt) {
                 const td = Math.hypot(tx, ty), lim = tribArenaRadius - 42;
                 if (td > lim) { tx = (tx / td) * lim; ty = (ty / td) * lim; }
                 const dl = 0.72 + k * 0.16 + d.lightningDelayAdd;
-                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 48, delay: dl, maxDelay: dl, dmg: Math.round(e.dmg * 0.92), cause: '被赤焰魔猿【熔火连环地爆】吞没！' });
+                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 48, delay: dl, maxDelay: dl, dmg: Math.round(e.dmg * 1.00), cause: '被赤焰魔猿【熔火连环地爆】吞没！' });
               }
               e.shootCd = enrage ? 1.65 : 2.05;
             } else {
               const n = enrage ? 16 : 12;
               for (let k = 0; k < n; k++) {
                 const a = (k / n) * Math.PI * 2 + elapsed;
-                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 7, dmg: Math.round(e.dmg * 0.72), color: '#fb923c', life: 3.6 });
+                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 7, dmg: Math.round(e.dmg * 0.68), color: '#fb923c', life: 3.6 });
               }
               e.shootCd = enrage ? 1.50 : 1.90;
             }
           } else if (arch === 'phoenix') {
-            // 🟣 元婴心魔·九幽冥凰：1.九幽旋风羽阵  2.冥凰折返翎羽  3.闪现·阴阳冥环(内圈安全)  4.追魂扇羽+雷劫
+            // 🟣 元婴心魔·九幽冥凰：1.九幽旋风羽阵(🟢0.65x)  2.冥凰折返翎羽(🟡0.80x)  3.闪现·阴阳冥环(🔴1.45x)  4.追魂扇羽(🟡0.80x)
             const move = e.skillIdx % 4;
             e.skillIdx++;
             if (move === 0) {
@@ -6217,14 +6623,13 @@ function update(dt) {
                 const a = (k / n) * Math.PI * 2 + baseA;
                 enemyBullets.push({
                   x: e.x, y: e.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, spd: 235,
-                  r: 6.5, dmg: Math.round(e.dmg * 0.72), color: '#f472b6',
+                  r: 6.5, dmg: Math.round(e.dmg * 0.80), color: '#f472b6',
                   boomerang: true, returnOwner: e, returning: false, life: 2.3, maxLife: 2.3
                 });
               }
               addFloatText(e.x, e.y - 46, '🪶 冥凰折返翎!', '#f472b6', 13);
               e.shootCd = enrage ? 1.65 : 2.0;
             } else if (move === 2) {
-              // 幻影闪现至玩家中距离侧翼并原地悬停结印，扩宽安全内圈至 8.4 米 (168px)，让钻内圈零碰撞摩擦且回报清晰！
               const blinkA = Math.random() * Math.PI * 2;
               let bx = player.x + Math.cos(blinkA) * 135, by = player.y + Math.sin(blinkA) * 135;
               const bDist = Math.hypot(bx, by), lim = tribArenaRadius - 56;
@@ -6235,22 +6640,22 @@ function update(dt) {
               const dDelay = 1.02 + d.lightningDelayAdd;
               e.donutCastTimer = dDelay + 0.18;
               telegraphs.push({
-                kind: 'donut', x: e.x, y: e.y, innerR: 168, outerR: 325,
-                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.26),
+                kind: 'donut', heavy: true, x: e.x, y: e.y, innerR: 168, outerR: 325,
+                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.45),
                 followBoss: e, cause: '未能切入九幽冥凰安全内圈，被冥火外环吞没！'
               });
-              addFloatText(e.x, e.y - 48, '☯️ 阴阳冥环(进内圈安全)!', '#e879f9', 14);
+              addFloatText(e.x, e.y - 48, '☯️ ⚠阴阳冥环(进内圈安全)!', '#fde047', 14);
               e.shootCd = enrage ? 1.9 : 2.25;
             } else {
               const fanN = enrage ? 9 : 7;
               for (let k = 0; k < fanN; k++) {
                 const a = baseA + (k - (fanN - 1) / 2) * 0.16;
-                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 6.5, dmg: Math.round(e.dmg * 0.72), color: '#fb7185', life: 3.3 });
+                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 6.5, dmg: Math.round(e.dmg * 0.80), color: '#fb7185', life: 3.3 });
               }
               e.shootCd = enrage ? 1.45 : 1.80;
             }
           } else if (arch === 'dragon') {
-            // ⚡ 化神心魔·万劫雷龙：1.十字/米字裁决雷光  2.游龙五连追猎雷  3.雷狱游走磁暴核  4.龙息疾电扇
+            // ⚡ 化神心魔·万劫雷龙：1.十字/米字裁决雷光(🔴1.42x)  2.游龙五连追猎雷(🟡1.00x)  3.雷狱游走磁暴核(🟡0.95x/🟢0.62x)  4.龙息疾电扇(🟢0.72x)
             const move = e.skillIdx % 4;
             e.skillIdx++;
             if (move === 0) {
@@ -6260,12 +6665,12 @@ function update(dt) {
                 ? [ang0, ang0 + Math.PI / 4, ang0 + Math.PI / 2, ang0 + (3 * Math.PI) / 4]
                 : [ang0, ang0 + Math.PI / 2];
               telegraphs.push({
-                kind: 'laser_beams', x: e.x, y: e.y, angles,
+                kind: 'laser_beams', heavy: true, x: e.x, y: e.y, angles,
                 len: tribArenaRadius * 1.7, halfW: 21,
-                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.05),
+                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.42),
                 cause: '被万劫雷龙【九霄裁决雷光】正面贯穿！'
               });
-              addFloatText(e.x, e.y - 48, enrage ? '⚡ 八荒米字雷光!' : '⚡ 十字裁决雷光!', '#c084fc', 14);
+              addFloatText(e.x, e.y - 48, enrage ? '⚡ ⚠八荒米字雷光!' : '⚡ ⚠十字裁决雷光!', '#fde047', 14);
               e.shootCd = enrage ? 1.85 : 2.25;
             } else if (move === 1) {
               const stepAng = Math.hypot(player.vx, player.vy) > 25 ? Math.atan2(player.vy, player.vx) : baseA;
@@ -6274,7 +6679,7 @@ function update(dt) {
                 const td = Math.hypot(tx, ty), lim = tribArenaRadius - 38;
                 if (td > lim) { tx = (tx / td) * lim; ty = (ty / td) * lim; }
                 const dl = 0.68 + k * 0.15 + d.lightningDelayAdd;
-                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 50, delay: dl, maxDelay: dl, dmg: Math.round(e.dmg * 0.94), cause: '被万劫雷龙【游龙追猎雷链】劈中！' });
+                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 50, delay: dl, maxDelay: dl, dmg: Math.round(e.dmg * 1.00), cause: '被万劫雷龙【游龙追猎雷链】劈中！' });
               }
               addFloatText(e.x, e.y - 46, '⚡ 游龙追猎雷链!', '#d8b4fe', 13);
               e.shootCd = enrage ? 1.60 : 1.95;
@@ -6284,7 +6689,7 @@ function update(dt) {
                 const a = baseA + (k - (orbCnt - 1) / 2) * 0.65;
                 enemyBullets.push({
                   x: e.x, y: e.y, vx: Math.cos(a) * 92, vy: Math.sin(a) * 92,
-                  r: 11, dmg: Math.round(e.dmg * 0.80), color: '#a855f7',
+                  r: 11, dmg: Math.round(e.dmg * 0.95), color: '#a855f7',
                   orbEmitter: true, emitCd: 0.75, life: 3.8
                 });
               }
@@ -6299,14 +6704,14 @@ function update(dt) {
               e.shootCd = enrage ? 1.35 : 1.70;
             }
           } else if (arch === 'ancestor') {
-            // ☠️ 灭世心魔·混元魔祖：1.天坠八方魔戟+外环二段爆  2.四旋魔星旋涡  3.破界米字魔光  4.内安全甜甜圈+召唤自爆魔侍
+            // ☠️ 灭世心魔·混元魔祖：1.天坠魔戟+外环二段爆(🔴1.42x+1.45x)  2.四旋魔星海(🟢0.65x)  3.破界米字魔光(🔴1.42x)  4.混元灭世外环(🔴1.45x)
             const move = e.skillIdx % 4;
             e.skillIdx++;
             if (move === 0) {
               startBossLeap(112, 0.90 + d.lightningDelayAdd, 'ancestor_halberd', '被混元魔祖【天坠魔戟】正面碾碎！', {
-                nextDonut: true, nextDonutInnerR: 164, nextDonutOuterR: 345, nextDonutDelay: 0.95 + d.lightningDelayAdd
+                slamMult: 1.42, nextDonut: true, nextDonutMult: 1.45, nextDonutInnerR: 164, nextDonutOuterR: 345, nextDonutDelay: 0.95 + d.lightningDelayAdd
               });
-              addFloatText(e.x, e.y - 48, '☠️ 魔祖天坠 · 二段冥环!', '#fb7185', 14);
+              addFloatText(e.x, e.y - 48, '☠️ ⚠魔祖天坠 · 二段冥环!', '#fde047', 14);
               e.shootCd = enrage ? 2.15 : 2.55;
             } else if (move === 1) {
               e.channelKind = 'spiral4';
@@ -6319,19 +6724,19 @@ function update(dt) {
                 ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]
                 : [Math.PI / 4, (3 * Math.PI) / 4];
               telegraphs.push({
-                kind: 'laser_beams', x: e.x, y: e.y, angles,
+                kind: 'laser_beams', heavy: true, x: e.x, y: e.y, angles,
                 len: tribArenaRadius * 1.8, halfW: 22,
-                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.05),
+                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.42),
                 cause: '被混元魔祖【破界魔光】轰杀！'
               });
-              addFloatText(e.x, e.y - 48, '💥 破界魔光束!', '#fb7185', 14);
+              addFloatText(e.x, e.y - 48, '💥 ⚠破界魔光束!', '#fde047', 14);
               e.shootCd = enrage ? 1.65 : 2.0;
             } else {
               const dDelay = 0.98 + d.lightningDelayAdd;
               e.donutCastTimer = dDelay + 0.18;
               telegraphs.push({
-                kind: 'donut', x: e.x, y: e.y, innerR: 176, outerR: 355,
-                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.28),
+                kind: 'donut', heavy: true, x: e.x, y: e.y, innerR: 176, outerR: 355,
+                delay: dDelay, maxDelay: dDelay, dmg: Math.round(e.dmg * 1.45),
                 followBoss: e, cause: '被混元魔祖【混元灭世外环】震灭！'
               });
               if (enrage && enemies.length < 14) {
@@ -6340,54 +6745,53 @@ function update(dt) {
                   enemies.push(makeEnemy('bomber', Math.cos(sa) * (tribArenaRadius - 30), Math.sin(sa) * (tribArenaRadius - 30), 1.0));
                 }
               }
-              addFloatText(e.x, e.y - 48, '☯️ 混元灭世环(贴内圈)!', '#f43f5e', 14);
+              addFloatText(e.x, e.y - 48, '☯️ ⚠混元灭世环(贴内圈)!', '#fde047', 14);
               e.shootCd = enrage ? 1.70 : 2.05;
             }
           } else {
-            // 🌟 天道化身·太初神罚：1.十字转X轮回神光  2.太初陨星坠+内外双劫环  3.万雷归墟(缺口合围雷阵)  4.诸天六臂星轨+磁暴核
+            // 🌟 天道化身·太初神罚：1.十字转X轮回神光(🔴1.42x)  2.太初陨星坠+审判外环(🔴1.45x+1.48x)  3.万雷归墟(外环🟡1.05x+中心🔴1.42x)  4.诸天六臂星轨(🟢0.65x)+磁暴核(🟡0.95x)
             const move = e.skillIdx % 4;
             e.skillIdx++;
             if (move === 0) {
               const lDelay = 0.86 + d.lightningDelayAdd;
               telegraphs.push({
-                kind: 'laser_beams', x: e.x, y: e.y,
+                kind: 'laser_beams', heavy: true, x: e.x, y: e.y,
                 angles: [0, Math.PI / 2],
                 nextAngles: [Math.PI / 4, (3 * Math.PI) / 4],
                 thirdAngles: enrage ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4] : null,
                 nextDelay: 0.76 + d.lightningDelayAdd,
                 len: tribArenaRadius * 1.85, halfW: 22,
-                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.06),
+                delay: lDelay, maxDelay: lDelay, dmg: Math.round(e.dmg * 1.42),
                 cause: '被太初神罚【轮回十字神光】贯穿道躯！'
               });
-              addFloatText(e.x, e.y - 50, '🌟 太初轮回神光(十➔X)!', '#fde047', 14);
+              addFloatText(e.x, e.y - 50, '🌟 ⚠太初轮回神光(十➔X)!', '#fde047', 14);
               e.shootCd = enrage ? 2.20 : 2.60;
             } else if (move === 1) {
               startBossLeap(120, 0.88 + d.lightningDelayAdd, 'heaven_nova', '被太初神罚【陨星天坠】正面轰碎！', {
-                nextDonut: true, nextDonutInnerR: 168, nextDonutOuterR: 360, nextDonutDelay: 0.95 + d.lightningDelayAdd
+                slamMult: 1.45, nextDonut: true, nextDonutMult: 1.48, nextDonutInnerR: 168, nextDonutOuterR: 360, nextDonutDelay: 0.95 + d.lightningDelayAdd
               });
-              addFloatText(e.x, e.y - 50, '☄️ 太初陨星 · 审判双环!', '#fde047', 14);
+              addFloatText(e.x, e.y - 50, '☄️ ⚠太初陨星 · 审判双环!', '#fde047', 14);
               e.shootCd = enrage ? 2.10 : 2.45;
             } else if (move === 2) {
-              // 万雷归墟：在玩家周围布下带 1 个清晰突围生门的环形巨雷阵 + 延迟中心追雷！
               const gapIdx = Math.floor(Math.random() * 8);
               const rDelay = 0.96 + d.lightningDelayAdd;
               for (let k = 0; k < 8; k++) {
-                if (k === gapIdx) continue; // 留出 1 处宽敞生门缺口！
+                if (k === gapIdx) continue;
                 const a = (k / 8) * Math.PI * 2;
                 let tx = player.x + Math.cos(a) * 138, ty = player.y + Math.sin(a) * 138;
                 const td = Math.hypot(tx, ty), lim = tribArenaRadius - 36;
                 if (td > lim) { tx = (tx / td) * lim; ty = (ty / td) * lim; }
-                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 48, delay: rDelay, maxDelay: rDelay, dmg: Math.round(e.dmg * 0.95), cause: '陷入太初神罚【万雷归墟】未能从缺口突围！' });
+                telegraphs.push({ kind: 'lightning', x: tx, y: ty, r: 48, delay: rDelay, maxDelay: rDelay, dmg: Math.round(e.dmg * 1.05), cause: '陷入太初神罚【万雷归墟】未能从缺口突围！' });
               }
-              telegraphs.push({ kind: 'lightning', x: player.x, y: player.y, r: 54, delay: rDelay + 0.14, maxDelay: rDelay + 0.14, dmg: Math.round(e.dmg * 1.0), cause: '被【万雷归墟】中心神雷轰杀！' });
-              addFloatText(e.x, e.y - 50, '⚡ 万雷归墟(寻缺口突围)!', '#fef08a', 14);
+              telegraphs.push({ kind: 'lightning', heavy: true, x: player.x, y: player.y, r: 54, delay: rDelay + 0.14, maxDelay: rDelay + 0.14, dmg: Math.round(e.dmg * 1.42), cause: '被【万雷归墟】中心神雷轰杀！' });
+              addFloatText(e.x, e.y - 50, '⚡ ⚠万雷归墟(寻缺口突围)!', '#fef08a', 14);
               e.shootCd = enrage ? 1.75 : 2.10;
             } else {
               e.channelKind = 'spiral6';
               e.channelTimer = 1.45; e.channelTick = 0.02; e.channelAng = baseA;
               for (let k = 0; k < 2; k++) {
                 const a = baseA + (k === 0 ? -0.9 : 0.9);
-                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 88, vy: Math.sin(a) * 88, r: 11, dmg: Math.round(e.dmg * 0.78), color: '#fde047', orbEmitter: true, emitCd: 0.8, life: 3.6 });
+                enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 88, vy: Math.sin(a) * 88, r: 11, dmg: Math.round(e.dmg * 0.95), color: '#fde047', orbEmitter: true, emitCd: 0.8, life: 3.6 });
               }
               addFloatText(e.x, e.y - 50, '✨ 诸天六臂星轨!', '#fde047', 14);
               e.shootCd = enrage ? 1.90 : 2.25;
@@ -6435,9 +6839,9 @@ function update(dt) {
               for (let s = 0; s < 10; s++) { const a = (s / 10) * Math.PI * 2 + elapsed; enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 185, vy: Math.sin(a) * 185, r: 6.5, dmg: Math.round(e.dmg * 0.68), color: '#f97316', life: 3.2 }); }
             } else if (e.wbPat === 2) {
               const bDelay = 0.95 + d.lightningDelayAdd;
-              for (let k = 0; k < 2; k++) telegraphs.push({ kind: 'lightning', x: player.x + (Math.random() - 0.5) * 90, y: player.y + (Math.random() - 0.5) * 90, r: 48, delay: bDelay, maxDelay: bDelay, dmg: Math.round(e.dmg * 0.88), cause: '被镇域妖王妖雷轰击！' });
+              for (let k = 0; k < 2; k++) telegraphs.push({ kind: 'lightning', x: player.x + (Math.random() - 0.5) * 90, y: player.y + (Math.random() - 0.5) * 90, r: 48, delay: bDelay, maxDelay: bDelay, dmg: Math.round(e.dmg * 1.00), cause: '被镇域妖王妖雷轰击！' });
             } else {
-              for (let s = -2; s <= 2; s++) enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + s * 0.2) * wbSpd, vy: Math.sin(baseA + s * 0.2) * wbSpd, r: 7, dmg: Math.round(e.dmg * 0.72), color: '#fb7185', life: 3.1 });
+              for (let s = -2; s <= 2; s++) enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(baseA + s * 0.2) * wbSpd, vy: Math.sin(baseA + s * 0.2) * wbSpd, r: 7, dmg: Math.round(e.dmg * 0.68), color: '#fb7185', life: 3.1 });
             }
             e.shootCd = wbSoft ? 2.4 : 1.95;
           } else {
@@ -6454,7 +6858,9 @@ function update(dt) {
     if (e.leapTimer > 0) continue; // 腾空跳劈飞行途中不产生地面碰撞伤害，落地预警读满才结算！
     if (e.isTribBoss && (e.donutCastTimer || 0) > 0) continue; // 吟唱安全内圈技能时不触发躯干摩擦碰伤，彻底修复钻内圈撞Boss痛点！
     if (pRealDist < e.radius + player.radius - 3) {
-      const touchDmg = (e.isTribBoss && !(e.charging > 0)) ? Math.max(8, Math.round(e.dmg * 0.72)) : e.dmg;
+      const touchDmg = (e.isTribBoss && !(e.charging > 0))
+        ? Math.max(8, Math.round(e.dmg * 0.68))
+        : ((e.kind === 'world_boss' && !(e.charging > 0)) ? Math.max(8, Math.round(e.dmg * 0.72)) : e.dmg);
       hurtPlayer(touchDmg);
       if (state !== 'playing') return;
     }
@@ -6528,7 +6934,7 @@ function update(dt) {
         const rot = elapsed * 1.3;
         for (let k = 0; k < 4; k++) {
           const a = rot + (k * Math.PI) / 2;
-          enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 180, vy: Math.sin(a) * 180, r: 5, dmg: Math.round(b.dmg * 0.75), color: '#e879f9', life: 2.2 });
+          enemyBullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 180, vy: Math.sin(a) * 180, r: 5, dmg: Math.max(8, Math.round(b.dmg * 0.65)), color: '#e879f9', life: 2.2 });
         }
       }
     }
@@ -6913,6 +7319,7 @@ function loop(ts) {
   const dt = Math.max(0, Math.min(0.05, (ts - lastTs) / 1000));
   lastTs = ts;
   if (state === 'start') drawSectPreview(dt);
+  if (state === 'trib_refine') drawTribQiCanvas(dt);
   update(dt);
   render();
   requestAnimationFrame(loop);

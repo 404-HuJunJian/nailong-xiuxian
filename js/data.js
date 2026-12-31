@@ -3,7 +3,7 @@
 // 距离单位统一约定：1 米 = 20 像素 (PIXEL_PER_METER = 20)
 // ============================================================================
 
-const GAME_VERSION = 'v4.5.0';
+const GAME_VERSION = 'v4.6.0';
 const PIXEL_PER_METER = 20;
 function pxToMeter(px, digits = 1) {
   return +((px || 0) / PIXEL_PER_METER).toFixed(digits);
@@ -138,23 +138,47 @@ const ROOT_TIERS = [
   { id: 'saint',  name: '圣品', mult: 2.7,  css: 'rarity-saint' },
 ];
 const TRIB_REFINE_TIERS = [
-  { idx: 0, id: 'common', name: '凡品', stepLabel: '1阶·凡品', mult: 1.00, css: 'rarity-common', costNext: 15, baseRate100: 0.74 },
-  { idx: 1, id: 'fine',   name: '精品', stepLabel: '2阶·精品', mult: 1.45, css: 'rarity-fine',   costNext: 20, baseRate100: 0.58 },
-  { idx: 2, id: 'epic',   name: '极品', stepLabel: '3阶·极品', mult: 2.00, css: 'rarity-epic',   costNext: 25, baseRate100: 0.45 },
-  { idx: 3, id: 'saint',  name: '圣品', stepLabel: '4阶·圣品', mult: 2.70, css: 'rarity-saint',  costNext: 30, baseRate100: 0.36 },
-  { idx: 4, id: 'divine', name: '神品', stepLabel: '5阶·神品', mult: 3.20, css: 'rarity-divine', costNext: 0,  baseRate100: 0 },
+  { idx: 0, id: 'common', name: '凡品', stepLabel: '1阶·凡品', mult: 0.50, css: 'rarity-common', costNext: 8,  refundQi: 12, floorRate: 0.38, ref100Rate: 0.94, qiPower: 0.48, overSlope: 0.0010, maxCap: 0.97 },
+  { idx: 1, id: 'fine',   name: '精品', stepLabel: '2阶·精品', mult: 0.80, css: 'rarity-fine',   costNext: 14, refundQi: 18, floorRate: 0.24, ref100Rate: 0.84, qiPower: 0.65, overSlope: 0.0016, maxCap: 0.95 },
+  { idx: 2, id: 'epic',   name: '极品', stepLabel: '3阶·极品', mult: 1.10, css: 'rarity-epic',   costNext: 24, refundQi: 30, floorRate: 0.10, ref100Rate: 0.60, qiPower: 0.95, overSlope: 0.0024, maxCap: 0.88 },
+  { idx: 3, id: 'saint',  name: '圣品', stepLabel: '4阶·圣品', mult: 1.70, css: 'rarity-saint',  costNext: 32, refundQi: 46, floorRate: 0.06, ref100Rate: 0.46, qiPower: 1.10, overSlope: 0.0028, maxCap: 0.78 },
+  { idx: 4, id: 'divine', name: '神品', stepLabel: '5阶·神品', mult: 3.20, css: 'rarity-divine', costNext: 0,  refundQi: 0,  floorRate: 0,    ref100Rate: 0,    qiPower: 1,    overSlope: 0,      maxCap: 0    },
 ];
-const TRIB_QI_BASE = 80;
-const TRIB_QI_FLAWLESS = 100;
-const TRIB_QI_MAX = 140;
-const TRIB_QI_DISSOLVE_GAIN = 20;
+const TRIB_QI_BASE = 100;
+const TRIB_QI_FLAWLESS = 130;
+const TRIB_QI_MAX = 160;
+const TRIB_CORE_COMBAT_ROOTS = ['shafa', 'lingyun', 'changsheng', 'hudao'];
 
-function getTribRefineChancePct(tierIdx, spiritQi, luckVal = 0) {
+function getTribRealmRefineBonus(tribNum = 1) {
+  if (tribNum <= 1) return 0.00;
+  if (tribNum === 2) return 0.03;
+  if (tribNum === 3) return 0.05;
+  if (tribNum === 4) return 0.08;
+  if (tribNum === 5) return 0.11;
+  if (tribNum === 6) return 0.13;
+  return Math.min(0.19, 0.13 + (tribNum - 6) * 0.015);
+}
+
+function getTribQiMood(spiritQi) {
+  const q = Math.max(0, spiritQi || 0);
+  if (q >= 100) return { id: 'vast',     label: '🌌 天地灵气：浩瀚如海', cls: 'mood-vast' };
+  if (q >= 60)  return { id: 'abundant', label: '🌊 天地灵气：充盈流转', cls: 'mood-abundant' };
+  if (q >= 20)  return { id: 'thin',     label: '🌫️ 天地灵气：渐趋稀薄', cls: 'mood-thin' };
+  return               { id: 'depleted', label: '🌑 天地灵气：几近枯竭', cls: 'mood-depleted' };
+}
+
+function getTribRefineChancePct(tierIdx, spiritQi, luckVal = 0, tribNum = 1) {
   const tier = TRIB_REFINE_TIERS[tierIdx];
   if (!tier || tierIdx >= TRIB_REFINE_TIERS.length - 1) return 0;
-  const qiOffset = (spiritQi - 100) * 0.004;
-  const luckAdd = Math.min(0.05, Math.max(0, luckVal || 0) * 0.005);
-  return Math.max(5, Math.min(90, Math.round((tier.baseRate100 + qiOffset + luckAdd) * 100)));
+  const q = Math.max(0, Math.min(TRIB_QI_MAX, spiritQi || 0));
+  const norm = Math.min(1, q / 100);
+  const basePart = tier.floorRate + (tier.ref100Rate - tier.floorRate) * Math.pow(norm, tier.qiPower);
+  const overPart = Math.max(0, q - 100) * tier.overSlope;
+  const rbScale = 0.35 + 0.65 * Math.min(1, q / 55);
+  const realmAdd = getTribRealmRefineBonus(tribNum) * rbScale;
+  const luckAdd = Math.min(0.08, Math.max(0, luckVal || 0) * 0.006);
+  const raw = basePart + overPart + realmAdd + luckAdd;
+  return Math.max(5, Math.min(Math.round(tier.maxCap * 100), Math.round(raw * 100)));
 }
 function getRootTierWeights(luckVal = 0, realmIdx = null) {
   const lk = Math.min(18, Math.max(0, luckVal));
@@ -667,7 +691,7 @@ const SECT_SECRETS = {
   sec_fi_link_sea:  { id: 'sec_fi_link_sea',  sect: 'fire', kindTag: '合击秘诀', iconSkill: 'fire',       requiresSkills: ['fire', 'fire_lotus'],        name: '火海生红莲', desc: '三昧丹火阵内每烧死 6 只妖兽，原地自动长出一朵【爆炎火莲】炸裂！' },
 
   // 🐸 笑蛙圣体
-  sec_bd_armor:     { id: 'sec_bd_armor',     sect: 'body', kindTag: '宗门心诀', iconSkill: 'roar',        requiresSkills: null,                  name: '铜皮铁骨', desc: '每 100 点最大气血额外提供 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+  sec_bd_armor:     { id: 'sec_bd_armor',     sect: 'body', kindTag: '宗门心诀', iconSkill: 'roar',        requiresSkills: null,                  name: '铜皮铁骨', desc: '每 100 点最大气血额外提供 +2.5% 减伤（上限 +12%，计入总上限 52%）。' },
   sec_bd_lowspd:    { id: 'sec_bd_lowspd',    sect: 'body', kindTag: '秘传心诀', iconSkill: 'roar',        requiresSkills: null,                  name: '血沸疾行', desc: '气血低于 65% 时移速 +16%，缩地冲刺冷却额外 -15%。' },
   sec_bd_link_bell: { id: 'sec_bd_link_bell', sect: 'body', kindTag: '合击秘诀', iconSkill: 'golden_bell', requiresSkills: ['golden_bell'],       name: '钟碎震山岳', desc: '金钟护体罡破盾瞬间，免费触发一次强化版【震地重踏】震晕周围妖兽！' },
   sec_bd_link_roar: { id: 'sec_bd_link_roar', sect: 'body', kindTag: '合击秘诀', iconSkill: 'roar',        requiresSkills: ['roar', 'golden_bell'],name: '狮吼铸金钟', desc: '狮子吼每震碎 1 颗敌弹，立刻回复 6% 金钟护盾并缩短金钟冷却 0.4s！' },
@@ -679,7 +703,7 @@ const SECT_SECRETS = {
   sec_po_link_tide: { id: 'sec_po_link_tide', sect: 'poison', kindTag: '合击秘诀', iconSkill: 'soul_gu',     requiresSkills: ['venom', 'soul_gu'],                name: '毒潭育蛊潮', desc: '万毒噬魂阵内每毒死 5 只妖兽，自动钻出 1 只持续 6s 的临时【噬魂毒蛊】！' },
 
   // 🤖 天机傀儡阁
-  sec_su_guard:     { id: 'sec_su_guard',     sect: 'summon', kindTag: '宗门心诀', iconSkill: 'puppet',          requiresSkills: ['puppet'],                      name: '玄铁护主', desc: '场上每存在 1 只青铜剑傀，主人获 +2.5% 减伤（上限 +12%，计入总上限 60%）。' },
+  sec_su_guard:     { id: 'sec_su_guard',     sect: 'summon', kindTag: '宗门心诀', iconSkill: 'puppet',          requiresSkills: ['puppet'],                      name: '玄铁护主', desc: '场上每存在 1 只青铜剑傀，主人获 +2.5% 减伤（上限 +12%，计入总上限 52%）。' },
   sec_su_turret:    { id: 'sec_su_turret',    sect: 'summon', kindTag: '秘传心诀', iconSkill: 'crossbow_turret', requiresSkills: ['crossbow_turret'],             name: '巧匠续能', desc: '机关连弩台持续时间 +5s、射速额外 +15%。' },
   sec_su_link_tur:  { id: 'sec_su_link_tur',  sect: 'summon', kindTag: '合击秘诀', iconSkill: 'crossbow_turret', requiresSkills: ['puppet'],                      name: '剑傀筑弩阵', desc: '青铜剑傀每斩杀 8 只妖兽，原地自动架起 1 座持续 6s 的迷你【机关连弩台】！' },
   sec_su_link_bomb: { id: 'sec_su_link_bomb', sect: 'summon', kindTag: '合击秘诀', iconSkill: 'bomb_puppet',     requiresSkills: ['crossbow_turret', 'bomb_puppet'], name: '连弩引爆核', desc: '机关连弩弩箭掠过【自爆灵傀】时使其超频狂奔，爆炸伤害与范围 +50%！' },

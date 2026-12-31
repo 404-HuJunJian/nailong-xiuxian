@@ -2383,87 +2383,137 @@ function render() {
     }
   }
 
-  // E3. 天劫落雷 & 心魔专属技能预警层 (lightning / boss_slam / donut / laser_beams)
+  // E3. 天劫落雷 & 心魔专属技能预警层 (三级伤害视觉分层：🔴重伤金红双危框+⚠重击 / 🟡中伤常规红圈⚡)
   for (const tg of telegraphs) {
     const sx = toSX(tg.x), sy = toSY(tg.y);
     const prog = Math.min(1, Math.max(0, 1 - tg.delay / Math.max(0.05, tg.maxDelay)));
+    const heavyPulse = 0.65 + 0.35 * Math.sin(prog * Math.PI * 6);
     ctx.save(); ctx.translate(sx, sy);
     if (tg.kind === 'donut') {
-      // 内圈安全 · 外环毁灭（甜甜圈阴阳劫环）
-      ctx.fillStyle = 'rgba(255, 46, 59, 0.16)';
+      // 🔴 重伤：内圈安全 · 外环毁灭（甜甜圈阴阳劫环）
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.19)';
       ctx.beginPath();
       ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2, false);
       ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2, true);
       ctx.fill();
       const fillOuter = tg.innerR + (tg.outerR - tg.innerR) * prog;
-      ctx.fillStyle = 'rgba(255, 46, 59, 0.30)';
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.34)';
       ctx.beginPath();
       ctx.arc(0, 0, fillOuter, 0, Math.PI * 2, false);
       ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2, true);
       ctx.fill();
-      // Outer red danger ring
-      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.4;
+      // Outer crimson-gold heavy danger double ring
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.94)'; ctx.lineWidth = 6.2;
       ctx.beginPath(); ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.0;
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.4;
       ctx.beginPath(); ctx.arc(0, 0, tg.outerR, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.72 * heavyPulse).toFixed(2)})`;
+      ctx.lineWidth = 2.0; ctx.setLineDash([14, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.outerR + 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
       // Expanding wave ring
-      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.0;
+      ctx.strokeStyle = prog > 0.78 ? '#fef08a' : '#ff7b89'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(0, 0, fillOuter, 0, Math.PI * 2); ctx.stroke();
       // Inner safe emerald ring
       ctx.strokeStyle = 'rgba(9, 20, 14, 0.92)'; ctx.lineWidth = 5.0;
       ctx.beginPath(); ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.6; ctx.setLineDash([10, 6]);
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.8; ctx.setLineDash([10, 6]);
       ctx.beginPath(); ctx.arc(0, 0, tg.innerR, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
       ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(9, 14, 22, 0.92)';
-      ctx.strokeText('内圈安全', 0, -tg.innerR + 15);
+      ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(9, 14, 22, 0.94)';
+      ctx.strokeText('内圈安全', 0, -tg.innerR + 16);
       ctx.fillStyle = '#86efac';
-      ctx.fillText('内圈安全', 0, -tg.innerR + 15);
+      ctx.fillText('内圈安全', 0, -tg.innerR + 16);
+      const midDangerR = (tg.innerR + tg.outerR) * 0.5;
+      ctx.font = '900 12.5px sans-serif';
+      ctx.strokeText('⚠外环重击', 0, -midDangerR);
+      ctx.strokeText('⚠外环重击', 0, midDangerR);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('⚠外环重击', 0, -midDangerR);
+      ctx.fillText('⚠外环重击', 0, midDangerR);
     } else if (tg.kind === 'laser_beams') {
-      // 十字 / 米字贯穿裁决激光预警走廊
+      // 🔴 重伤：十字 / 米字贯穿裁决激光预警走廊
       const len = tg.len || 600, hw = tg.halfW || 21;
       for (const ang of (tg.angles || [])) {
         ctx.save(); ctx.rotate(ang);
-        ctx.fillStyle = 'rgba(255, 46, 59, 0.16)';
+        ctx.fillStyle = 'rgba(255, 46, 59, 0.20)';
         ctx.fillRect(-len, -hw, len * 2, hw * 2);
-        const coreH = Math.max(1.5, hw * prog);
-        ctx.fillStyle = prog > 0.80 ? 'rgba(255, 235, 238, 0.52)' : 'rgba(255, 46, 59, 0.34)';
+        const coreH = Math.max(1.8, hw * prog);
+        ctx.fillStyle = prog > 0.80 ? 'rgba(254, 240, 138, 0.58)' : 'rgba(255, 46, 59, 0.38)';
         ctx.fillRect(-len, -coreH, len * 2, coreH * 2);
-        ctx.strokeStyle = 'rgba(15, 4, 8, 0.88)'; ctx.lineWidth = 4.2;
+        ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.0;
         ctx.beginPath();
         ctx.moveTo(-len, -hw); ctx.lineTo(len, -hw);
         ctx.moveTo(-len, hw); ctx.lineTo(len, hw);
         ctx.stroke();
-        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(-len, -hw); ctx.lineTo(len, -hw);
         ctx.moveTo(-len, hw); ctx.lineTo(len, hw);
         ctx.stroke();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.75 * heavyPulse).toFixed(2)})`;
+        ctx.lineWidth = 1.6; ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(-len, -hw - 3.5); ctx.lineTo(len, -hw - 3.5);
+        ctx.moveTo(-len, hw + 3.5); ctx.lineTo(len, hw + 3.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
         ctx.restore();
       }
       ctx.fillStyle = '#ff2e3b';
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 10 + prog * 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 11 + prog * 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(12, 6, 12, 0.95)';
+      ctx.strokeText('⚠重击神光', 0, -24);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('⚠重击神光', 0, -24);
     } else if (tg.kind === 'boss_slam') {
-      // 心魔裂地跳劈巨型陨坑预警圈
-      ctx.fillStyle = 'rgba(255, 46, 59, 0.16)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 46, 59, 0.34)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 6.0;
+      // 🔴 重伤：心魔裂地跳劈巨型陨坑预警圈（金红双环高危标识）
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.20)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.38)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.94)'; ctx.lineWidth = 6.6;
       ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.4;
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255, 190, 196, 0.85)'; ctx.lineWidth = 2.0;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.82 * heavyPulse).toFixed(2)})`;
+      ctx.lineWidth = 2.2; ctx.setLineDash([12, 7]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.r + 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)'; ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-22, 0); ctx.lineTo(22, 0);
-      ctx.moveTo(0, -22); ctx.lineTo(0, 22);
+      ctx.moveTo(-24, 0); ctx.lineTo(24, 0);
+      ctx.moveTo(0, -24); ctx.lineTo(0, 24);
       ctx.stroke();
-      ctx.strokeStyle = prog > 0.78 ? '#ffffff' : '#ff7b89'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = prog > 0.78 ? '#fef08a' : '#ff7b89'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(0, 0, Math.max(4, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
-      ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.strokeText('💥', 0, 0);
-      ctx.fillStyle = '#ffffff'; ctx.fillText('💥', 0, 0);
+      ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(15, 4, 8, 0.95)';
+      ctx.strokeText('💥⚠重击', 0, 0);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('💥⚠重击', 0, 0);
+    } else if (tg.heavy) {
+      // 🔴 重伤天雷（如万雷归墟中心裁决追雷）
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.19)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 46, 59, 0.37)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(15, 4, 8, 0.94)'; ctx.lineWidth = 6.2;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ff2e3b'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.80 * heavyPulse).toFixed(2)})`;
+      ctx.lineWidth = 2.0; ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.r + 4.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = prog > 0.78 ? '#fef08a' : '#ff7b89'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, tg.r * prog), 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '900 12.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(15, 4, 8, 0.95)';
+      ctx.strokeText('⚡重击', 0, 0);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('⚡重击', 0, 0);
     } else {
+      // 🟡 中伤常规天雷
       ctx.fillStyle = 'rgba(255, 46, 59, 0.14)'; ctx.beginPath(); ctx.arc(0, 0, tg.r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255, 46, 59, 0.32)'; ctx.beginPath(); ctx.arc(0, 0, tg.r * prog, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(15, 4, 8, 0.92)'; ctx.lineWidth = 5.6;
